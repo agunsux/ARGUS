@@ -57,6 +57,19 @@ function createCronRouter(deps = {}) {
   const getTodayWib = deps.getTodayWib || (() => hygiene.getTodayWibIso());
   const syncInMemory = deps.syncInMemory || defaultSyncInMemory;
 
+  router.get('/publish-scheduled-blogs', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (req.method !== 'GET') return res.sendStatus(405);
+    const auth = verifyCronBearerAuth(req, deps.cronSecret);
+    if (!auth.ok) return res.status(401).json({ ok: false, code: 'UNAUTHORIZED' });
+    try {
+      const store = deps.blogStore || require('../blog/store').getBlogStore();
+      return res.json({ ok: true, run: await store.publish('VERCEL_CRON') });
+    } catch (_) {
+      return res.status(503).json({ ok: false, code: 'BLOG_PUBLISH_UNAVAILABLE' });
+    }
+  });
+
   router.get('/archive-past-events', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     const auth = verifyCronBearerAuth(req, deps.cronSecret);

@@ -52,6 +52,10 @@
     {
       "path": "/api/cron/archive-past-events",
       "schedule": "5 17 * * *"
+    },
+    {
+      "path": "/api/cron/publish-scheduled-blogs",
+      "schedule": "0 2 * * *"
     }
   ]
 }

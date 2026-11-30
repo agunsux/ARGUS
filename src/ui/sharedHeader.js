@@ -56,7 +56,7 @@ const SSR_NAV_LABELS = {
   id: {
     events: 'Katalog Event',
     offers: 'Tawaran Tiket',
-    blog: 'Panduan',
+    blog: 'Blog',
     how: 'Cara Kerja',
     sell: 'Jual Tiket',
     track: 'Lacak',
@@ -78,7 +78,7 @@ const SSR_NAV_LABELS = {
   en: {
     events: 'Events',
     offers: 'Offers',
-    blog: 'Guides',
+    blog: 'Blog',
     how: 'How It Works',
     sell: 'Sell Ticket',
     track: 'Track',
@@ -100,7 +100,7 @@ const SSR_NAV_LABELS = {
   ms: {
     events: 'Katalog Acara',
     offers: 'Tawaran Tiket',
-    blog: 'Panduan',
+    blog: 'Blog',
     how: 'Cara Berfungsi',
     sell: 'Jual Tiket',
     track: 'Jejak',
@@ -122,7 +122,7 @@ const SSR_NAV_LABELS = {
   tl: {
     events: 'Mga Kaganapan',
     offers: 'Mga Alok',
-    blog: 'Mga Gabay',
+    blog: 'Blog',
     how: 'Paano Ito Gumagana',
     sell: 'Magbenta ng Tiket',
     track: 'Subaybayan',
@@ -144,7 +144,7 @@ const SSR_NAV_LABELS = {
   th: {
     events: 'แคตตาล็อกงานอีเวนต์',
     offers: 'ข้อเสนอราคา',
-    blog: 'คู่มือ',
+    blog: 'บล็อก',
     how: 'วิธีการทำงาน',
     sell: 'ขายบัตร',
     track: 'ติดตามดีล',

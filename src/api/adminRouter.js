@@ -12,6 +12,7 @@
 
 const express = require('express');
 const router = express.Router();
+router.use('/blog', require('../blog/adminRouter').createBlogAdminRouter());
 const { state, recordAuditLog, verifyPassword, hashPassword } = require('../database');
 const crypto = require('crypto');
 const { v4: uuidv4 } = require('uuid');
