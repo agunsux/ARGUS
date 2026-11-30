@@ -15,6 +15,8 @@ function adminSession() {
   return token;
 }
 async function main() {
+  const fs = require('node:fs');
+  for (const route of ['sitemap.xml', 'robots.txt']) assert(!fs.existsSync(require('node:path').join(__dirname, 'public', route)), `Static ${route} would shadow Vercel SSR`);
   const seeds = await initialPosts(new Date('2026-12-01T02:00:00+07:00'));
   assert.equal(seeds[2].scheduled_publish_at, '2026-12-04T02:00:00.000Z');
   assert.equal(seeds[3].scheduled_publish_at, '2026-12-08T02:00:00.000Z');

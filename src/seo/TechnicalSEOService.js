@@ -172,7 +172,7 @@ Sitemap: ${origin}/sitemap.xml
         try {
           const fs = require('fs');
           const path = require('path');
-          const sitemapFile = path.resolve(__dirname, '../../public/sitemap.xml');
+          const sitemapFile = path.resolve(__dirname, '../../scripts/sitemap-snapshot.xml');
           if (fs.existsSync(sitemapFile)) {
             const sitemapXml = fs.readFileSync(sitemapFile, 'utf8');
             const eventMatches = sitemapXml.match(/<loc>(https:\/\/tikum\.app\/events\/[^<]+)<\/loc>/g);

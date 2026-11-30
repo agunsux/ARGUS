@@ -6,7 +6,7 @@ const env = {};
 for (const key of ['SystemRoot', 'WINDIR', 'PATH', 'Path', 'PATHEXT', 'TEMP', 'TMP', 'COMSPEC']) if (process.env[key]) env[key] = process.env[key];
 Object.assign(env, { NODE_ENV: 'test', ARGUS_SKIP_MIGRATIONS: 'true', ARGUS_DB_READ_ONLY: 'true' });
 env.NODE_OPTIONS = `--require="${path.join(__dirname, 'offline-test-guard.cjs').replace(/\\/g, '/')}"`;
-const saved = ['public/sitemap.xml', 'RELEASE_CANDIDATE.md', 'BENCHMARK_RESULTS.md', 'PERFORMANCE_REPORT.md'].map(file => ({ file, content: fs.readFileSync(path.join(root, file)) }));
+const saved = ['scripts/sitemap-snapshot.xml', 'RELEASE_CANDIDATE.md', 'BENCHMARK_RESULTS.md', 'PERFORMANCE_REPORT.md'].map(file => ({ file, content: fs.readFileSync(path.join(root, file)) }));
 const result = { startedAt: new Date().toISOString(), isolation: 'offline, credential-free', checks: [] };
 try {
   for (const file of ['test_syntax_check.js', 'scripts/check_homepage_surface.js', 'scripts/generate_sitemap.js', 'release_verify.js']) {

@@ -122,7 +122,7 @@ async function runAcceptance() {
 
     // 5. Sitemap Verification
     console.log('\n--- 3. Sitemap Verification ---');
-    const sitemapContent = fs.readFileSync(path.resolve(__dirname, '../public/sitemap.xml'), 'utf8');
+    const sitemapContent = fs.readFileSync(path.resolve(__dirname, 'sitemap-snapshot.xml'), 'utf8');
     assert.ok(sitemapContent.includes('https://tikum.app/blog/kenapa-nassar-layak-ditonton-live'), 'Sitemap must contain Nassar article URL');
     assert.ok(!sitemapContent.includes('masa-depan-kpop-apakah-akan-berakhir'), 'Sitemap must NOT contain K-pop scheduled article URL');
     console.log('  [PASS] Sitemap contains Nassar article and excludes K-pop scheduled article');
