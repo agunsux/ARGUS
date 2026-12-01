@@ -92,6 +92,7 @@ Sitemap: ${origin}/sitemap.xml
       { loc: '/create', priority: '0.7', changefreq: 'monthly' },
       { loc: '/track', priority: '0.6', changefreq: 'daily' },
       { loc: '/about', priority: '0.7', changefreq: 'monthly' },
+      { loc: '/kalkulator-harga-tiket', priority: '0.8', changefreq: 'weekly' },
       { loc: '/fees', priority: '0.7', changefreq: 'weekly' },
       { loc: '/faq', priority: '0.7', changefreq: 'weekly' },
       { loc: '/terms', priority: '0.5', changefreq: 'monthly' },

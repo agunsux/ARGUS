@@ -898,7 +898,7 @@
 
     let eventsList = [];
     const urlParams = new URLSearchParams(window.location.search);
-    const preselectedEventId = urlParams.get('eventId');
+    const preselectedEventId = urlParams.get('event') || urlParams.get('eventId');
     const autoOpenNewEvent = urlParams.get('action') === 'newEvent';
 
     function renderEventsSelectOptions() {
@@ -932,7 +932,12 @@
         renderEventsSelectOptions();
 
         if (preselectedEventId) {
-          select.value = preselectedEventId;
+          const matchedEv = eventsList.find(ev =>
+            ev.id === preselectedEventId ||
+            ev.event_id === preselectedEventId ||
+            ev.slug === preselectedEventId
+          );
+          select.value = matchedEv ? matchedEv.id : preselectedEventId;
           handleEventSelected();
         }
 
@@ -1168,7 +1173,7 @@
       if (!draft) return;
 
       let restored = false;
-      if (draft.eventId && document.getElementById('eventSelect')) {
+      if (!preselectedEventId && draft.eventId && document.getElementById('eventSelect')) {
         document.getElementById('eventSelect').value = draft.eventId;
         handleEventSelected();
         restored = true;
@@ -1739,6 +1744,7 @@
     document.addEventListener('DOMContentLoaded', initAppShell);
   </script>
 
+  <script src="/js/gtm-funnel.js"></script>
   <script src="/js/header-shared.js"></script>
   <script src="/js/motion.js"></script>
 </body>

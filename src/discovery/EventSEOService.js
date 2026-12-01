@@ -641,6 +641,31 @@ class EventSEOService {
       </div>
 
       <p style="color: #cbd5e1; line-height: 1.6; margin-top: 16px;">${event.description}</p>
+
+      <!-- Supply-Demand Bridge & Social Share Bar -->
+      <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(203,213,225,0.2); display: flex; flex-direction: column; gap: 12px;">
+        ${!isPastOrConcluded ? `
+        <div style="background: rgba(21,54,91,0.72); border: 1px solid rgba(227,111,69,0.45); border-radius: 10px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div style="flex: 1; min-width: 220px;">
+            <div style="font-size: 13.5px; font-weight: 800; color: #FFFFFF;" data-i18n="share.supplyBannerTitle">${t('share.supplyBannerTitle', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>
+            <div style="font-size: 12px; color: #CBD5E1; margin-top: 2px;" data-i18n="share.supplyBannerDesc">${t('share.supplyBannerDesc', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>
+          </div>
+          <a href="/deal/create?event=${encodeURIComponent(event.event_id || event.id)}&amp;utm_source=event_page&amp;utm_medium=cta&amp;utm_campaign=supply_bridge" data-gtm-sell-cta="1" data-event-id="${event.event_id || event.id}" class="btn btn-sm btn-primary" style="background:#E36F45; color:#FFFFFF; border:none; padding:9px 16px; border-radius:8px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+            <i class="fa-solid fa-plus-circle"></i> <span data-i18n="share.supplyBannerCta">${t('share.supplyBannerCta', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>
+          </a>
+        </div>` : ''}
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <button type="button" data-gtm-share="whatsapp" data-event-id="${event.event_id || event.id}" data-event-slug="${event.slug}" data-event-title="${String(event.canonical_name || '').replace(/"/g, '&quot;')}" style="background:#172333; color:#F3EBDD; border:1px solid rgba(203,213,225,0.28); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            <i class="fa-brands fa-whatsapp" style="color:#34D399;"></i> <span data-i18n="share.shareWa">${t('share.shareWa', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>
+          </button>
+          <button type="button" data-gtm-share="x" data-event-id="${event.event_id || event.id}" data-event-slug="${event.slug}" data-event-title="${String(event.canonical_name || '').replace(/"/g, '&quot;')}" style="background:#172333; color:#F3EBDD; border:1px solid rgba(203,213,225,0.28); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            <i class="fa-brands fa-x-twitter"></i> <span data-i18n="share.shareX">${t('share.shareX', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>
+          </button>
+          <button type="button" data-gtm-share="copy" data-event-id="${event.event_id || event.id}" data-event-slug="${event.slug}" data-event-title="${String(event.canonical_name || '').replace(/"/g, '&quot;')}" style="background:#172333; color:#CBD5E1; border:1px solid rgba(203,213,225,0.28); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            <i class="fa-solid fa-link"></i> <span data-copy-label="1" data-i18n="share.copyLink">${t('share.copyLink', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>
+          </button>
+        </div>
+      </div>
     </article>
 
     <!-- Section 1: Official Ticket Destination (Strictly Separated) -->
@@ -703,6 +728,7 @@ class EventSEOService {
 
   ${renderFooterHtml(locale)}
 
+  <script src="/js/gtm-funnel.js"></script>
   ${renderSharedFooterScripts()}
 
   <script>
@@ -729,13 +755,25 @@ class EventSEOService {
       }
 
       try {
+        const attr = (window.TikumGtm && typeof window.TikumGtm.getAttribution === 'function') ? window.TikumGtm.getAttribution() : {};
         const res = await fetch('/api/discovery/demand', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ eventId, contact, qty, maxPrice, consent })
+          body: JSON.stringify({
+            eventId,
+            contact,
+            qty,
+            maxPrice,
+            consent,
+            utm_source: attr.utm_source || null,
+            utm_medium: attr.utm_medium || null,
+            utm_campaign: attr.utm_campaign || null,
+            referrer_path: attr.referrer_path || null
+          })
         });
         const data = await res.json();
         if (res.ok && data.success) {
+          if (window.TikumGtm) window.TikumGtm.track('WAITLIST_SUBMITTED', eventId, { channel: 'event_page_demand' });
           feedback.style.display = 'block';
           feedback.style.background = '#ecfdf5';
           feedback.style.border = '1px solid #a7f3d0';

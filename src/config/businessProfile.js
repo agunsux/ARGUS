@@ -73,6 +73,7 @@ const businessProfile = {
     buyerGuide: '/panduan-pembeli',
     buyerProtection: '/buyer-protection',
     ticketVerification: '/ticket-verification',
+    calculator: '/kalkulator-harga-tiket',
     fees: '/fees',
     checkout: '/pay',
     faq: '/faq',
@@ -156,6 +157,7 @@ function renderFooterHtml(lang = 'id', { whatsappSectionId } = {}) {
           <a href="/how-to-sell" style="color: var(--palette-secondary-text, #CBD5E1); text-decoration: none;"><i class="fa-solid fa-tags"></i> <span data-i18n="footer.sellerGuide">${f('footer.sellerGuide', 'Panduan Penjual', 'Seller Guide')}</span></a>
           <a href="/ticket-verification" style="color: var(--palette-secondary-text, #CBD5E1); text-decoration: none;"><i class="fa-solid fa-qrcode"></i> <span data-i18n="footer.ticketVerification">${f('footer.ticketVerification', 'Verifikasi Tiket', 'Ticket Verification')}</span></a>
           <a href="/buyer-protection" style="color: var(--palette-secondary-text, #CBD5E1); text-decoration: none;"><i class="fa-solid fa-shield-heart"></i> <span data-i18n="footer.buyerProt">${f('footer.buyerProt', 'Perlindungan Pembeli', 'Buyer Protection')}</span></a>
+          <a href="/kalkulator-harga-tiket" style="color: var(--palette-secondary-text, #CBD5E1); text-decoration: none;"><i class="fa-solid fa-calculator"></i> <span data-i18n="footer.calculator">${f('footer.calculator', 'Kalkulator Harga Tiket', 'Ticket Price Calculator')}</span></a>
           <a href="/fees" style="color: var(--palette-secondary-text, #CBD5E1); text-decoration: none;"><i class="fa-solid fa-receipt"></i> <span data-i18n="footer.feeStructure">${f('footer.feeStructure', 'Struktur Biaya Platform', 'Pricing & Fee Structure')}</span></a>
           <a href="/payment-flow" style="color: var(--palette-secondary-text, #CBD5E1); text-decoration: none;"><i class="fa-solid fa-money-bill-transfer"></i> <span data-i18n="footer.fundsFlow">${f('footer.fundsFlow', 'Alur Dana & Penahanan Transaksi', 'Funds Flow & Holding')}</span></a>
         </div>
