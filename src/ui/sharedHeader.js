@@ -57,6 +57,7 @@ const SSR_NAV_LABELS = {
     events: 'Katalog Event',
     offers: 'Tawaran Tiket',
     blog: 'Blog',
+    calculator: 'Kalkulator',
     how: 'Cara Kerja',
     sell: 'Jual Tiket',
     track: 'Lacak',
@@ -79,6 +80,7 @@ const SSR_NAV_LABELS = {
     events: 'Events',
     offers: 'Offers',
     blog: 'Blog',
+    calculator: 'Calculator',
     how: 'How It Works',
     sell: 'Sell Ticket',
     track: 'Track',
@@ -101,6 +103,7 @@ const SSR_NAV_LABELS = {
     events: 'Katalog Acara',
     offers: 'Tawaran Tiket',
     blog: 'Blog',
+    calculator: 'Kalkulator',
     how: 'Cara Berfungsi',
     sell: 'Jual Tiket',
     track: 'Jejak',
@@ -123,6 +126,7 @@ const SSR_NAV_LABELS = {
     events: 'Mga Kaganapan',
     offers: 'Mga Alok',
     blog: 'Blog',
+    calculator: 'Kalkulator',
     how: 'Paano Ito Gumagana',
     sell: 'Magbenta ng Tiket',
     track: 'Subaybayan',
@@ -145,6 +149,7 @@ const SSR_NAV_LABELS = {
     events: 'แคตตาล็อกงานอีเวนต์',
     offers: 'ข้อเสนอราคา',
     blog: 'บล็อก',
+    calculator: 'คำนวณราคา',
     how: 'วิธีการทำงาน',
     sell: 'ขายบัตร',
     track: 'ติดตามดีล',
@@ -169,6 +174,7 @@ function getDefaultLinksForVariant(variant, labels, activeNav = '') {
   if (variant === HEADER_VARIANTS.MARKETPLACE) {
     return [
       { href: '/events', icon: 'fa-calendar-days', key: 'nav.events', label: labels.events, active: activeNav === 'events' },
+      { href: '/kalkulator-harga-tiket', icon: 'fa-calculator', key: 'nav.calculator', label: labels.calculator, active: activeNav === 'calculator' },
       { href: '/deal', icon: 'fa-shield-halved', key: 'nav.dealRoomLookup', label: labels.deal, active: activeNav === 'deal' },
       { href: '/offers', icon: 'fa-handshake', key: 'nav.offers', label: labels.offers, active: activeNav === 'offers' },
       { href: '/track', icon: 'fa-magnifying-glass', key: 'nav.track', label: labels.track, active: activeNav === 'track' },
@@ -203,6 +209,7 @@ function getDefaultLinksForVariant(variant, labels, activeNav = '') {
   return [
     { href: '/events', icon: 'fa-calendar-days', key: 'nav.events', label: labels.events, active: activeNav === 'events' },
     { href: '/offers', icon: 'fa-handshake', key: 'nav.offers', label: labels.offers, active: activeNav === 'offers' },
+    { href: '/kalkulator-harga-tiket', icon: 'fa-calculator', key: 'nav.calculator', label: labels.calculator, active: activeNav === 'calculator' },
     { href: '/blog', icon: 'fa-newspaper', key: 'nav.blog', label: labels.blog, active: activeNav === 'blog' },
     { href: '/how-it-works', icon: 'fa-circle-nodes', key: 'footer.how', label: labels.how, active: activeNav === 'trust' },
     { href: '/create', icon: 'fa-plus-circle', key: 'nav.sellTicket', label: labels.sell, cta: true }

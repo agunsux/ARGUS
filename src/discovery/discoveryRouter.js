@@ -751,6 +751,16 @@ router.get('/events', (req, res) => {
             </div>
           </div>
           ${activeListings.length === 0 ? `<button type="button" class="btn btn-sm btn-waitlist-trigger" data-waitlist-event-id="${safeEventIdAttr}" data-waitlist-event-title="${safeTitleAttr}" onclick="openDiscoveryWaitlistModal(this.dataset.waitlistEventId, this.dataset.waitlistEventTitle)" style="width:100%; background:#15365B; color:#F3EBDD; border:1px solid rgba(227,111,69,0.55); border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;"><i class="fa-solid fa-bell" style="color:#E36F45;"></i> <span data-i18n="waitlist.cardCta">${esc(t('waitlist.cardCta', locale))}</span></button>` : ''}
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            <a href="/deal/create?event=${encodeURIComponent(e.event_id || e.id || '')}&amp;utm_source=events_catalog&amp;utm_medium=cta&amp;utm_campaign=supply_bridge" data-gtm-sell-cta="1" data-event-id="${safeEventIdAttr}" style="font-size:11.5px; font-weight:700; color:#F3EBDD; text-decoration:none; display:inline-flex; align-items:center; gap:5px; padding:5px 9px; border-radius:7px; background:#172333; border:1px solid rgba(227,111,69,0.4);">
+              <i class="fa-solid fa-plus-circle" style="color:#E36F45;"></i> <span data-i18n="share.supplyBannerCta">${esc(t('share.supplyBannerCta', locale))}</span>
+            </a>
+            <div style="display:inline-flex; gap:5px; align-items:center;">
+              <button type="button" data-gtm-share="whatsapp" data-event-id="${safeEventIdAttr}" data-event-slug="${esc(e.slug || '')}" data-event-title="${safeTitleAttr}" aria-label="Share WhatsApp" title="WhatsApp" style="background:#172333; color:#34D399; border:1px solid rgba(203,213,225,0.22); border-radius:7px; padding:5px 9px; font-size:12px; cursor:pointer;"><i class="fa-brands fa-whatsapp"></i></button>
+              <button type="button" data-gtm-share="x" data-event-id="${safeEventIdAttr}" data-event-slug="${esc(e.slug || '')}" data-event-title="${safeTitleAttr}" aria-label="Share X" title="X" style="background:#172333; color:#CBD5E1; border:1px solid rgba(203,213,225,0.22); border-radius:7px; padding:5px 9px; font-size:12px; cursor:pointer;"><i class="fa-brands fa-x-twitter"></i></button>
+              <button type="button" data-gtm-share="copy" data-event-id="${safeEventIdAttr}" data-event-slug="${esc(e.slug || '')}" data-event-title="${safeTitleAttr}" aria-label="Copy link" title="Copy link" style="background:#172333; color:#CBD5E1; border:1px solid rgba(203,213,225,0.22); border-radius:7px; padding:5px 9px; font-size:12px; cursor:pointer;"><i class="fa-solid fa-link"></i></button>
+            </div>
+          </div>
         </div>
       </div>
     `;
@@ -969,6 +979,7 @@ router.get('/events', (req, res) => {
     </div>
   </div>
   <script src="/js/pic-coverage.js"></script>
+  <script src="/js/gtm-funnel.js"></script>
   <script>
     function openDiscoveryWaitlistModal(eventId, eventTitle) {
       var modal = document.getElementById('discoveryWaitlistModal');
@@ -980,6 +991,7 @@ router.get('/events', (req, res) => {
       document.getElementById('discoveryWaitlistForm').style.display = 'block';
       document.getElementById('dwSubmitBtn').disabled = false;
       modal.style.display = 'flex';
+      if (window.TikumGtm) window.TikumGtm.track('WAITLIST_OPENED', eventId || null, { source_surface: 'events_catalog' });
     }
     function closeDiscoveryWaitlistModal() {
       var modal = document.getElementById('discoveryWaitlistModal');
@@ -998,13 +1010,18 @@ router.get('/events', (req, res) => {
         var qty = parseInt(document.getElementById('dwQty').value, 10) || 1;
         var seat = document.getElementById('dwSeat').value.trim();
         var budgetRaw = document.getElementById('dwBudget').value.trim();
+        var attr = (window.TikumGtm && typeof window.TikumGtm.getAttribution === 'function') ? window.TikumGtm.getAttribution() : {};
         var payload = {
           event_id: eventId,
           contact_whatsapp: whatsapp,
           quantity: qty,
           seat_preference: seat || null,
           max_budget_idr: budgetRaw ? Number(budgetRaw) : null,
-          locale: (window.TikumI18n && window.TikumI18n.getLang) ? window.TikumI18n.getLang() : '${esc(locale)}'
+          locale: (window.TikumI18n && window.TikumI18n.getLang) ? window.TikumI18n.getLang() : '${esc(locale)}',
+          utm_source: attr.utm_source || null,
+          utm_medium: attr.utm_medium || null,
+          utm_campaign: attr.utm_campaign || null,
+          referrer_path: attr.referrer_path || null
         };
         var res = await fetch('/api/mvp/waitlist', {
           method: 'POST',
@@ -1015,6 +1032,7 @@ router.get('/events', (req, res) => {
         if (!res.ok || !data.ok) {
           throw new Error(data.error || 'Gagal mendaftar waitlist.');
         }
+        if (window.TikumGtm) window.TikumGtm.track('WAITLIST_SUBMITTED', eventId || null, { source_surface: 'events_catalog' });
         var waMsg = 'Halo TIKUM, saya sudah mendaftar waitlist (' + (data.waitlistId || '') + ') untuk event: ' + eventTitle;
         document.getElementById('dwWaFollowup').href = 'https://wa.me/6281299927378?text=' + encodeURIComponent(waMsg);
         document.getElementById('discoveryWaitlistForm').style.display = 'none';
@@ -2241,7 +2259,7 @@ function e_hasProvenance(event) {
  */
 router.post('/api/discovery/demand', async (req, res) => {
   try {
-    const { eventId, contact, contactInfo, qty, maxPrice, maxBudget, consent, targetCategory } = req.body || {};
+    const { eventId, contact, contactInfo, qty, maxPrice, maxBudget, consent, targetCategory, utm_source, utm_medium, utm_campaign, referrer_path } = req.body || {};
     const targetEventId = eventId;
     if (!targetEventId) {
       return res.status(400).json({ error: 'eventId is required', code: 'EVENT_ID_REQUIRED' });
@@ -2255,6 +2273,7 @@ router.post('/api/discovery/demand', async (req, res) => {
 
     const clientIp = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket?.remoteAddress;
     const userAgent = req.headers['user-agent'];
+    const { sanitizeToken } = require('../storage/GtmFunnelRepository');
 
     const result = await demandCapture.registerInterestAsync({
       eventId: event.event_id || event.id,
@@ -2264,7 +2283,13 @@ router.post('/api/discovery/demand', async (req, res) => {
       consent: consent !== undefined ? consent : true,
       clientIp,
       userAgent,
-      metadata: { target_category: targetCategory || 'ANY' }
+      metadata: {
+        target_category: targetCategory || 'ANY',
+        utm_source: sanitizeToken(utm_source, 80),
+        utm_medium: sanitizeToken(utm_medium, 80),
+        utm_campaign: sanitizeToken(utm_campaign, 80),
+        referrer_path: sanitizeToken(referrer_path, 180)
+      }
     });
 
     res.status(201).json({
