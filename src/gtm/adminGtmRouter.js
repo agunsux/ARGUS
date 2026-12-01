@@ -244,6 +244,7 @@ router.get('/overview', async (req, res) => {
 
     return res.status(200).json({
       ok: true,
+      gtm_migration_pending: Boolean(funnelEvents30d.migrationPending),
       window_days: daysParam,
       kpis: {
         total_waitlist: waitlistRows.length,

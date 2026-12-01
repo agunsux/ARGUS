@@ -31,8 +31,6 @@ const EMAIL_PATTERN = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const PHONE_STRING_PATTERN = /(?:\+?\b(?:628|08|65|60|66|63|84)\d{6,12}\b|\b\d{3,4}[-\s]\d{3,4}[-\s]\d{3,5}\b)/;
 
 const inMemoryEvents = [];
-let schemaEnsured = false;
-let schemaEnsurePromise = null;
 
 function isTestMode() {
   if (process.env.NODE_ENV === 'test' || process.env.TIKUM_FORCE_INMEMORY === 'true') return true;
@@ -40,7 +38,14 @@ function isTestMode() {
   return false;
 }
 
+let testPool = null;
+function setTestPool(pool) {
+  if (process.env.NODE_ENV !== 'test') throw new Error('Test only');
+  testPool = pool;
+}
+
 function getPgPoolIfAvailable() {
+  if (testPool && process.env.NODE_ENV === 'test') return testPool;
   if (isTestMode()) return null;
   const hasDbUrl = Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.SUPABASE_DB_URL);
   if (!hasDbUrl) return null;
@@ -50,46 +55,6 @@ function getPgPoolIfAvailable() {
   } catch (_) {
     return null;
   }
-}
-
-async function ensureTables(pool) {
-  if (!pool || schemaEnsured) return;
-  if (schemaEnsurePromise) return schemaEnsurePromise;
-
-  schemaEnsurePromise = (async () => {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS public.gtm_funnel_events (
-        id TEXT PRIMARY KEY,
-        event_type TEXT NOT NULL,
-        event_id TEXT,
-        utm_source TEXT,
-        utm_medium TEXT,
-        utm_campaign TEXT,
-        referrer_path TEXT,
-        locale TEXT NOT NULL DEFAULT 'id',
-        meta_json JSONB NOT NULL DEFAULT '{}'::jsonb,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      );
-      CREATE INDEX IF NOT EXISTS idx_gtm_funnel_events_type_created
-        ON public.gtm_funnel_events (event_type, created_at DESC);
-      CREATE INDEX IF NOT EXISTS idx_gtm_funnel_events_utm_event
-        ON public.gtm_funnel_events (utm_source, event_id);
-      ALTER TABLE public.gtm_funnel_events ENABLE ROW LEVEL SECURITY;
-    `);
-    schemaEnsured = true;
-  })().catch(err => {
-    schemaEnsurePromise = null;
-    throw err;
-  });
-
-  return schemaEnsurePromise;
-}
-
-function sanitizeToken(raw, maxLen = 80) {
-  if (raw === null || raw === undefined) return null;
-  const str = String(raw).replace(/[\r\n\t\0]/g, ' ').trim();
-  if (!str) return null;
-  return str.slice(0, maxLen);
 }
 
 function normalizeLocale(raw) {
@@ -109,41 +74,37 @@ function containsPiiString(str) {
  * Rejects payloads containing PII keys, emails, or phone strings.
  */
 function sanitizeMeta(rawMeta) {
-  if (rawMeta === undefined || rawMeta === null) return {};
-  if (typeof rawMeta !== 'object' || Array.isArray(rawMeta)) {
-    const err = new Error('meta_json must be a plain object');
-    err.code = 'INVALID_META';
-    err.status = 400;
-    throw err;
+  if (rawMeta == null) return {};
+  if (typeof rawMeta !== 'object' || Array.isArray(rawMeta)) throw invalidInput();
+  const enums = {
+    fulfillment_type: ['TIKUM_VENUE_PIC', 'SELLER_MANAGED'],
+    verdict: ['FAIR', 'UPPER_FAIR', 'OVERPRICE'],
+    channel: ['whatsapp', 'x', 'copy'],
+    surface: ['calculator', 'event_detail', 'events_list', 'deal_create', 'waitlist']
+  };
+  const result = {};
+  for (const [key, value] of Object.entries(rawMeta)) {
+    if (Object.hasOwn(enums, key) && enums[key].includes(value)) result[key] = value;
+    else if (key === 'ticket_qty' && Number.isInteger(value) && value >= 1 && value <= 10) result[key] = value;
+    else if (key === 'below_min_floor' && typeof value === 'boolean') result[key] = value;
+    else throw invalidInput();
   }
+  return result;
+}
 
-  const sanitized = {};
-  const entries = Object.entries(rawMeta).slice(0, 12);
-  for (const [k, v] of entries) {
-    const keyLower = String(k || '').trim().toLowerCase();
-    if (!keyLower || keyLower.length > 48) continue;
-    if (FORBIDDEN_PII_KEYS.has(keyLower)) {
-      const err = new Error('PII or sensitive ticket credentials are not permitted in telemetry');
-      err.code = 'PII_NOT_ALLOWED';
-      err.status = 400;
-      throw err;
-    }
-    if (typeof v === 'number' && Number.isFinite(v)) {
-      sanitized[keyLower] = v;
-    } else if (typeof v === 'boolean') {
-      sanitized[keyLower] = v;
-    } else if (typeof v === 'string') {
-      const cleanVal = sanitizeToken(v, 120);
-      if (cleanVal && containsPiiString(cleanVal)) {
-        const err = new Error('PII patterns are not permitted in telemetry');
-        err.code = 'PII_NOT_ALLOWED';
-        err.status = 400;
-        throw err;
-      }
-      if (cleanVal !== null) sanitized[keyLower] = cleanVal;
-    }
-  }
-  return sanitized;
+function invalidInput() {
+  const err = new Error('Invalid telemetry field');
+  err.code = 'INVALID_TELEMETRY';
+  err.status = 400;
+  return err;
+}
+
+function validateField(value, pattern, stripQuery = false) {
+  if (value == null || value === '') return null;
+  if (typeof value !== 'string') throw invalidInput();
+  const clean = stripQuery ? value.split(/[?#]/, 1)[0] : value;
+  if (!pattern.test(clean) || containsPiiString(clean)) throw invalidInput();
+  return clean;
 }
 
 /**
@@ -168,21 +129,12 @@ async function trackFunnelEvent(payload = {}) {
     }
   }
 
-  const eventId = sanitizeToken(payload.event_id ?? payload.eventId, 120);
-  const utmSource = sanitizeToken(payload.utm_source ?? payload.utmSource, 80);
-  const utmMedium = sanitizeToken(payload.utm_medium ?? payload.utmMedium, 80);
-  const utmCampaign = sanitizeToken(payload.utm_campaign ?? payload.utmCampaign, 80);
-  const referrerPath = sanitizeToken(payload.referrer_path ?? payload.referrerPath, 180);
+  const eventId = validateField(payload.event_id ?? payload.eventId, /^[a-zA-Z0-9_-]{1,80}$/);
+  const utmSource = validateField(payload.utm_source ?? payload.utmSource, /^[a-z0-9_-]{1,40}$/);
+  const utmMedium = validateField(payload.utm_medium ?? payload.utmMedium, /^[a-z0-9_-]{1,40}$/);
+  const utmCampaign = validateField(payload.utm_campaign ?? payload.utmCampaign, /^[a-z0-9_-]{1,40}$/);
+  const referrerPath = validateField(payload.referrer_path ?? payload.referrerPath, /^\/[a-zA-Z0-9/_-]{0,120}$/, true);
   const locale = normalizeLocale(payload.locale);
-
-  for (const fieldVal of [eventId, utmSource, utmMedium, utmCampaign, referrerPath]) {
-    if (fieldVal && containsPiiString(fieldVal)) {
-      const err = new Error('PII patterns are not permitted in GTM telemetry');
-      err.code = 'PII_NOT_ALLOWED';
-      err.status = 400;
-      throw err;
-    }
-  }
 
   const metaJson = sanitizeMeta(payload.meta_json ?? payload.meta ?? {});
   const id = `gtm-${uuidv4()}`;
@@ -191,7 +143,6 @@ async function trackFunnelEvent(payload = {}) {
   const pool = getPgPoolIfAvailable();
   if (pool) {
     try {
-      await ensureTables(pool);
       const res = await pool.query(
         `INSERT INTO public.gtm_funnel_events
            (id, event_type, event_id, utm_source, utm_medium, utm_campaign, referrer_path, locale, meta_json, created_at)
@@ -201,7 +152,8 @@ async function trackFunnelEvent(payload = {}) {
       );
       return res.rows[0];
     } catch (err) {
-      console.warn('[GtmFunnelRepo] Postgres insert fallback to in-memory:', err.message);
+      if (err.code === '42P01' || err.code === '42703') return null;
+      throw err;
     }
   }
 
@@ -234,7 +186,6 @@ async function listFunnelEvents(days = 30) {
 
   if (pool) {
     try {
-      await ensureTables(pool);
       const res = await pool.query(
         `SELECT id, event_type, event_id, utm_source, utm_medium, utm_campaign, referrer_path, locale, meta_json, created_at
            FROM public.gtm_funnel_events
@@ -245,7 +196,8 @@ async function listFunnelEvents(days = 30) {
       );
       return res.rows || [];
     } catch (err) {
-      console.warn('[GtmFunnelRepo] Postgres query fallback to in-memory:', err.message);
+      if (err.code === '42P01' || err.code === '42703') { const rows = []; rows.migrationPending = true; return rows; }
+      throw err;
     }
   }
 
@@ -259,9 +211,9 @@ function resetInMemory() {
 }
 
 module.exports = {
+  setTestPool,
   ALLOWED_EVENT_TYPES,
   ALLOWED_LOCALES,
-  sanitizeToken,
   trackFunnelEvent,
   listFunnelEvents,
   resetInMemory

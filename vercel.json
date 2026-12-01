@@ -19,6 +19,9 @@
     }
   ],
   "rewrites": [
+    { "source": "/llms.txt", "destination": "/api" },
+    { "source": "/llms-full.txt", "destination": "/api" },
+    { "source": "/sitemap.xml", "destination": "/api" },
     {
       "source": "/(.*)",
       "destination": "/api"

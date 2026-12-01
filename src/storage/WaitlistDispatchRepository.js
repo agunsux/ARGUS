@@ -19,7 +19,14 @@ function isTestMode() {
   return false;
 }
 
+let testPool = null;
+function setTestPool(pool) {
+  if (process.env.NODE_ENV !== 'test') throw new Error('Test only');
+  testPool = pool;
+}
+
 function getPgPoolIfAvailable() {
+  if (testPool && process.env.NODE_ENV === 'test') return testPool;
   if (isTestMode()) return null;
   const hasDbUrl = Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.SUPABASE_DB_URL);
   if (!hasDbUrl) return null;
@@ -46,19 +53,10 @@ async function ensureTables(pool) {
         quantity INTEGER NOT NULL DEFAULT 1,
         max_budget_idr BIGINT,
         locale TEXT NOT NULL DEFAULT 'id',
-        utm_source TEXT,
-        utm_medium TEXT,
-        utm_campaign TEXT,
-        referrer_path TEXT,
         status TEXT NOT NULL DEFAULT 'ACTIVE',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
-      ALTER TABLE IF EXISTS public.ticket_waitlist_requests
-        ADD COLUMN IF NOT EXISTS utm_source TEXT,
-        ADD COLUMN IF NOT EXISTS utm_medium TEXT,
-        ADD COLUMN IF NOT EXISTS utm_campaign TEXT,
-        ADD COLUMN IF NOT EXISTS referrer_path TEXT;
       CREATE UNIQUE INDEX IF NOT EXISTS idx_ticket_waitlist_event_wa
         ON public.ticket_waitlist_requests (event_id, contact_whatsapp);
       CREATE INDEX IF NOT EXISTS idx_ticket_waitlist_event_status
@@ -219,13 +217,14 @@ async function upsertWaitlistRequest({
   const pool = getPgPoolIfAvailable();
 
   if (pool) {
+    let foundExisting = false;
     try {
-      await ensureTables(pool);
       const existingRes = await pool.query(
         'SELECT id, created_at FROM public.ticket_waitlist_requests WHERE event_id = $1 AND contact_whatsapp = $2 LIMIT 1',
         [cleanEventId, normalizedWa]
       );
-      if (existingRes.rows.length > 0) {
+      foundExisting = existingRes.rows.length > 0;
+      if (foundExisting) {
         const existingId = existingRes.rows[0].id;
         const upd = await pool.query(
           `UPDATE public.ticket_waitlist_requests
@@ -270,7 +269,19 @@ async function upsertWaitlistRequest({
       );
       return { created: true, record: ins.rows[0] };
     } catch (err) {
-      console.warn('[WaitlistDispatchRepo] Postgres waitlist upsert fallback to in-memory:', err.message);
+      if (err.code !== '42703') throw err;
+      const result = await pool.query(
+        `INSERT INTO public.ticket_waitlist_requests
+          (id, event_id, event_title, contact_whatsapp, seat_preference, quantity, max_budget_idr, locale, status, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'ACTIVE',NOW(),NOW())
+         ON CONFLICT (event_id, contact_whatsapp) DO UPDATE SET
+           event_title=EXCLUDED.event_title, seat_preference=EXCLUDED.seat_preference,
+           quantity=EXCLUDED.quantity, max_budget_idr=EXCLUDED.max_budget_idr,
+           locale=EXCLUDED.locale, status='ACTIVE', updated_at=NOW()
+         RETURNING id, event_id, event_title, seat_preference, quantity, max_budget_idr, locale, status, created_at, updated_at`,
+        [`wl-${uuidv4()}`, cleanEventId, cleanEventTitle, normalizedWa, cleanSeatPref, parsedQty, parsedBudget, cleanLocale]
+      );
+      return { created: !foundExisting, record: result.rows[0] };
     }
   }
 
@@ -326,7 +337,6 @@ async function listWaitlistRows({ limit = 2000 } = {}) {
   const pool = getPgPoolIfAvailable();
   if (pool) {
     try {
-      await ensureTables(pool);
       const res = await pool.query(`
         SELECT id, event_id, event_title, contact_whatsapp, seat_preference, quantity, max_budget_idr, locale,
                utm_source, utm_medium, utm_campaign, referrer_path, status, created_at, updated_at
@@ -337,7 +347,9 @@ async function listWaitlistRows({ limit = 2000 } = {}) {
       `, [safeLimit]);
       return res.rows || [];
     } catch (err) {
-      console.warn('[WaitlistDispatchRepo] Postgres listWaitlistRows fallback to in-memory:', err.message);
+      if (err.code !== '42703') throw err;
+      const result = await pool.query(`SELECT id, event_id, event_title, contact_whatsapp, seat_preference, quantity, max_budget_idr, locale, status, created_at, updated_at FROM public.ticket_waitlist_requests WHERE status = 'ACTIVE' ORDER BY updated_at DESC LIMIT $1`, [safeLimit]);
+      return result.rows || [];
     }
   }
   return Array.from(inMemoryStore.waitlist.values())
@@ -673,6 +685,7 @@ function resetInMemory() {
 }
 
 module.exports = {
+  setTestPool,
   ALLOWED_DISPATCH_STATUSES,
   normalizeWhatsApp,
   maskWhatsApp,

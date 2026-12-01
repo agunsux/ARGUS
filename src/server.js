@@ -115,6 +115,29 @@ app.get('/robots.txt', (req, res) => {
   res.type('text/plain').send(TechnicalSEOService.generateRobotsTxt());
 });
 
+app.get(['/llms.txt', '/llms-full.txt'], (req, res) => {
+  const pages = [
+    '# TIKUM',
+    '> Platform listing dan pencarian tiket dengan batas markup dan biaya transparan.',
+    '',
+    '## Informasi',
+    '- Kalkulator harga tiket: https://tikum.app/kalkulator-harga-tiket',
+    '- Event: https://tikum.app/events',
+    '- Blog: https://tikum.app/blog',
+    '- Biaya: https://tikum.app/fees',
+    '- Sitemap: https://tikum.app/sitemap.xml'
+  ];
+  if (req.path === '/llms-full.txt') {
+    pages.push('', '## Artikel');
+    for (const article of articleRepository.getPublishedArticles()) {
+      if (/^[a-z0-9-]+$/.test(article.slug || '')) {
+        pages.push(`- https://tikum.app/blog/${article.slug}`);
+      }
+    }
+  }
+  res.type('text/plain').send(pages.join('\n') + '\n');
+});
+
 app.get('/sitemap.xml', (req, res) => {
   res.type('application/xml').send(TechnicalSEOService.generateSitemapXml({
     getVenues: () => VenueRegistry.getAllVenues(),

@@ -65,8 +65,32 @@ async function run() {
   assert(migSql.includes('CREATE TABLE IF NOT EXISTS public.gtm_funnel_events'), 'Migration 036 must create gtm_funnel_events');
   assert(migSql.includes('ENABLE ROW LEVEL SECURITY'), 'Migration 036 must enable RLS');
   assert(migSql.includes('ADD COLUMN IF NOT EXISTS utm_source'), 'Migration 036 must add utm_source additively');
-  assert(!/\b(DROP\s+TABLE|TRUNCATE|DELETE\s+FROM)\b/i.test(migSql), 'Migration 036 must NOT contain destructive DROP TABLE/TRUNCATE/DELETE');
+  assert(!/\b(DROP|TRUNCATE|DELETE)\b/i.test(migSql), 'Migration 036 must not contain DROP, TRUNCATE, or DELETE');
+  for (const file of ['src/storage/GtmFunnelRepository.js', 'src/gtm/gtmRouter.js', 'src/gtm/adminGtmRouter.js']) {
+    const source = fs.readFileSync(path.join(__dirname, file), 'utf8');
+    assert(!/\b(?:CREATE\s+(?:TABLE|INDEX)|ALTER\s+TABLE|DROP\s+(?:TABLE|INDEX|POLICY)|TRUNCATE\s+TABLE|DELETE\s+FROM)\b/i.test(source), `${file} must not execute DDL or destructive SQL`);
+  }
   console.log('  [PASS] 1. Migration 036 additive-only & RLS invariants verified.');
+  for (const code of ['42P01', '42703']) {
+    const queries = [];
+    GtmFunnelRepository.setTestPool({ query: async (sql) => { queries.push(sql); throw Object.assign(new Error('missing schema'), { code }); } });
+    assert.strictEqual(await GtmFunnelRepository.trackFunnelEvent({ event_type: 'CALCULATOR_USED' }), null);
+    const pending = await GtmFunnelRepository.listFunnelEvents();
+    assert.strictEqual(pending.migrationPending, true);
+    assert(queries.every(sql => !/\b(?:CREATE|ALTER|DROP|TRUNCATE|DELETE)\b/i.test(sql)));
+    GtmFunnelRepository.setTestPool(null);
+  }
+  const waitlistQueries = [];
+  WaitlistDispatchRepository.setTestPool({ query: async (sql) => {
+    waitlistQueries.push(sql);
+    if (/SELECT id, created_at/.test(sql)) return { rows: [] };
+    if (/utm_source/.test(sql)) throw Object.assign(new Error('missing column'), { code: '42703' });
+    return { rows: [{ id: 'wl-test' }] };
+  } });
+  const legacyFallback = await WaitlistDispatchRepository.upsertWaitlistRequest({ eventId: 'event-test', contactWhatsApp: '081234567890', utmSource: 'x' });
+  assert.strictEqual(legacyFallback.record.id, 'wl-test');
+  assert(waitlistQueries.every(sql => !/\b(?:CREATE|ALTER|DROP|TRUNCATE|DELETE)\b/i.test(sql)));
+  WaitlistDispatchRepository.setTestPool(null);
 
   // Seed test events, listing, buyer, admin
   const nowIso = new Date().toISOString();
@@ -175,6 +199,11 @@ async function run() {
     const sitemapRes = await request(port, { urlPath: '/sitemap.xml' });
     assert.strictEqual(sitemapRes.status, 200);
     assert(sitemapRes.raw.includes('https://tikum.app/kalkulator-harga-tiket'), 'sitemap.xml must include /kalkulator-harga-tiket');
+    for (const page of ['/llms.txt', '/llms-full.txt']) {
+      const response = await request(port, { urlPath: page });
+      assert.strictEqual(response.status, 200);
+      assert(response.raw.includes('https://tikum.app/kalkulator-harga-tiket'));
+    }
     console.log('  [PASS] 2. /kalkulator-harga-tiket SSR (5 locales), 3 JSON-LD schemas, canonical, sitemap & 0 ARGUS leak verified.');
 
     // 3. Supply-Demand Bridge on /events and /events/:slug
@@ -223,7 +252,7 @@ async function run() {
         utm_campaign: 'anti_calo',
         referrer_path: '/kalkulator-harga-tiket',
         locale: 'id',
-        meta_json: { face_value: 10000000, offered_price: 11500000, quantity: 2, tier: 'SELLER_MANAGED', verdict: 'FAIR' }
+        meta_json: { ticket_qty: 2, fulfillment_type: 'SELLER_MANAGED', verdict: 'FAIR', surface: 'calculator' }
       }
     });
     assert.strictEqual(goodCalcTrack.status, 202);
@@ -235,6 +264,14 @@ async function run() {
       body: { event_type: 'SHARE_CLICKED', event_id: 'ev-gtm-jkt-2027', utm_source: 'x_thread', meta_json: { channel: 'x' } }
     });
     assert.strictEqual(goodShareTrack.status, 202);
+    for (const meta of [{ note: 'RAWTICKETCODE' }, { channel: 'foo@example.com' }, { ticket_qty: '081234567890' }, { raw_code: 'RAWTICKETCODE' }]) {
+      const response = await request(port, { method: 'POST', urlPath: '/api/gtm/track', body: { event_type: 'SHARE_CLICKED', meta_json: meta } });
+      assert.strictEqual(response.status, 400);
+    }
+    const queryTrack = await request(port, { method: 'POST', urlPath: '/api/gtm/track', body: { event_type: 'SHARE_CLICKED', referrer_path: '/events?token=RAWTICKETCODE&email=foo@example.com' } });
+    assert.strictEqual(queryTrack.status, 202);
+    const stored = JSON.stringify(await GtmFunnelRepository.listFunnelEvents());
+    assert(!stored.includes('RAWTICKETCODE') && !stored.includes('foo@example.com') && !stored.includes('081234567890'));
 
     // Rate limit enforcement check (reset window first, then 60 allowed -> 61st returns 429)
     gtmRouter._resetTrackRateLimitForTests();
@@ -291,11 +328,18 @@ async function run() {
     const ovRes = await request(port, { urlPath: '/api/admin/gtm/overview?days=7', headers: adminHeaders });
     assert.strictEqual(ovRes.status, 200);
     assert.strictEqual(ovRes.json.ok, true);
+    assert.strictEqual(ovRes.json.gtm_migration_pending, false);
     assert(ovRes.json.kpis.total_waitlist >= 2, 'Overview must report active waitlist count');
     assert(ovRes.json.kpis.total_active_listings >= 1, 'Overview must report active listing count');
     assert(ovRes.json.kpis.total_funnel_events_7d >= 2, 'Overview must report 7d funnel events');
     assert(ovRes.json.top_utm_sources.some(u => u.source === 'x_thread'), 'Top UTM sources must include x_thread');
     assert(!ovRes.raw.includes('6281288887777') && !ovRes.raw.includes('6281211119999'), 'Overview JSON must NEVER expose raw unmasked WhatsApp numbers');
+    GtmFunnelRepository.setTestPool({ query: async () => { throw Object.assign(new Error('missing table'), { code: '42P01' }); } });
+    const pendingOverview = await request(port, { urlPath: '/api/admin/gtm/overview', headers: adminHeaders });
+    GtmFunnelRepository.setTestPool(null);
+    assert.strictEqual(pendingOverview.status, 200);
+    assert.strictEqual(pendingOverview.json.gtm_migration_pending, true);
+    assert.strictEqual(pendingOverview.json.kpis.total_funnel_events_30d, 0);
 
     const jktRow = ovRes.json.gap_matrix.find(r => r.event_id === 'ev-gtm-jkt-2027');
     const bdgRow = ovRes.json.gap_matrix.find(r => r.event_id === 'ev-gtm-bdg-2027');
