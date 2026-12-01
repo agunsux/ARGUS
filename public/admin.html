@@ -567,6 +567,10 @@
       <button class="nav-item" onclick="switchView('settings', this)" id="navSettings">
         <span class="nav-item-left"><i class="fa-solid fa-gear"></i> <span>Settings</span></span>
       </button>
+      <button class="nav-item" id="navGtmCommand" onclick="switchView('gtm-command', this)">
+        <span class="nav-item-left"><i class="fa-solid fa-bullhorn" style="color:#E36F45;"></i> <span>GTM Command &amp; Matcher</span></span>
+        <span id="sidebarGtmGapBadge" class="nav-badge" style="display:none; background:#E36F45; color:#fff;">0</span>
+      </button>
 
       <div class="sidebar-heading" style="margin-top: 16px;" data-i18n="admin.sidebarPlatform">Platform Control</div>
       <a href="/" class="nav-item" target="_blank">
@@ -989,6 +993,107 @@
               </table>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- ============================================================ -->
+      <!-- VIEW: GTM COMMAND & SUPPLY-DEMAND MATCHER                    -->
+      <!-- ============================================================ -->
+      <div id="viewGtmCommand" style="display: none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800; color:#FFFFFF; margin:0;"><i class="fa-solid fa-bullhorn" style="color:#E36F45;"></i> GTM Command &amp; Supply-Demand Matcher</h2>
+            <p style="font-size:12px; color:#94a3b8; margin:4px 0 0;">Pantau gap Waitlist vs Listing aktif, outreach WhatsApp 1-klik, copy promo ber-UTM, dan export CSV waitlist.</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="gtmDaysFilter" onchange="loadGtmCommandView()" style="background:#0f172a; color:#fff; border:1px solid #1e293b; border-radius:6px; padding:7px 10px; font-size:12px;">
+              <option value="7">7 Hari Terakhir</option>
+              <option value="30" selected>30 Hari Terakhir</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" id="btnExportGtmWaitlistCsv" onclick="downloadGtmWaitlistCsv()">
+              <i class="fa-solid fa-file-csv"></i> Export CSV Waitlist
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label"><span>Total Waitlist</span> <i class="fa-solid fa-bell" style="color:#E36F45;"></i></div>
+            <div id="gtmKpiWaitlist" class="kpi-value">-</div>
+            <div class="kpi-sub">Active Demand Requests</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label"><span>Listing Aktif</span> <i class="fa-solid fa-ticket" style="color:#34d399;"></i></div>
+            <div id="gtmKpiListings" class="kpi-value">-</div>
+            <div class="kpi-sub">Active / Prelaunch Supply</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label"><span>Funnel 7 Hari</span> <i class="fa-solid fa-chart-line" style="color:#38bdf8;"></i></div>
+            <div id="gtmKpiFunnel7d" class="kpi-value">-</div>
+            <div class="kpi-sub">First-Party Non-PII Signals</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label"><span>Funnel 30 Hari</span> <i class="fa-solid fa-wave-square" style="color:#a855f7;"></i></div>
+            <div id="gtmKpiFunnel30d" class="kpi-value">-</div>
+            <div class="kpi-sub">Calculator, Share &amp; CTA</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label"><span>Need Supply</span> <i class="fa-solid fa-fire" style="color:#f87171;"></i></div>
+            <div id="gtmKpiNeedSupply" class="kpi-value">-</div>
+            <div class="kpi-sub">Waitlist &gt; 0, Listing = 0</div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:16px;">
+          <div class="panel-header">
+            <div class="panel-title"><i class="fa-solid fa-ranking-star" style="color:#F3EBDD;"></i> Top 5 UTM Sources</div>
+            <span class="tag tag-neutral">Funnel + Waitlist</span>
+          </div>
+          <div class="panel-body">
+            <div id="gtmTopUtmList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px;">
+              <div style="font-size:12px; color:#94a3b8;">Memuat sumber UTM...</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header" style="flex-wrap:wrap; gap:8px;">
+            <div class="panel-title"><i class="fa-solid fa-arrows-left-right" style="color:#E36F45;"></i> Supply-Demand Gap Matrix</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" data-gtm-gap-filter="ALL" style="border-color:#E36F45; color:#FFFFFF;">Semua</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-gtm-gap-filter="NEED_SUPPLY">NEED_SUPPLY</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-gtm-gap-filter="READY_TO_MATCH">READY_TO_MATCH</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-gtm-gap-filter="NEED_DEMAND">NEED_DEMAND</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="ops-table">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Waitlist Demand (Masked)</th>
+                  <th>Listing Aktif</th>
+                  <th>Status Gap</th>
+                  <th>Gap Score</th>
+                  <th>Aksi GTM</th>
+                </tr>
+              </thead>
+              <tbody id="gtmGapMatrixBody">
+                <tr><td colspan="6" style="text-align:center; padding:20px; color:#64748b;">Klik tab GTM Command untuk memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Social Promo Kit Copy Modal -->
+      <div id="gtmSocialKitModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.82); align-items:center; justify-content:center; padding:16px;" onclick="if(event.target.id==='gtmSocialKitModal') closeSocialKitModal();">
+        <div style="background:#0f172a; border:1px solid #334155; border-radius:12px; max-width:680px; width:100%; max-height:90vh; overflow-y:auto; padding:20px;" onclick="event.stopPropagation()">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; border-bottom:1px solid #1e293b; padding-bottom:10px;">
+            <strong id="gtmSocialKitTitle" style="font-size:15px; color:#FFFFFF;">Social Promo Kit (X / WhatsApp / IG)</strong>
+            <button type="button" onclick="closeSocialKitModal()" aria-label="Close" style="background:transparent; border:none; color:#CBD5E1; font-size:20px; cursor:pointer;">&times;</button>
+          </div>
+          <div id="gtmSocialKitBody"></div>
         </div>
       </div>
 
@@ -2901,7 +3006,7 @@
     }
 
     // View Switching
-    const DEDICATED_VIEWS = ['overview', 'search', 'event-supply', 'sources', 'trust', 'payments', 'editorial', 'inbox', 'partners', 'control-center', 'automation', 'settings', 'pic-dispatch', 'blog-studio'];
+    const DEDICATED_VIEWS = ['overview', 'search', 'event-supply', 'sources', 'trust', 'payments', 'editorial', 'inbox', 'partners', 'control-center', 'automation', 'settings', 'pic-dispatch', 'blog-studio', 'gtm-command'];
 
     function switchView(viewName, btn = null) {
       currentView = viewName;
@@ -2921,6 +3026,9 @@
       const viewPicDispatchEl = document.getElementById('viewPicDispatch');
       if (viewPicDispatchEl) viewPicDispatchEl.style.display = viewName === 'pic-dispatch' ? 'block' : 'none';
       if (viewName === 'pic-dispatch') { loadPicDispatchView(); }
+      const viewGtmCommandEl = document.getElementById('viewGtmCommand');
+      if (viewGtmCommandEl) viewGtmCommandEl.style.display = viewName === 'gtm-command' ? 'block' : 'none';
+      if (viewName === 'gtm-command' && typeof window.loadGtmCommandView === 'function') { window.loadGtmCommandView(); }
       const viewControlCenterEl = document.getElementById('viewControlCenter');
       if (viewControlCenterEl) viewControlCenterEl.style.display = viewName === 'control-center' ? 'block' : 'none';
       if (viewName === 'control-center') { loadControlCenterView(); }
@@ -5930,5 +6038,6 @@
     </div>
   </div>
   <script src="/js/header-shared.js"></script>
+  <script src="/js/admin-gtm.js"></script>
 </body>
 </html>

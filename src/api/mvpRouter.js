@@ -1504,6 +1504,10 @@ router.post('/waitlist', async (req, res) => {
     const rawQty = body.quantity !== undefined ? body.quantity : 1;
     const rawBudget = body.max_budget_idr !== undefined ? body.max_budget_idr : (body.maxBudgetIdr !== undefined ? body.maxBudgetIdr : null);
     const locale = body.locale || 'id';
+    const utmSource = body.utm_source !== undefined ? body.utm_source : (body.utmSource ?? null);
+    const utmMedium = body.utm_medium !== undefined ? body.utm_medium : (body.utmMedium ?? null);
+    const utmCampaign = body.utm_campaign !== undefined ? body.utm_campaign : (body.utmCampaign ?? null);
+    const referrerPath = body.referrer_path !== undefined ? body.referrer_path : (body.referrerPath ?? null);
 
     if (!eventId) {
       return res.status(400).json({
@@ -1594,7 +1598,11 @@ router.post('/waitlist', async (req, res) => {
       seatPreference,
       quantity: qty,
       maxBudgetIdr: rawBudget,
-      locale
+      locale,
+      utmSource,
+      utmMedium,
+      utmCampaign,
+      referrerPath
     });
 
     return res.status(result.created ? 201 : 200).json({

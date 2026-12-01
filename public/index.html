@@ -255,6 +255,12 @@
                 <span class="sidebar-nav-label" data-i18n="nav.blog">Blog &amp; Panduan</span>
               </a>
             </li>
+            <li>
+              <a href="/kalkulator-harga-tiket" class="sidebar-nav-item">
+                <span class="sidebar-nav-icon"><i class="fa-solid fa-calculator"></i></span>
+                <span class="sidebar-nav-label" data-i18n="nav.calculator">Kalkulator Anti-Calo</span>
+              </a>
+            </li>
           </ul>
         </div>
 
@@ -1601,6 +1607,7 @@
       const submitBtn = document.getElementById('btnWaitlistSubmit');
       if (submitBtn) submitBtn.disabled = false;
       modal.style.display = 'flex';
+      if (window.TikumGtm) window.TikumGtm.track('WAITLIST_OPENED', eventId || eventSlug || null, { source_surface: 'homepage' });
       const waInput = document.getElementById('waitlistWaInput');
       if (waInput) setTimeout(() => waInput.focus(), 80);
     }
@@ -1626,6 +1633,7 @@
         const seatPreference = document.getElementById('waitlistSeatInput').value.trim();
         const budgetRaw = document.getElementById('waitlistBudgetInput').value.trim();
         const locale = (window.TikumI18n && typeof window.TikumI18n.getLang === 'function') ? window.TikumI18n.getLang() : 'id';
+        const attr = (window.TikumGtm && typeof window.TikumGtm.getAttribution === 'function') ? window.TikumGtm.getAttribution() : {};
 
         const res = await fetch('/api/mvp/waitlist', {
           method: 'POST',
@@ -1636,13 +1644,18 @@
             seat_preference: seatPreference || null,
             quantity,
             max_budget_idr: budgetRaw ? Number(budgetRaw) : null,
-            locale
+            locale,
+            utm_source: attr.utm_source || null,
+            utm_medium: attr.utm_medium || null,
+            utm_campaign: attr.utm_campaign || null,
+            referrer_path: attr.referrer_path || null
           })
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
           throw new Error(data.error || 'Gagal mencatat permintaan waitlist.');
         }
+        if (window.TikumGtm) window.TikumGtm.track('WAITLIST_SUBMITTED', eventId || null, { source_surface: 'homepage' });
 
         const t = (k, def) => (window.TikumI18n ? window.TikumI18n.t(k, def) : def);
         const eventUrl = window.location.origin + '/events/' + encodeURIComponent(eventSlug || eventId);
@@ -2084,6 +2097,7 @@
     });
   </script>
   <script src="/js/i18n.js"></script>
+  <script src="/js/gtm-funnel.js"></script>
   <script src="/js/header-shared.js"></script>
 
   <script>

@@ -105,7 +105,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// Dynamic blog, institutional discovery feeds, and legacy editorial URLs precede static files.
+// Dynamic blog and discovery feeds precede static files.
 app.use(require('./blog/blogRouter').createPublicRouter());
 
 // Institutional and static file delivery
@@ -300,6 +300,10 @@ app.use(entityRouter);
 const trustPagesRouter = require('./trust/trustPagesRouter');
 app.use(trustPagesRouter);
 
+// GTM public endpoints
+const gtmRouter = require('./gtm/gtmRouter');
+app.use(gtmRouter);
+
 // Mount Content Admin Control Center
 const contentAdminRouter = require('./api/contentAdminRouter');
 app.use(contentAdminRouter);
@@ -307,6 +311,10 @@ app.use(contentAdminRouter);
 // Mount Admin Trust Control Center (Epics M & N)
 const adminTrustRouter = require('./api/adminTrustRouter');
 app.use('/api/admin/trust', adminTrustRouter);
+
+// Mount Admin GTM Command & Supply-Demand Matcher APIs
+const adminGtmRouter = require('./gtm/adminGtmRouter');
+app.use('/api/admin/gtm', adminGtmRouter);
 
 // Mount Admin Control Plane APIs (Epic 5.1)
 const adminRouter = require('./api/adminRouter');

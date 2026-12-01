@@ -19,7 +19,14 @@ function isTestMode() {
   return false;
 }
 
+let testPool = null;
+function setTestPool(pool) {
+  if (process.env.NODE_ENV !== 'test') throw new Error('Test only');
+  testPool = pool;
+}
+
 function getPgPoolIfAvailable() {
+  if (testPool && process.env.NODE_ENV === 'test') return testPool;
   if (isTestMode()) return null;
   const hasDbUrl = Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.SUPABASE_DB_URL);
   if (!hasDbUrl) return null;
@@ -150,6 +157,13 @@ function normalizeLocale(raw) {
   return ALLOWED_LOCALES.includes(short) ? short : 'id';
 }
 
+function sanitizeAttributionToken(raw, maxLen = 80) {
+  if (raw === null || raw === undefined) return null;
+  const val = String(raw).replace(/[\r\n\t\0]/g, ' ').trim();
+  if (!val) return null;
+  return val.slice(0, maxLen);
+}
+
 async function upsertWaitlistRequest({
   eventId,
   eventTitle,
@@ -157,7 +171,11 @@ async function upsertWaitlistRequest({
   seatPreference = null,
   quantity = 1,
   maxBudgetIdr = null,
-  locale = 'id'
+  locale = 'id',
+  utmSource = null,
+  utmMedium = null,
+  utmCampaign = null,
+  referrerPath = null
 }) {
   const cleanEventId = String(eventId || '').trim();
   const cleanEventTitle = String(eventTitle || cleanEventId).trim().slice(0, 200);
@@ -191,17 +209,22 @@ async function upsertWaitlistRequest({
 
   const cleanSeatPref = seatPreference ? String(seatPreference).trim().slice(0, 120) : null;
   const cleanLocale = normalizeLocale(locale);
+  const cleanUtmSource = sanitizeAttributionToken(utmSource, 80);
+  const cleanUtmMedium = sanitizeAttributionToken(utmMedium, 80);
+  const cleanUtmCampaign = sanitizeAttributionToken(utmCampaign, 80);
+  const cleanReferrerPath = sanitizeAttributionToken(referrerPath, 180);
   const nowIso = new Date().toISOString();
   const pool = getPgPoolIfAvailable();
 
   if (pool) {
+    let foundExisting = false;
     try {
-      await ensureTables(pool);
       const existingRes = await pool.query(
         'SELECT id, created_at FROM public.ticket_waitlist_requests WHERE event_id = $1 AND contact_whatsapp = $2 LIMIT 1',
         [cleanEventId, normalizedWa]
       );
-      if (existingRes.rows.length > 0) {
+      foundExisting = existingRes.rows.length > 0;
+      if (foundExisting) {
         const existingId = existingRes.rows[0].id;
         const upd = await pool.query(
           `UPDATE public.ticket_waitlist_requests
@@ -210,11 +233,15 @@ async function upsertWaitlistRequest({
                  quantity = $3,
                  max_budget_idr = $4,
                  locale = $5,
+                 utm_source = COALESCE($6, utm_source),
+                 utm_medium = COALESCE($7, utm_medium),
+                 utm_campaign = COALESCE($8, utm_campaign),
+                 referrer_path = COALESCE($9, referrer_path),
                  status = 'ACTIVE',
                  updated_at = NOW()
-           WHERE id = $6
-           RETURNING id, event_id, event_title, seat_preference, quantity, max_budget_idr, locale, status, created_at, updated_at`,
-          [cleanEventTitle, cleanSeatPref, parsedQty, parsedBudget, cleanLocale, existingId]
+           WHERE id = $10
+           RETURNING id, event_id, event_title, seat_preference, quantity, max_budget_idr, locale, utm_source, utm_medium, utm_campaign, referrer_path, status, created_at, updated_at`,
+          [cleanEventTitle, cleanSeatPref, parsedQty, parsedBudget, cleanLocale, cleanUtmSource, cleanUtmMedium, cleanUtmCampaign, cleanReferrerPath, existingId]
         );
         return { created: false, record: upd.rows[0] };
       }
@@ -222,8 +249,8 @@ async function upsertWaitlistRequest({
       const newId = `wl-${uuidv4()}`;
       const ins = await pool.query(
         `INSERT INTO public.ticket_waitlist_requests
-           (id, event_id, event_title, contact_whatsapp, seat_preference, quantity, max_budget_idr, locale, status, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ACTIVE', NOW(), NOW())
+           (id, event_id, event_title, contact_whatsapp, seat_preference, quantity, max_budget_idr, locale, utm_source, utm_medium, utm_campaign, referrer_path, status, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'ACTIVE', NOW(), NOW())
          ON CONFLICT (event_id, contact_whatsapp)
          DO UPDATE SET
            event_title = EXCLUDED.event_title,
@@ -231,14 +258,30 @@ async function upsertWaitlistRequest({
            quantity = EXCLUDED.quantity,
            max_budget_idr = EXCLUDED.max_budget_idr,
            locale = EXCLUDED.locale,
+           utm_source = COALESCE(EXCLUDED.utm_source, public.ticket_waitlist_requests.utm_source),
+           utm_medium = COALESCE(EXCLUDED.utm_medium, public.ticket_waitlist_requests.utm_medium),
+           utm_campaign = COALESCE(EXCLUDED.utm_campaign, public.ticket_waitlist_requests.utm_campaign),
+           referrer_path = COALESCE(EXCLUDED.referrer_path, public.ticket_waitlist_requests.referrer_path),
            status = 'ACTIVE',
            updated_at = NOW()
-         RETURNING id, event_id, event_title, seat_preference, quantity, max_budget_idr, locale, status, created_at, updated_at`,
-        [newId, cleanEventId, cleanEventTitle, normalizedWa, cleanSeatPref, parsedQty, parsedBudget, cleanLocale]
+         RETURNING id, event_id, event_title, seat_preference, quantity, max_budget_idr, locale, utm_source, utm_medium, utm_campaign, referrer_path, status, created_at, updated_at`,
+        [newId, cleanEventId, cleanEventTitle, normalizedWa, cleanSeatPref, parsedQty, parsedBudget, cleanLocale, cleanUtmSource, cleanUtmMedium, cleanUtmCampaign, cleanReferrerPath]
       );
       return { created: true, record: ins.rows[0] };
     } catch (err) {
-      console.warn('[WaitlistDispatchRepo] Postgres waitlist upsert fallback to in-memory:', err.message);
+      if (err.code !== '42703') throw err;
+      const result = await pool.query(
+        `INSERT INTO public.ticket_waitlist_requests
+          (id, event_id, event_title, contact_whatsapp, seat_preference, quantity, max_budget_idr, locale, status, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'ACTIVE',NOW(),NOW())
+         ON CONFLICT (event_id, contact_whatsapp) DO UPDATE SET
+           event_title=EXCLUDED.event_title, seat_preference=EXCLUDED.seat_preference,
+           quantity=EXCLUDED.quantity, max_budget_idr=EXCLUDED.max_budget_idr,
+           locale=EXCLUDED.locale, status='ACTIVE', updated_at=NOW()
+         RETURNING id, event_id, event_title, seat_preference, quantity, max_budget_idr, locale, status, created_at, updated_at`,
+        [`wl-${uuidv4()}`, cleanEventId, cleanEventTitle, normalizedWa, cleanSeatPref, parsedQty, parsedBudget, cleanLocale]
+      );
+      return { created: !foundExisting, record: result.rows[0] };
     }
   }
 
@@ -252,6 +295,10 @@ async function upsertWaitlistRequest({
       quantity: parsedQty,
       max_budget_idr: parsedBudget,
       locale: cleanLocale,
+      utm_source: cleanUtmSource || existing.utm_source || null,
+      utm_medium: cleanUtmMedium || existing.utm_medium || null,
+      utm_campaign: cleanUtmCampaign || existing.utm_campaign || null,
+      referrer_path: cleanReferrerPath || existing.referrer_path || null,
       status: 'ACTIVE',
       updated_at: nowIso
     };
@@ -269,6 +316,10 @@ async function upsertWaitlistRequest({
     quantity: parsedQty,
     max_budget_idr: parsedBudget,
     locale: cleanLocale,
+    utm_source: cleanUtmSource,
+    utm_medium: cleanUtmMedium,
+    utm_campaign: cleanUtmCampaign,
+    referrer_path: cleanReferrerPath,
     status: 'ACTIVE',
     created_at: nowIso,
     updated_at: nowIso
@@ -276,6 +327,35 @@ async function upsertWaitlistRequest({
   inMemoryStore.waitlist.set(key, createdRecord);
   const { contact_whatsapp: _omit, ...safeRecord } = createdRecord;
   return { created: true, record: safeRecord };
+}
+
+/**
+ * Lists raw active waitlist rows (for authorized admin GTM overview & CSV export).
+ */
+async function listWaitlistRows({ limit = 2000 } = {}) {
+  const safeLimit = Math.max(1, Math.min(10000, parseInt(limit, 10) || 2000));
+  const pool = getPgPoolIfAvailable();
+  if (pool) {
+    try {
+      const res = await pool.query(`
+        SELECT id, event_id, event_title, contact_whatsapp, seat_preference, quantity, max_budget_idr, locale,
+               utm_source, utm_medium, utm_campaign, referrer_path, status, created_at, updated_at
+        FROM public.ticket_waitlist_requests
+        WHERE status = 'ACTIVE'
+        ORDER BY updated_at DESC
+        LIMIT $1
+      `, [safeLimit]);
+      return res.rows || [];
+    } catch (err) {
+      if (err.code !== '42703') throw err;
+      const result = await pool.query(`SELECT id, event_id, event_title, contact_whatsapp, seat_preference, quantity, max_budget_idr, locale, status, created_at, updated_at FROM public.ticket_waitlist_requests WHERE status = 'ACTIVE' ORDER BY updated_at DESC LIMIT $1`, [safeLimit]);
+      return result.rows || [];
+    }
+  }
+  return Array.from(inMemoryStore.waitlist.values())
+    .filter(r => r.status === 'ACTIVE')
+    .sort((a, b) => new Date(b.updated_at || b.created_at) - new Date(a.updated_at || a.created_at))
+    .slice(0, safeLimit);
 }
 
 async function listWaitlistSummaryByEvent() {
@@ -605,12 +685,14 @@ function resetInMemory() {
 }
 
 module.exports = {
+  setTestPool,
   ALLOWED_DISPATCH_STATUSES,
   normalizeWhatsApp,
   maskWhatsApp,
   normalizeBookingCode,
   computeBookingCodeHash,
   upsertWaitlistRequest,
+  listWaitlistRows,
   listWaitlistSummaryByEvent,
   checkBookingCodeDuplicate,
   registerBookingCodeHash,
