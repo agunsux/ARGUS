@@ -1,0 +1,162 @@
+'use strict';
+const express = require('express');
+const { getBlogStore, CATEGORIES, slugPattern } = require('./store');
+const { words } = require('./GeoSeoScorer');
+const { articleRepository } = require('../content/ArticleRepository');
+const { TechnicalSEOService } = require('../seo/TechnicalSEOService');
+const { VenueRegistry } = require('../discovery/VenueRegistry');
+const { CityRegistry } = require('../discovery/CityRegistry');
+const { renderSharedHeadAssets, renderSharedHeader, renderSharedFooterScripts, resolveRequestLocale } = require('../ui/sharedHeader');
+const { renderFooterHtml } = require('../config/businessProfile');
+
+const BASE = 'https://tikum.app';
+const PUBLISHER = 'PT SHINERVA PRAJNA TEJAS';
+const legacy = require('../content/blogRouter');
+const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const xml = value => escape(String(value ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, ''));
+const jsonld = obj => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...obj }).replace(/</g, '\\u003c')}</script>`;
+const plain = value => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const url = slug => `${BASE}/blog/${encodeURIComponent(slug)}`;
+const iso = value => Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
+const date = value => iso(value) ? `${new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' }).format(new Date(value))} WIB` : '';
+const publication = p => iso(p.published_at || p.scheduled_publish_at || p.updated_at);
+const time = p => publication(p) ? `<time datetime="${publication(p)}">${date(publication(p))}</time>` : '';
+const pageLink = (path, lang) => `${path}${lang !== 'id' ? `${path.includes('?') ? '&' : '?'}lang=${lang}` : ''}`;
+const category = p => CATEGORIES[p.category] || String(p.category || '').replace(/_/g, ' ');
+const navName = { id: 'Blog', en: 'Blog', ms: 'Blog', tl: 'Blog', th: 'บล็อก' };
+
+// Only known Markdown constructs generate HTML; author-provided raw HTML stays text.
+function inline(text) {
+  const tokens = /\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`/g;
+  let result = '', at = 0;
+  for (const m of text.matchAll(tokens)) {
+    result += escape(text.slice(at, m.index));
+    if (m[1]) {
+      const href = m[2];
+      const safe = /^\/(?![\\/])[a-z0-9][a-z0-9/_.#?=&%+~-]*$/i.test(href) || /^https:\/\/[a-z0-9][a-z0-9.:-]*(?:[/?#][^\\\s<>]*)?$/i.test(href);
+      result += safe ? `<a href="${escape(href)}">${escape(m[1])}</a>` : escape(m[1]);
+    } else if (m[3]) result += `<strong>${escape(m[3])}</strong>`;
+    else if (m[4]) result += `<em>${escape(m[4])}</em>`;
+    else result += `<code>${escape(m[5])}</code>`;
+    at = m.index + m[0].length;
+  }
+  return result + escape(text.slice(at));
+}
+function markdown(body) {
+  return String(body).split(/\r?\n\s*\r?\n/).filter(Boolean).map(block => {
+    const lines = block.split(/\r?\n/);
+    if (lines.every(line => /^(?:[-*]|\d+\.)\s/.test(line))) {
+      const tag = /^\d/.test(lines[0]) ? 'ol' : 'ul';
+      return `<${tag}>${lines.map(line => `<li>${inline(line.replace(/^(?:[-*]|\d+\.)\s+/, ''))}</li>`).join('')}</${tag}>`;
+    }
+    const heading = lines[0].match(/^(#{1,6})\s+(.+)$/);
+    if (heading) {
+      const level = Math.max(2, heading[1].length);
+      return `<h${level}>${inline(heading[2])}</h${level}>${lines.length > 1 ? `<p>${inline(lines.slice(1).join(' '))}</p>` : ''}`;
+    }
+    return `<p>${inline(lines.join(' '))}</p>`;
+  }).join('\n');
+}
+function layout({ lang, title, head = '', body }) {
+  return `<!doctype html><html lang="${lang}" class="dark-mode"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>${escape(title)} · TIKUM</title>${renderSharedHeadAssets()}<link rel="stylesheet" href="/css/blog-studio.css"><link rel="alternate" type="application/rss+xml" href="${BASE}/blog/rss.xml">${head}</head><body class="dark-mode blog-page">
+${renderSharedHeader({ locale: lang, variant: 'public', activeNav: 'blog' })}${body}${renderFooterHtml(lang)}${renderSharedFooterScripts()}</body></html>`;
+}
+function renderArticle(p, lang, events = [], preview = false) {
+  const canonical = url(p.slug), title = escape(p.title), summary = escape(p.tldr);
+  const crumbs = [{ name: 'TIKUM', item: `${BASE}/` }, { name: navName[lang], item: `${BASE}/blog` }, { name: p.title, item: canonical }];
+  const faq = p.faq_json || [];
+  const updated = iso(p.updated_at);
+  const head = preview ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="canonical" href="${canonical}"><meta name="description" content="${summary}">
+<meta property="og:type" content="article"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}"><meta property="og:url" content="${canonical}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${summary}">
+${jsonld({ '@type': 'BlogPosting', headline: p.title, description: p.tldr, mainEntityOfPage: canonical, url: canonical, datePublished: publication(p), dateModified: updated, inLanguage: p.lang, author: { '@type': p.author_name === 'Redaksi TIKUM' ? 'Organization' : 'Person', name: p.author_name }, publisher: { '@type': 'Organization', name: PUBLISHER, alternateName: 'TIKUM', url: BASE } })}
+${jsonld({ '@type': 'BreadcrumbList', itemListElement: crumbs.map((x, i) => ({ '@type': 'ListItem', position: i + 1, ...x })) })}
+${jsonld({ '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: escape(f.answer) } })) })}`;
+  return layout({ lang, title: p.title, head, body: `<main id="main-content" class="blog-wrap"><nav class="blog-crumb" aria-label="Breadcrumb"><a href="/">TIKUM</a> / <a href="${pageLink('/blog', lang)}">${navName[lang]}</a></nav>
+<article class="blog-article" lang="${escape(p.lang || 'id')}"><header><p class="blog-kicker">${preview ? 'Pratinjau privat • ' : ''}${escape(category(p))}</p><h1>${title}</h1><p class="blog-meta">Ditulis oleh ${escape(p.author_name)}${p.reviewed_by ? ` • Ditinjau oleh ${escape(p.reviewed_by)}` : ''} • ${Math.max(1, Math.ceil(words(p.body_markdown) / 200))} menit baca</p><p class="blog-meta">${preview && p.status !== 'PUBLISHED' ? 'Belum dipublikasikan' : time(p)}${updated ? ` • Diperbarui ${date(updated)}` : ''}</p></header>
+<aside class="blog-summary"><h2>Ringkasan Cepat</h2><p>${summary}</p></aside>
+${p.key_facts_json?.length ? `<section><h2>Yang perlu dicek</h2><table aria-label="Fakta penting"><tbody>${p.key_facts_json.map(x => `<tr><th scope="row">${escape(x.label)}</th><td>${escape(x.value)}</td></tr>`).join('')}</tbody></table></section>` : ''}
+<div class="blog-prose">${markdown(p.body_markdown)}</div>
+${faq.length ? `<section><h2>Pertanyaan pembaca</h2>${faq.map(x => `<details><summary>${escape(x.question)}</summary><p>${escape(x.answer)}</p></details>`).join('')}</section>` : ''}
+<aside class="blog-note"><h2>Catatan Redaksi</h2><p>Panduan biaya dan kebijakan mengacu pada <a href="/terms">ketentuan resmi ${PUBLISHER}</a>. Simulasi bukan harga promotor atau janji bahwa pembayaran otomatis tersedia. Jadwal dan harga acara harus dicek di kanal resmi penyelenggara.</p></aside>
+${events.length ? `<section><h2>Event Terkait</h2><div class="blog-grid">${events.map(e => `<div class="blog-card"><a href="/events/${encodeURIComponent(e.slug)}">${escape(e.canonical_name)}</a><p>${escape(e.venue_name)}, ${escape(e.city)}${e.start_date ? ` · ${date(e.start_date)}` : ''}</p></div>`).join('')}</div></section>` : ''}
+<p class="blog-actions"><a href="/events">Lihat katalog event →</a> <a href="/buyer-protection">Perlindungan pembeli →</a></p></article></main>` });
+}
+
+function legacyArticles() {
+  return articleRepository.getPublishedArticles().filter(p => slugPattern.test(p.slug) && !/\bargus\b/i.test(JSON.stringify(p))).map(p => ({
+    ...p, lang: 'id', tldr: plain(p.description), body_markdown: plain(p.content), key_facts_json: [],
+    faq_json: (p.faq || []).map(x => ({ question: plain(x.q), answer: plain(x.a) }))
+  }));
+}
+async function allPublic(store) { return [...await store.publicList(), ...legacyArticles()]; }
+const robots = () => `${['*', 'Googlebot', 'OAI-SearchBot', 'GPTBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended'].map(bot => `User-agent: ${bot}`).join('\n')}
+Allow: /
+Disallow: /admin
+Disallow: /api/admin/
+Disallow: /api/cron/
+Disallow: /api/
+Disallow: /uploads/
+Disallow: /pay
+Disallow: /*?*q=
+Disallow: /*?*sort=
+Disallow: /*?*status=
+
+Sitemap: ${BASE}/sitemap.xml\n`;
+const md = value => plain(value).replace(/[\\`*_{}\[\]<>#|]/g, '\\$&');
+const info = `# TIKUM\n\n> Indeks resmi PT SHINERVA PRAJNA TEJAS, operator TIKUM.\n\n- Mekanisme platform-held: dana tidak langsung diteruskan ke penjual; syarat verifikasi dan serah terima berlaku.\n- Batas anti-calo: +30% di atas harga dasar resmi promotor.\n- PIC Venue: Jabodetabek & Bandung; konfirmasi dukungan untuk event dan lokasi lain.\n\n## Rute inti\n\n${['/events','/buyer-protection','/fees','/resale-policy','/payment-flow','/terms','/blog','/llms-full.txt'].map(p => `- [${p}](${BASE}${p})`).join('\n')}\n\n## Artikel terbit\n\n`;
+const feeds = {
+  '/robots.txt': { type: 'text/plain', build: robots },
+  '/llms.txt': { type: 'text/plain', build: posts => info + posts.map(p => `- [${md(p.title)}](${url(p.slug)})`).join('\n') + '\n' },
+  '/llms-full.txt': { type: 'text/plain', build: posts => info + posts.map(p => `### ${md(p.title)}\n\n${url(p.slug)}\n\n${md(p.tldr)}\n\n${p.key_facts_json.length ? `| Fakta | Rincian |\n| --- | --- |\n${p.key_facts_json.map(x => `| ${md(x.label)} | ${md(x.value)} |`).join('\n')}\n\n` : ''}${p.faq_json.map(x => `- **${md(x.question)}** ${md(x.answer)}`).join('\n')}`).join('\n\n') + '\n' },
+  '/blog/rss.xml': { type: 'application/rss+xml', build: posts => `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Blog TIKUM</title><link>${BASE}/blog</link><description>Panduan tiket dan konser dari TIKUM</description><language>id</language>${posts.slice().sort((a, b) => (publication(b) || '').localeCompare(publication(a) || '')).map(p => `<item><title>${xml(p.title)}</title><link>${url(p.slug)}</link><guid>${url(p.slug)}</guid><description>${xml(p.tldr)}</description>${publication(p) ? `<pubDate>${new Date(publication(p)).toUTCString()}</pubDate>` : ''}</item>`).join('')}</channel></rss>` },
+  '/sitemap.xml': { type: 'application/xml', build: posts => TechnicalSEOService.generateSitemapXml({ getVenues: () => VenueRegistry.getAllVenues(), getCities: () => CityRegistry.getAllCities(), getPublishedArticles: () => posts.map(p => ({ ...p, status: 'published', updated_at: iso(p.updated_at) || publication(p) })) }) }
+};
+async function checkFeeds(store) {
+  const paths = ['/llms.txt', '/sitemap.xml', '/blog/rss.xml'];
+  let posts;
+  try { posts = await allPublic(store); } catch (_) { return Object.fromEntries(paths.map(path => [path, 503])); }
+  return Object.fromEntries(paths.map(path => {
+    try { return [path, feeds[path].build(posts) ? 200 : 503]; } catch (_) { return [path, 503]; }
+  }));
+}
+function createPublicRouter(store = getBlogStore()) {
+  const router = express.Router();
+  const page = (req, res, next, fn) => Promise.resolve().then(fn).catch(err => {
+    if (!res.headersSent) return res.status(503).type('text/plain').send('Layanan blog sementara tidak tersedia.');
+    next(err);
+  });
+  for (const [path, feed] of Object.entries(feeds)) router.get(path === '/blog/rss.xml' ? [path, '/blog/feed.xml'] : path, (req, res, next) => page(req, res, next, async () => {
+    res.set('Cache-Control', 'no-store').type(feed.type).send(feed.build(path === '/robots.txt' ? null : await allPublic(store)));
+  }));
+  router.get(['/blog', '/guides'], (req, res, next) => page(req, res, next, async () => {
+    const lang = resolveRequestLocale(req);
+    const pick = key => typeof req.query[key] === 'string' ? req.query[key].slice(0, 120).trim() : '';
+    const cat = pick('category'), q = pick('q');
+    const all = await allPublic(store);
+    const posts = all.filter(p => (!cat || p.category.toLowerCase().replace(/_/g, '-') === cat.toLowerCase().replace(/_/g, '-')) && (!q || `${p.title} ${p.tldr}`.toLowerCase().includes(q.toLowerCase())))
+      .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)) || (publication(b) || '').localeCompare(publication(a) || ''));
+    const pages = Math.max(1, Math.ceil(posts.length / 12));
+    const current = Math.max(1, Math.min(pages, parseInt(pick('page'), 10) || 1));
+    const pageUrl = n => `/blog?${new URLSearchParams({ ...(cat ? { category: cat } : {}), ...(q ? { q } : {}), lang, page: n })}`;
+    const options = { ...Object.fromEntries(all.map(p => [p.category, category(p)])), ...CATEGORIES };
+    res.set('Cache-Control', 'no-store').send(layout({ lang, title: `${navName[lang]} Editorial`, head: `<link rel="canonical" href="${BASE}/blog">${q || cat ? '<meta name="robots" content="noindex,follow">' : ''}`, body: `<main id="main-content" class="blog-wrap"><section class="blog-masthead"><p class="blog-kicker">TIKUM / EDITORIAL</p><h1>${navName[lang]}</h1><p>Panduan tiket, konser, dan keputusan sebelum checkout.</p></section>
+<form class="blog-filter" action="/blog"><input type="hidden" name="lang" value="${lang}"><label>Cari artikel<input type="search" name="q" value="${escape(q)}"></label><label>Kategori<select name="category"><option value="">Semua kategori</option>${Object.entries(options).map(([key, val]) => `<option value="${escape(key)}"${cat.toLowerCase() === key.toLowerCase() ? ' selected' : ''}>${escape(val)}</option>`).join('')}</select></label><button>Cari</button></form>
+<div class="blog-grid">${posts.slice((current - 1) * 12, current * 12).map(p => `<article class="blog-card" lang="${p.lang}"><p class="blog-kicker">${escape(category(p))}${p.featured ? ' / Pilihan redaksi' : ''}</p><h2><a href="${pageLink(`/blog/${encodeURIComponent(p.slug)}`, lang)}">${escape(p.title)}</a></h2><p>${escape(p.tldr)}</p><p class="blog-meta">${time(p)} · ${Math.max(1, Math.ceil(words(p.body_markdown) / 200))} menit baca</p></article>`).join('') || '<p>Tidak ada artikel yang cocok.</p>'}</div>
+<nav class="blog-actions" aria-label="Halaman blog">${current > 1 ? `<a href="${escape(pageUrl(current - 1))}">← Sebelumnya</a>` : ''}<span>${current} / ${pages}</span>${current < pages ? `<a href="${escape(pageUrl(current + 1))}">Berikutnya →</a>` : ''}</nav></main>` }));
+  }));
+  router.get(['/blog/:slug', '/guides/:slug'], (req, res, next) => page(req, res, next, async () => {
+    const lang = resolveRequestLocale(req), slug = req.params.slug;
+    res.set('Cache-Control', 'no-store');
+    if (['author', 'editorial-standards', 'tentang-editorial'].includes(slug)) return next();
+    const result = slugPattern.test(slug) ? await store.lookupSlug(slug) : {};
+    if (result.post) return res.send(renderArticle(result.post, lang, await store.related(result.post.related_event_slugs)));
+    if (!result.exists) {
+      const old = articleRepository.getArticleBySlug(slug);
+      if (old && legacyArticles().some(p => p.slug === old.slug)) return next();
+    }
+    return res.status(404).set('X-Robots-Tag', 'noindex').send(layout({ lang, title: 'Artikel tidak ditemukan', body: `<main id="main-content" class="blog-wrap"><section class="blog-masthead"><h1>Artikel tidak ditemukan</h1><p><a href="${pageLink('/blog', lang)}">Kembali ke blog</a></p></section></main>` }));
+  }));
+  router.use(legacy);
+  return router;
+}
+module.exports = { createPublicRouter, renderArticle, checkFeeds, markdown };

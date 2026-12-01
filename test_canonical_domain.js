@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 
+process.env.NODE_ENV = 'test';
 const app = require('./src/server');
 const { businessProfile } = require('./src/config/businessProfile');
 
@@ -165,11 +166,14 @@ async function runTests() {
     });
 
     // 8. ROBOTS.TXT & SITEMAP.XML
+    const [robotsResponse, sitemapResponse] = await Promise.all([request('/robots.txt'), request('/sitemap.xml')]);
     test('8. robots.txt and sitemap.xml specify https://tikum.app as canonical root', () => {
-      const robots = fs.readFileSync(path.resolve(__dirname, 'public/robots.txt'), 'utf8');
+      assert.strictEqual(robotsResponse.statusCode, 200);
+      assert.strictEqual(sitemapResponse.statusCode, 200);
+      const robots = robotsResponse.body;
       assert.ok(robots.includes('Sitemap: https://tikum.app/sitemap.xml'), 'robots.txt must point to sitemap at https://tikum.app/sitemap.xml');
 
-      const sitemap = fs.readFileSync(path.resolve(__dirname, 'public/sitemap.xml'), 'utf8');
+      const sitemap = sitemapResponse.body;
       assert.ok(sitemap.includes('<loc>https://tikum.app/</loc>'), 'sitemap.xml must include canonical root https://tikum.app/');
       assert.ok(!sitemap.includes('vercel.app'), 'sitemap.xml must not contain vercel.app');
     });

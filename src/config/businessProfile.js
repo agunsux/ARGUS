@@ -172,6 +172,7 @@ function renderFooterHtml(lang = 'id', { whatsappSectionId } = {}) {
           <a href="/disputes" style="color: var(--palette-secondary-text, #CBD5E1); text-decoration: none;"><i class="fa-solid fa-scale-balanced"></i> <span data-i18n="footer.disputes">${f('footer.disputes', 'Prosedur Sengketa (Disputes)', 'Dispute Resolution')}</span></a>
           <a href="/faq" style="color: var(--palette-secondary-text, #CBD5E1); text-decoration: none;"><i class="fa-solid fa-circle-question"></i> <span data-i18n="footer.faq">${f('footer.faq', 'FAQ / Pertanyaan Umum', 'FAQ / Help')}</span></a>
           <a href="/privacy" style="color: var(--palette-secondary-text, #CBD5E1); text-decoration: none;"><i class="fa-solid fa-user-shield"></i> <span data-i18n="footer.privacyPolicy">${f('footer.privacyPolicy', 'Kebijakan Privasi (UU PDP)', 'Privacy Policy (PDP Law)')}</span></a>
+          <a href="/blog" style="color: var(--palette-secondary-text, #CBD5E1); text-decoration: none;" data-i18n="nav.blog">${f('nav.blog', 'Blog', 'Blog')}</a>
           <a href="/contact" style="color: var(--palette-secondary-text, #CBD5E1); text-decoration: none;"><i class="fa-solid fa-address-book"></i> <span data-i18n="footer.contactUs">${f('footer.contactUs', 'Kontak Kami', 'Contact Us')}</span></a>
         </div>
       </div>

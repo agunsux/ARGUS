@@ -24,7 +24,7 @@ for (const file of focused) {
   if (!previous.suites.some(suite => suite.file === file)) previous.suites.push({ file, status: 'NOT RUN' });
 }
 const output = path.join(root, 'evidence', focused.length ? 'blocker-focused.json' : 'blocker-regression.json');
-const saved = ['public/sitemap.xml', 'RELEASE_CANDIDATE.md', 'BENCHMARK_RESULTS.md', 'PERFORMANCE_REPORT.md']
+const saved = ['scripts/sitemap-snapshot.xml', 'RELEASE_CANDIDATE.md', 'BENCHMARK_RESULTS.md', 'PERFORMANCE_REPORT.md']
   .filter(file => fs.existsSync(path.join(root, file))).map(file => ({ file, bytes: fs.readFileSync(path.join(root, file)) }));
 try {
   for (const prior of previous.suites) {

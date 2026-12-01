@@ -105,23 +105,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// Dynamic SEO Endpoints (Robots.txt & Sitemap.xml)
-const { TechnicalSEOService } = require('./seo/TechnicalSEOService');
-const { VenueRegistry } = require('./discovery/VenueRegistry');
-const { CityRegistry } = require('./discovery/CityRegistry');
-const { articleRepository } = require('./content/ArticleRepository');
-
-app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send(TechnicalSEOService.generateRobotsTxt());
-});
-
-app.get('/sitemap.xml', (req, res) => {
-  res.type('application/xml').send(TechnicalSEOService.generateSitemapXml({
-    getVenues: () => VenueRegistry.getAllVenues(),
-    getCities: () => CityRegistry.getAllCities(),
-    getPublishedArticles: () => articleRepository.getPublishedArticles()
-  }));
-});
+// Dynamic blog, institutional discovery feeds, and legacy editorial URLs precede static files.
+app.use(require('./blog/blogRouter').createPublicRouter());
 
 // Institutional and static file delivery
 const publicDir = path.resolve(__dirname, '../public');
@@ -314,10 +299,6 @@ app.use(entityRouter);
 // Mount Trust Authority Pages (/how-it-works, /buyer-protection, /seller-protection, /ticket-verification, /escrow, /disputes)
 const trustPagesRouter = require('./trust/trustPagesRouter');
 app.use(trustPagesRouter);
-
-// Mount Editorial Blog Engine (/blog, /blog/:slug, /guides)
-const blogRouter = require('./content/blogRouter');
-app.use(blogRouter);
 
 // Mount Content Admin Control Center
 const contentAdminRouter = require('./api/contentAdminRouter');

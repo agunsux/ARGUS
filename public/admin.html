@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/dashboard-dark.css">
   <link rel="stylesheet" href="/css/header-shared.css">
+  <link rel="stylesheet" href="/css/blog-studio.css">
+  <script defer src="/js/blog-studio.js"></script>
   <style>
     /* Operational Control Center Layout ("Airport Operations Room") */
     body {
@@ -549,6 +551,7 @@
         <span class="nav-item-left"><i class="fa-solid fa-newspaper"></i> <span data-i18n="admin.tabEditorial">Editorial &amp; SEO Blog</span></span>
         <span id="sidebarBlogCount" class="nav-badge">-</span>
       </button>
+      <button class="nav-item" id="navBlogStudio" onclick="switchView('blog-studio', this)">Blog &amp; SEO/GEO Studio</button>
       <button class="nav-item" onclick="switchView('inbox', this)">
         <span class="nav-item-left"><i class="fa-solid fa-inbox"></i> <span data-i18n="admin.tabInbox">Inbox (@tikum.app)</span></span>
         <span id="sidebarInboxCount" class="nav-badge" style="display: none; background: #0284c7; color: #fff;">0</span>
@@ -1692,6 +1695,30 @@
         </div>
       </div>
 
+      <div id="viewBlogStudio" class="studio" hidden>
+        <p class="blog-kicker">TIKUM / MEJA REDAKSI</p>
+        <h1>Blog &amp; SEO/GEO Studio</h1>
+        <p id="studio-message" role="status"></p>
+        <section><h2>KPI &amp; Cron Health Monitor</h2><div id="studio-kpi" class="studio-grid"></div><p id="studio-feeds"></p><button class="btn btn-primary" id="studio-publish" type="button">Cek &amp; Rilis Jadwal Jatuh Tempo Sekarang</button><ul id="studio-runs"></ul></section>
+        <section><h2>Antrean Caturwulan</h2><div class="studio-scroll" tabindex="0" role="region" aria-label="Antrean artikel"><table><thead><tr><th scope="col">Judul / Slug</th><th scope="col">Kategori</th><th scope="col">Status</th><th scope="col">Jadwal WIB</th><th scope="col">GEO</th><th scope="col">Aksi</th></tr></thead><tbody id="studio-queue"></tbody></table></div></section>
+        <form id="studio-editor"><h2>Editor Artikel</h2><div class="studio-grid">
+          <label>Judul<input name="title" required maxlength="220"></label><label>Slug<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*"></label>
+          <label>Kategori<select name="category"><option>PRICE_GUIDE</option><option>ANTI_SCAM_SAFETY</option><option>ASEAN_GUIDE</option><option>TIPS_TICKETING</option></select></label>
+          <label>Bahasa<select name="lang"><option>id</option><option>en</option><option>ms</option><option>tl</option><option>th</option></select></label>
+          <label>Penulis<input name="author_name" required maxlength="150"></label><label>Peninjau<input name="reviewed_by" maxlength="150"></label>
+          <label>Status<select name="status"><option>DRAFT</option><option>SCHEDULED</option><option>PUBLISHED</option><option>ARCHIVED</option></select></label>
+          <label>Waktu rilis (WIB)<input name="schedule" type="datetime-local"></label></div>
+          <label><span><input name="featured" type="checkbox"> Pilihan redaksi</span></label>
+          <label>Ringkasan Cepat<textarea name="tldr" rows="3" required maxlength="1800"></textarea></label>
+          <label>Isi artikel (Markdown)<textarea name="body_markdown" rows="14" required maxlength="35000"></textarea></label>
+          <label>Fakta (JSON: label, value)<textarea name="key_facts_json" rows="3" placeholder='[{"label":"Kebijakan","value":"Rincian"}]'></textarea></label>
+          <label>FAQ (JSON: question, answer)<textarea name="faq_json" rows="3" placeholder='[{"question":"Apa yang dicek?","answer":"Aturan promotor."}]'></textarea></label>
+          <label>Slug event terkait (pisahkan dengan koma)<input name="related_event_slugs"></label>
+          <h3>Live GEO/SEO Auditor — Anti-AI-Slop &amp; Human Voice Check</h3><p>Audit otomatis menandai pola tulisan, bukan asal penulis atau kebenaran fakta.</p><pre class="studio-output" id="studio-audit" aria-live="polite"></pre>
+          <div class="studio-actions"><button class="btn btn-primary">Simpan artikel</button><button class="btn btn-secondary" type="button" id="studio-new">Artikel baru</button></div>
+        </form>
+        <form id="studio-batch"><h2>Import Batch Caturwulan</h2><label>Daftar artikel (JSON)<textarea name="batch" rows="6" required></textarea></label><div class="studio-actions"><button class="btn btn-secondary" name="mode" value="dry">Validasi Dry-Run</button><button class="btn btn-primary" name="mode" value="apply">Simpan &amp; Jadwalkan Batch</button></div><h3>Pratinjau — Anti-AI-Slop &amp; Human Voice Check</h3><pre class="studio-output" id="studio-batch-result" aria-live="polite"></pre></form>
+      </div>
       <div id="viewEditorial" style="display: none;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
           <div>
@@ -2874,7 +2901,7 @@
     }
 
     // View Switching
-    const DEDICATED_VIEWS = ['overview', 'search', 'event-supply', 'sources', 'trust', 'payments', 'editorial', 'inbox', 'partners', 'control-center', 'automation', 'settings', 'pic-dispatch'];
+    const DEDICATED_VIEWS = ['overview', 'search', 'event-supply', 'sources', 'trust', 'payments', 'editorial', 'inbox', 'partners', 'control-center', 'automation', 'settings', 'pic-dispatch', 'blog-studio'];
 
     function switchView(viewName, btn = null) {
       currentView = viewName;
@@ -2888,6 +2915,8 @@
       document.getElementById('viewSources').style.display = viewName === 'sources' ? 'block' : 'none';
       document.getElementById('viewPayments').style.display = viewName === 'payments' ? 'block' : 'none';
       document.getElementById('viewEditorial').style.display = viewName === 'editorial' ? 'block' : 'none';
+      document.getElementById('viewBlogStudio').hidden = viewName !== 'blog-studio';
+      if (viewName === 'blog-studio') window.TikumBlogStudio?.load();
       document.getElementById('viewInbox').style.display = viewName === 'inbox' ? 'block' : 'none';
       const viewPicDispatchEl = document.getElementById('viewPicDispatch');
       if (viewPicDispatchEl) viewPicDispatchEl.style.display = viewName === 'pic-dispatch' ? 'block' : 'none';
@@ -5138,7 +5167,7 @@
       const urlParams = new URLSearchParams(window.location.search);
       const tabParam = urlParams.get('tab');
       if (tabParam) {
-        const targetBtn = Array.from(document.querySelectorAll('.nav-item')).find(b => b.innerText.toLowerCase().includes(tabParam.toLowerCase()));
+        const targetBtn = tabParam === 'blog-studio' ? document.getElementById('navBlogStudio') : Array.from(document.querySelectorAll('.nav-item')).find(b => b.innerText.toLowerCase().includes(tabParam.toLowerCase()));
         if (targetBtn) {
           switchView(tabParam, targetBtn);
         }

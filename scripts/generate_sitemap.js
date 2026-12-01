@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * TIKUM — Static Sitemap Generation Script
- * Syncs public/sitemap.xml with TechnicalSEOService during build.
+ * Refreshes the non-public sitemap snapshot used by build and event fallback.
  */
 
 const fs = require('fs');
@@ -18,10 +18,10 @@ function generate() {
     getPublishedArticles: () => articleRepository.getPublishedArticles()
   });
 
-  const targetPath = path.resolve(__dirname, '../public/sitemap.xml');
+  const targetPath = path.resolve(__dirname, 'sitemap-snapshot.xml');
   try {
     fs.writeFileSync(targetPath, xml, 'utf8');
-    console.log(`Generated public/sitemap.xml (${xml.length} bytes).`);
+    console.log(`Generated scripts/sitemap-snapshot.xml (${xml.length} bytes).`);
   } catch (err) {
     if (err.code === 'EROFS' || err.code === 'EACCES') {
       console.warn(`[SERVERLESS READONLY] Unable to write sitemap.xml to disk (${err.code}): ${err.message}. Dynamic sitemap route will serve on demand.`);
