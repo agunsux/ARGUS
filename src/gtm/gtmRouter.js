@@ -415,7 +415,7 @@ router.get('/kalkulator-harga-tiket', (req, res) => {
           verdictBadge.classList.add('calc-verdict--upper');
           verdictText.textContent = tr('calculator.verdictUpper', 'BATAS ATAS WAJAR TIKUM');
           pctLabel.textContent = '+' + pctDiff.toFixed(1) + '%';
-          verdictCode = 'UPPER_BOUND';
+          verdictCode = 'UPPER_FAIR';
         } else {
           verdictBadge.classList.add('calc-verdict--fair');
           verdictText.textContent = tr('calculator.verdictFair', 'HARGA WAJAR');
@@ -445,14 +445,13 @@ router.get('/kalkulator-harga-tiket', (req, res) => {
         document.getElementById('btnShareCalcWa').href = 'https://wa.me/?text=' + encodeURIComponent(summaryText);
         document.getElementById('btnShareCalcX').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent('Cek kewajaran harga tiket konser (batas anti-calo +30%) di TIKUM: ' + verdictText.textContent + ' (' + pctLabel.textContent + ')') + '&url=' + encodeURIComponent('https://tikum.app/kalkulator-harga-tiket?utm_source=x&utm_medium=social&utm_campaign=calculator_share');
 
-        if (shouldTrack && window.TikumGtm) {
+        if (shouldTrack && window.TikumGtm && verdictCode !== 'EMPTY') {
           clearTimeout(trackTimer);
           trackTimer = setTimeout(function () {
             window.TikumGtm.track('CALCULATOR_USED', null, {
-              face_value: face,
-              offered_price: offered,
-              quantity: qty,
-              tier: tier,
+              ticket_qty: qty,
+              fulfillment_type: tier,
+              surface: 'calculator',
               verdict: verdictCode
             });
           }, 500);
@@ -471,7 +470,7 @@ router.get('/kalkulator-harga-tiket', (req, res) => {
         var txt = calculateAndRender(false).replace('utm_source=calculator_share', 'utm_source=calculator_copy');
         if (window.TikumGtm) {
           window.TikumGtm.copyText(txt);
-          window.TikumGtm.track('SHARE_CLICKED', null, { channel: 'calculator_copy' });
+          window.TikumGtm.track('SHARE_CLICKED', null, { channel: 'copy', surface: 'calculator' });
         }
         var span = this.querySelector('span');
         var orig = span.textContent;
@@ -480,10 +479,10 @@ router.get('/kalkulator-harga-tiket', (req, res) => {
       });
 
       document.getElementById('btnShareCalcWa').addEventListener('click', function () {
-        if (window.TikumGtm) window.TikumGtm.track('SHARE_CLICKED', null, { channel: 'calculator_whatsapp' });
+        if (window.TikumGtm) window.TikumGtm.track('SHARE_CLICKED', null, { channel: 'whatsapp' });
       });
       document.getElementById('btnShareCalcX').addEventListener('click', function () {
-        if (window.TikumGtm) window.TikumGtm.track('SHARE_CLICKED', null, { channel: 'calculator_x' });
+        if (window.TikumGtm) window.TikumGtm.track('SHARE_CLICKED', null, { channel: 'x' });
       });
 
       window.addEventListener('tikum:locale-change', function () { calculateAndRender(false); });

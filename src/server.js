@@ -105,7 +105,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// Dynamic blog, institutional discovery feeds, and legacy editorial URLs precede static files.
+// Dynamic blog and discovery feeds precede static files.
 app.use(require('./blog/blogRouter').createPublicRouter());
 
 // Institutional and static file delivery

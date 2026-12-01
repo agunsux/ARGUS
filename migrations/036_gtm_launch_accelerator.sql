@@ -30,12 +30,14 @@ DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tikum_app') THEN
     GRANT ALL ON TABLE public.gtm_funnel_events TO tikum_app;
-    DROP POLICY IF EXISTS tikum_app_full_access ON public.gtm_funnel_events;
-    CREATE POLICY tikum_app_full_access ON public.gtm_funnel_events FOR ALL TO tikum_app USING (true) WITH CHECK (true);
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'gtm_funnel_events' AND policyname = 'tikum_app_full_access') THEN
+      CREATE POLICY tikum_app_full_access ON public.gtm_funnel_events FOR ALL TO tikum_app USING (true) WITH CHECK (true);
+    END IF;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'postgres') THEN
-    DROP POLICY IF EXISTS postgres_full_access ON public.gtm_funnel_events;
-    CREATE POLICY postgres_full_access ON public.gtm_funnel_events FOR ALL TO postgres USING (true) WITH CHECK (true);
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'gtm_funnel_events' AND policyname = 'postgres_full_access') THEN
+      CREATE POLICY postgres_full_access ON public.gtm_funnel_events FOR ALL TO postgres USING (true) WITH CHECK (true);
+    END IF;
   END IF;
 END $$;
 

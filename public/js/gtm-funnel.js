@@ -10,8 +10,8 @@
 
   function sanitizeParam(val, maxLen) {
     if (!val) return null;
-    var clean = String(val).replace(/[\r\n\t\0]/g, ' ').trim();
-    return clean ? clean.slice(0, maxLen || 80) : null;
+    var clean = String(val).toLowerCase();
+    return /^[a-z0-9_-]{1,40}$/.test(clean) ? clean : null;
   }
 
   function readStoredAttribution() {
@@ -40,11 +40,11 @@
             if (u.origin === window.location.origin) {
               refPath = u.pathname || refPath;
             } else {
-              refPath = u.hostname + (u.pathname || '/');
+              refPath = '/';
             }
           } catch (_) {}
         }
-        current.referrer_path = sanitizeParam(refPath, 180);
+        current.referrer_path = /^\/[a-zA-Z0-9/_-]{0,120}$/.test(refPath) ? refPath : '/';
       }
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(current));
     } catch (_) {}
@@ -65,6 +65,10 @@
   function track(eventType, eventId, meta) {
     try {
       var attr = getAttribution();
+      meta = meta && typeof meta === 'object' ? meta : {};
+      var safeMeta = {};
+      ['fulfillment_type', 'verdict', 'channel', 'surface', 'ticket_qty', 'below_min_floor'].forEach(function (key) { if (Object.prototype.hasOwnProperty.call(meta, key)) safeMeta[key] = meta[key]; });
+      if (eventType.indexOf('WAITLIST_') === 0) { safeMeta = { surface: 'waitlist' }; }
       var body = {
         event_type: String(eventType || '').toUpperCase(),
         event_id: eventId ? String(eventId).slice(0, 120) : null,
@@ -73,7 +77,7 @@
         utm_campaign: attr.utm_campaign || null,
         referrer_path: attr.referrer_path || (window.location.pathname || '/'),
         locale: getActiveLocale(),
-        meta_json: meta && typeof meta === 'object' ? meta : {}
+        meta_json: safeMeta
       };
       if (typeof fetch === 'function') {
         fetch('/api/gtm/track', {
@@ -131,7 +135,7 @@
         var title = shareBtn.getAttribute('data-event-title') || 'Event TIKUM';
         var url = buildEventShareUrl(slug, channel);
         var text = buildShareCopy(title, url);
-        track('SHARE_CLICKED', eventId, { channel: channel, slug: slug });
+        track('SHARE_CLICKED', eventId, { channel: channel, surface: window.location.pathname === '/events' ? 'events_list' : 'event_detail' });
 
         if (channel === 'whatsapp') {
           window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
@@ -151,7 +155,7 @@
       var sellEl = e.target.closest('[data-gtm-sell-cta]');
       if (sellEl) {
         var evId = sellEl.getAttribute('data-event-id') || null;
-        track('SELL_CTA_CLICKED', evId, { source_surface: window.location.pathname || '/' });
+        track('SELL_CTA_CLICKED', evId, { surface: window.location.pathname === '/events' ? 'events_list' : 'event_detail' });
       }
     });
   }
