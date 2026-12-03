@@ -126,7 +126,10 @@ function createPublicRouter(store = getBlogStore()) {
     next(err);
   });
   for (const [path, feed] of Object.entries(feeds)) router.get(path === '/blog/rss.xml' ? [path, '/blog/feed.xml'] : path, (req, res, next) => page(req, res, next, async () => {
-    res.set('Cache-Control', 'no-store').type(feed.type).send(feed.build(path === '/robots.txt' ? null : await allPublic(store)));
+    const cacheHeader = (req.query?.preview === '1' || req.user || req.adminAuthenticated)
+      ? 'private, no-store, max-age=0'
+      : 'public, s-maxage=1800, stale-while-revalidate=86400';
+    res.set('Cache-Control', cacheHeader).type(feed.type).send(feed.build(path === '/robots.txt' ? null : await allPublic(store)));
   }));
   router.get(['/blog', '/guides'], (req, res, next) => page(req, res, next, async () => {
     const lang = resolveRequestLocale(req);
@@ -139,14 +142,18 @@ function createPublicRouter(store = getBlogStore()) {
     const current = Math.max(1, Math.min(pages, parseInt(pick('page'), 10) || 1));
     const pageUrl = n => `/blog?${new URLSearchParams({ ...(cat ? { category: cat } : {}), ...(q ? { q } : {}), lang, page: n })}`;
     const options = { ...Object.fromEntries(all.map(p => [p.category, category(p)])), ...CATEGORIES };
-    res.set('Cache-Control', 'no-store').send(layout({ lang, title: `${navName[lang]} Editorial`, head: `<link rel="canonical" href="${BASE}/blog">${q || cat ? '<meta name="robots" content="noindex,follow">' : ''}`, body: `<main id="main-content" class="blog-wrap"><section class="blog-masthead"><p class="blog-kicker">TIKUM / EDITORIAL</p><h1>${navName[lang]}</h1><p>Panduan tiket, konser, dan keputusan sebelum checkout.</p></section>
+    const cacheHeader = (req.query?.preview === '1' || req.user || req.adminAuthenticated)
+      ? 'private, no-store, max-age=0'
+      : 'public, s-maxage=600, stale-while-revalidate=3600';
+    res.set('Cache-Control', cacheHeader).send(layout({ lang, title: `${navName[lang]} Editorial`, head: `<link rel="canonical" href="${BASE}/blog">${q || cat ? '<meta name="robots" content="noindex,follow">' : ''}`, body: `<main id="main-content" class="blog-wrap"><section class="blog-masthead"><p class="blog-kicker">TIKUM / EDITORIAL</p><h1>${navName[lang]}</h1><p>Panduan tiket, konser, dan keputusan sebelum checkout.</p></section>
 <form class="blog-filter" action="/blog"><input type="hidden" name="lang" value="${lang}"><label>Cari artikel<input type="search" name="q" value="${escape(q)}"></label><label>Kategori<select name="category"><option value="">Semua kategori</option>${Object.entries(options).map(([key, val]) => `<option value="${escape(key)}"${cat.toLowerCase() === key.toLowerCase() ? ' selected' : ''}>${escape(val)}</option>`).join('')}</select></label><button>Cari</button></form>
 <div class="blog-grid">${posts.slice((current - 1) * 12, current * 12).map(p => `<article class="blog-card" lang="${p.lang}"><p class="blog-kicker">${escape(category(p))}${p.featured ? ' / Pilihan redaksi' : ''}</p><h2><a href="${pageLink(`/blog/${encodeURIComponent(p.slug)}`, lang)}">${escape(p.title)}</a></h2><p>${escape(p.tldr)}</p><p class="blog-meta">${time(p)} · ${Math.max(1, Math.ceil(words(p.body_markdown) / 200))} menit baca</p></article>`).join('') || '<p>Tidak ada artikel yang cocok.</p>'}</div>
 <nav class="blog-actions" aria-label="Halaman blog">${current > 1 ? `<a href="${escape(pageUrl(current - 1))}">← Sebelumnya</a>` : ''}<span>${current} / ${pages}</span>${current < pages ? `<a href="${escape(pageUrl(current + 1))}">Berikutnya →</a>` : ''}</nav></main>` }));
   }));
   router.get(['/blog/:slug', '/guides/:slug'], (req, res, next) => page(req, res, next, async () => {
     const lang = resolveRequestLocale(req), slug = req.params.slug;
-    res.set('Cache-Control', 'no-store');
+    const isPrivateView = req.query?.preview === '1' || Boolean(req.user || req.adminAuthenticated);
+    res.set('Cache-Control', isPrivateView ? 'private, no-store, max-age=0' : 'public, s-maxage=600, stale-while-revalidate=3600');
     if (['author', 'editorial-standards', 'tentang-editorial'].includes(slug)) return next();
     const result = slugPattern.test(slug) ? await store.lookupSlug(slug) : {};
     if (result.post) return res.send(renderArticle(result.post, lang, await store.related(result.post.related_event_slugs)));

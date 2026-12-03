@@ -28,6 +28,85 @@
     "NODE_ENV": "production",
     "ARGUS_REAL_SOURCE_SEED": "true"
   },
+  "headers": [
+    {
+      "source": "/(robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt|blog/rss\\.xml|blog/feed\\.xml)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=1800, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/blog",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=600, stale-while-revalidate=3600" }
+      ]
+    },
+    {
+      "source": "/blog/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=600, stale-while-revalidate=3600" }
+      ]
+    },
+    {
+      "source": "/events",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=300, stale-while-revalidate=1800" }
+      ]
+    },
+    {
+      "source": "/events/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=300, stale-while-revalidate=1800" }
+      ]
+    },
+    {
+      "source": "/(api/events/archived|api/events/past|api/discovery/events/archived|api/discovery/events/past|api/discovery/past-events)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=600, stale-while-revalidate=3600" }
+      ]
+    },
+    {
+      "source": "/(api/discovery/hero-concerts|api/discovery/sources|api/discovery/events-qualified|api/discovery/event-policy-registry|api/discovery/promoters/apmi)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=300, stale-while-revalidate=1800" }
+      ]
+    },
+    {
+      "source": "/(api/config/fee-policy|api/business-profile)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=1800, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/(images|assets|css|js|fonts|img)/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/:path((?!api/|admin|webhooks).*\\.(?:svg|png|jpg|jpeg|webp|woff2|woff|css|js|ico))",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        { "type": "query", "key": "preview", "value": "1" }
+      ],
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
+        { "key": "Vary", "value": "Cookie, Authorization" }
+      ]
+    },
+    {
+      "source": "/(admin|app|api/admin|api/cron|api/v1/payments|webhooks|api/auth|api/dashboard|api/gtm|api/mvp/waitlist|api/mvp/admin|api/mvp/auth)(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
+        { "key": "Vary", "value": "Cookie, Authorization" }
+      ]
+    }
+  ],
   "crons": [
     {
       "path": "/api/discovery/jobs/chunked-sync",

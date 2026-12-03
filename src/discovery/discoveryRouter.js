@@ -1819,8 +1819,11 @@ router.get('/api/events/home-feed', (req, res) => {
     ? new Date(req.query.now || req.headers['x-simulate-clock'] || process.env.SIMULATE_NOW)
     : new Date();
 
-  // Evaluate temporal and freshness transitions for all canonical events
-  require('./CatalogHygienePolicy').preserveTerminalStates([canonicalRegistry, state.events], () => canonicalRegistry.refreshFreshness(now));
+  // Evaluate temporal and freshness transitions for all canonical events (throttled + terminal-preserving)
+  const isSimulatedClock = Boolean(req.query.now || req.headers['x-simulate-clock'] || process.env.SIMULATE_NOW);
+  require('./CatalogHygienePolicy').guardedRefreshFreshness(canonicalRegistry, state.events, now, {
+    simulated: isSimulatedClock
+  });
 
   const { city, lat, lng, country, region, category } = req.query;
 

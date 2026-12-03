@@ -52,6 +52,7 @@ app.use(async (req, res, next) => {
 const { resolveUser, resolveUserAsync, isAdminRole } = require('./middleware/auth');
 const { isAdminIdentity } = require('./config/adminIdentity');
 const { requireAdminIdentity, adminOrigin } = require('./middleware/adminSecurity');
+const { edgeCacheHeaders } = require('./middleware/edgeCacheHeaders');
 
 // Early durable authentication resolution: pre-populate req.user, req.session, req.role
 app.use(async (req, res, next) => {
@@ -62,6 +63,9 @@ app.use(async (req, res, next) => {
   }
   next();
 });
+
+// Edge CDN cache headers & private no-store enforcement (runs after session resolution)
+app.use(edgeCacheHeaders);
 
 // Mount the only administrator authentication entry points before all legacy routers.
 app.use('/api/admin', require('./api/adminAuthRouter'));

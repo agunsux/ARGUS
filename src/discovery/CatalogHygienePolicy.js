@@ -49,6 +49,67 @@ function preserveTerminalStates(collections, fn) {
     }
   }
 }
+const FRESHNESS_DEFAULT_TTL_MS = 60_000;
+const freshnessGuardState = new WeakMap();
+
+function computeRegistryFreshnessSignature(canonicalRegistry) {
+  const eventsMap = canonicalRegistry?.events;
+  if (!(eventsMap instanceof Map)) return '0';
+  const parts = [String(eventsMap.size)];
+  for (const [id, ev] of eventsMap.entries()) {
+    const status = String(ev?.lifecycle_status || ev?.status || ev?.archive_status || '').toUpperCase();
+    const date = String(ev?.start_date || ev?.date || '');
+    const verified = String(ev?.last_verified_at || ev?.verification_status || '');
+    const merged = String(ev?.metadata?.merged_into || ev?.merged_into || '');
+    parts.push(`${id}|${status}|${date}|${verified}|${merged}`);
+  }
+  return parts.join(';');
+}
+
+function resetFreshnessGuard(canonicalRegistry = null) {
+  if (canonicalRegistry && typeof canonicalRegistry === 'object') {
+    freshnessGuardState.delete(canonicalRegistry);
+  }
+}
+
+function guardedRefreshFreshness(canonicalRegistry, stateEvents, now = new Date(), options = {}) {
+  if (!canonicalRegistry || typeof canonicalRegistry.refreshFreshness !== 'function') {
+    return { throttled: false, stale_count: 0, expired_count: 0, total_events: 0 };
+  }
+  const nowObj = now instanceof Date ? now : new Date(now);
+  const nowMs = Number.isNaN(nowObj.getTime()) ? Date.now() : nowObj.getTime();
+  const wallMs = Date.now();
+  const ttlMs = Number.isFinite(options.ttlMs) ? Math.max(0, options.ttlMs) : FRESHNESS_DEFAULT_TTL_MS;
+  const force = Boolean(options.force || options.simulated);
+  const signature = computeRegistryFreshnessSignature(canonicalRegistry);
+  const prev = freshnessGuardState.get(canonicalRegistry);
+
+  if (
+    !force &&
+    prev &&
+    prev.signature === signature &&
+    (wallMs - prev.lastWallMs) < ttlMs &&
+    Math.abs(nowMs - prev.lastNowMs) < ttlMs
+  ) {
+    return {
+      throttled: true,
+      stale_count: 0,
+      expired_count: 0,
+      total_events: canonicalRegistry.events instanceof Map ? canonicalRegistry.events.size : 0
+    };
+  }
+
+  const result = preserveTerminalStates([canonicalRegistry, stateEvents], () =>
+    canonicalRegistry.refreshFreshness(nowObj)
+  );
+  freshnessGuardState.set(canonicalRegistry, {
+    lastWallMs: Date.now(),
+    lastNowMs: nowMs,
+    signature: computeRegistryFreshnessSignature(canonicalRegistry)
+  });
+  return { ...result, throttled: false };
+}
+
 function canTransitionStatus(currentStatus, nextStatus, { allowAdminOverride = false } = {}) {
   return allowAdminOverride || !TERMINAL_STATUSES.includes(String(currentStatus || '').toUpperCase()) || TERMINAL_STATUSES.includes(String(nextStatus || '').toUpperCase());
 }
@@ -220,6 +281,8 @@ module.exports = {
   PRESERVED_TERMINAL_REASONS,
   isTerminalEvent,
   preserveTerminalStates,
+  guardedRefreshFreshness,
+  resetFreshnessGuard,
   canTransitionStatus,
   CANONICAL_DATE_OVERRIDES,
   SUPPRESSED_FALLBACK_IDS,

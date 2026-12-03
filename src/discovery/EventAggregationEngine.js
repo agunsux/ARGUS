@@ -481,7 +481,13 @@ class EventAggregationEngine {
    * 5. Exclude events without verified matching image if image is invalid.
    */
   getHomepageCanonicalEvents(now = new Date()) {
-    require('./CatalogHygienePolicy').preserveTerminalStates([canonicalRegistry, require('../database').state.events], () => canonicalRegistry.refreshFreshness(now));
+    const isSimulatedClock = Boolean(process.env.SIMULATE_NOW);
+    require('./CatalogHygienePolicy').guardedRefreshFreshness(
+      canonicalRegistry,
+      require('../database').state.events,
+      now,
+      { simulated: isSimulatedClock }
+    );
 
     const allEvents = canonicalRegistry.getAllEvents();
     const seenIds = new Set();
