@@ -61,6 +61,7 @@ class MoneyRepository {
   // Disputes
   async createDispute(disputeData, txContext = null) { throw new Error('Not implemented'); }
   async getDisputeByOrderId(orderId, txContext = null) { throw new Error('Not implemented'); }
+  async getDisputeById(id) { throw new Error('Not implemented'); }
   async listDisputesByBuyerId(buyerId) { throw new Error('Not implemented'); }
   async listDisputesBySellerId(sellerId) { throw new Error('Not implemented'); }
   async listAllDisputes(limit = 200) { throw new Error('Not implemented'); }

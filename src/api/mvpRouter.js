@@ -3136,16 +3136,33 @@ async function canReadEvidence(req, bundle, requestedOrderId) {
   const { ticket_id: subject, uploader_id: uploader } = bundle;
   const orderMatch = /^(?:gate|ticket)-(.+)$/.exec(subject);
   const disputeMatch = /^dispute-(.+)$/.exec(subject);
-  const orderId = orderMatch?.[1] || (disputeMatch && state.disputes.find(d => d.id === disputeMatch[1])?.order_id);
-  if (!orderId) return !orderMatch && !disputeMatch && /^temp-/.test(subject) && uploader === req.user.id;
+  const { getMoneyRepository, getMarketplaceRepository } = require('../storage');
+  // Older ticket IDs can also start with `ticket-`. Prefer a real ticket record
+  // over interpreting that prefix as the legacy PIC upload convention.
+  if (!disputeMatch && !subject.startsWith('temp-') && !subject.startsWith('gate-')) {
+    const ticket = await getMarketplaceRepository().getTicketById(subject) || state.tickets.find(t => t.id === subject);
+    if (ticket) return !requestedOrderId && String(req.user.role).toLowerCase() === 'seller' &&
+      uploader === req.user.id && ticket.current_owner_id === req.user.id;
+  }
+  const money = getMoneyRepository();
+  const orderId = orderMatch?.[1] || (disputeMatch && (await money.getDisputeById(disputeMatch[1]))?.order_id);
+  if (!orderId) return !requestedOrderId && !orderMatch && !disputeMatch && /^temp-/.test(subject) &&
+    String(req.user.role).toLowerCase() === 'seller' && uploader === req.user.id;
   if (requestedOrderId && requestedOrderId !== orderId) return false;
-  const { getMoneyRepository } = require('../storage');
-  const order = await getMoneyRepository().getOrderById(orderId);
+  const order = await money.getOrderById(orderId);
   if (!order) return false;
   const role = String(req.user.role).toLowerCase();
-  return (role === 'buyer' && order.buyer_id === req.user.id) ||
-    (role === 'seller' && order.seller_id === req.user.id) ||
-    (isPicRole(role) && EventPicService.isPicActiveForEvent(req.user.id, order.event_id).active);
+  if (role === 'buyer') return order.buyer_id === req.user.id;
+  if (role === 'seller') return order.seller_id === req.user.id;
+  const eventId = order.canonical_event_id || order.event_id;
+  if (!isPicRole(role) || !eventId) return false;
+  const assignments = await getMarketplaceRepository().listPicAssignments({ eventId, picUserId: req.user.id, status: 'ACTIVE' });
+  const now = Date.now();
+  return assignments.some(assignment => {
+    const day = Date.parse(assignment.event_date);
+    return assignment.event_id === eventId && assignment.pic_user_id === req.user.id &&
+      assignment.status === 'ACTIVE' && Number.isFinite(day) && Math.abs(now - day) <= 2 * 86400000;
+  });
 }
 
 router.post('/evidence/signed-url', async (req, res) => {
@@ -3225,7 +3242,8 @@ router.get(['/evidence/:id/file', '/evidence/:id/file/:index'], async (req, res)
     return res.set({ 'Content-Type': type, 'Content-Disposition': 'attachment', 'X-Content-Type-Options': 'nosniff' }).send(bytes);
   } catch (err) {
     const status = err.status === 404 ? 404 : err.code === 'EVIDENCE_ACCESS_DENIED' ? 403 : 503;
-    res.status(status).json({ code: status === 403 ? 'EVIDENCE_ACCESS_DENIED' : 'EVIDENCE_UNAVAILABLE' });
+    res.status(status).json({ code: status === 403 ? 'EVIDENCE_ACCESS_DENIED' :
+      status === 404 ? 'EVIDENCE_FILE_NOT_FOUND' : 'EVIDENCE_UNAVAILABLE' });
   }
 });
 

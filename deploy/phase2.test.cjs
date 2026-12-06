@@ -6,7 +6,7 @@ const { once } = require('node:events');
 
 // Dedicated test process; never inherit DB, Storage, or payment credentials.
 for (const key of Object.keys(process.env)) {
-  if (/DATABASE_URL|^(VERCEL|EVIDENCE_|ARGUS_|ENABLE_|PAYMENT_|MARKETPLACE_MODE|TRUST_PROXY)/.test(key)) delete process.env[key];
+  if (/DATABASE_URL|^(ADMIN_|VERCEL|EVIDENCE_|ARGUS_|ENABLE_|PAYMENT_|MARKETPLACE_MODE|TRUST_PROXY)/.test(key)) delete process.env[key];
 }
 Object.assign(process.env, { NODE_ENV: 'test', MARKETPLACE_MODE: 'PRELAUNCH_LISTING_ONLY',
   ENABLE_INTERNAL_SCHEDULER: 'false', ARGUS_REAL_SOURCE_SEED: 'false', ENABLE_DEMO_SEEDING: 'false' });
@@ -49,7 +49,12 @@ test('private evidence: authenticated upload, validation and read after clearing
   // Test identities injected only into a local harness, never the application server.
   app.use((req, res, next) => {
     const id = req.get('x-test-identity');
-    if (id) req.user = { id, role: 'seller', status: id === 'suspended' ? 'SUSPENDED' : 'ACTIVE' };
+    if (id) req.user = { id, role: id.startsWith('pic-') ? 'pic' : id.startsWith('buyer-') ? 'buyer' : 'seller',
+      status: id === 'suspended' ? 'SUSPENDED' : 'ACTIVE' };
+    if (id?.startsWith('admin-')) {
+      Object.assign(req.user, { email: 'admin@tikum.app', role: 'ADMIN' });
+      req.adminAuthenticated = id === 'admin-verified';
+    }
     next();
   });
   app.post('/store', uploadEvidence, async (req, res) => {
@@ -88,6 +93,96 @@ test('private evidence: authenticated upload, validation and read after clearing
   assert.equal(download.status, 200);
   assert.match(download.headers.get('cache-control'), /no-store/);
   assert.deepEqual(Buffer.from(await download.arrayBuffer()), png);
+
+  const repositories = require('../src/storage');
+  const originalMoney = repositories.getMoneyRepository();
+  const originalMarket = repositories.getMarketplaceRepository();
+  const originalUsers = repositories.getUserRepository();
+  t.after(() => {
+    repositories.setMoneyRepository(originalMoney);
+    repositories.setMarketplaceRepository(originalMarket);
+    repositories.setUserRepository(originalUsers);
+    delete process.env.VERCEL;
+  });
+  repositories.setMoneyRepository({
+    async getOrderById(id) { return id === 'order-a' ? { buyer_id: 'buyer-a', seller_id: 'seller-a', canonical_event_id: 'event-a' } : null; },
+    async getDisputeById(id) { return id === 'dispute-a' ? { order_id: 'order-a' } : null; }
+  });
+  repositories.setMarketplaceRepository({ async getTicketById(id) {
+    return id === 'ticket-legacy' ? { current_owner_id: 'seller-a' } : null;
+  }, async listPicAssignments() {
+    return [{ event_id: 'event-a', pic_user_id: 'pic-a', status: 'ACTIVE', event_date: new Date().toISOString().slice(0, 10) },
+      { event_id: 'event-a', pic_user_id: 'pic-expired', status: 'ACTIVE', event_date: '2000-01-01' }];
+  } });
+  const synthetic = [{ buffer: png, size: png.length, originalname: 'proof.png', mimetype: 'image/png' }];
+  for (const subject of ['ticket-order-a', 'gate-order-a', 'dispute-dispute-a']) {
+    const saved = await createEvidenceBundle(subject, 'pic-a', synthetic);
+    state.evidence_bundles = state.evidence_bundles.filter(item => item.id !== saved.id);
+    const endpoint = `${url}/api/mvp/evidence/${saved.id}/file`;
+    for (const [id, status] of [['pic-a', 200], ['pic-b', 403], ['pic-expired', 403],
+      ['buyer-a', 200], ['buyer-b', 403], ['seller-a', 200], ['seller-b', 403],
+      ['admin-verified', 200], ['admin-unverified', 403]]) {
+      assert.equal((await fetch(endpoint, { headers: { 'x-test-identity': id } })).status, status, `${subject}: ${id}`);
+    }
+    const wrongOrder = await fetch(`${url}/api/mvp/evidence/signed-url`, { method: 'POST',
+      headers: { ...owner, 'content-type': 'application/json' },
+      body: JSON.stringify({ evidenceId: saved.id, orderId: 'different-order' }) });
+    assert.equal(wrongOrder.status, 403);
+  }
+  const legacyDir = await require('node:fs/promises').mkdtemp(require('node:path').join(require('node:os').tmpdir(), 'tikum-legacy-'));
+  process.env.EVIDENCE_LEGACY_DIR = legacyDir;
+  t.after(async () => {
+    delete process.env.EVIDENCE_LEGACY_DIR;
+    await require('node:fs/promises').rm(legacyDir, { recursive: true });
+  });
+  const legacyFile = require('node:path').join(legacyDir, 'legacy.png');
+  const outsideFile = __filename;
+  await require('node:fs/promises').writeFile(legacyFile, png);
+  state.evidence_bundles.push({ id: 'phase2-legacy', ticket_id: 'ticket-legacy', uploader_id: 'seller-a',
+    files_json: JSON.stringify([legacyFile, outsideFile, `${legacyFile}.missing`].map(path => ({ path, mimetype: 'image/png' }))) });
+  const legacy = `${url}/api/mvp/evidence/phase2-legacy/file`;
+  assert.deepEqual(Buffer.from(await (await fetch(legacy, { headers: owner })).arrayBuffer()), png);
+  assert.equal((await fetch(legacy, { headers: { 'x-test-identity': 'seller-b' } })).status, 403);
+  for (const index of [1, 2]) {
+    const response = await fetch(`${legacy}/${index}`, { headers: owner });
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { code: 'EVIDENCE_FILE_NOT_FOUND' });
+  }
+
+  // Real Vercel entry point and normal authentication middleware, with a local repository double.
+  repositories.setUserRepository({ async ensureInitialized() {}, async listUsers() { return []; },
+    async getSessionByTokenHash(token) {
+      return token === 'synthetic-seller-session' ? {
+        user: { id: 'seller-a', status: 'ACTIVE', role: 'SELLER' }, session: { revoked: false }
+      } : null;
+    }
+  });
+  process.env.VERCEL = '1';
+  const entry = await listen(t, http.createServer(require('../api/index')));
+  const auth = { Authorization: 'Bearer synthetic-seller-session' };
+  const fromVps = await fetch(`${entry}/api/mvp/evidence/${bundle.id}/file`, { headers: auth });
+  assert.equal(fromVps.status, 200);
+  assert.deepEqual(Buffer.from(await fromVps.arrayBuffer()), png);
+  const { ListingService: listingService } = require('../src/services/listingService');
+  const originalCreateListing = listingService.createListing;
+  t.after(() => { listingService.createListing = originalCreateListing; });
+  listingService.createListing = async ({ evidenceBundleId }) => ({ listing: { evidence_bundle_id: evidenceBundleId } });
+  for (const route of ['listings', 'seller/listing']) {
+    const body = multipart();
+    body.append('isDraft', 'true');
+    body.append('eventId', 'synthetic-event');
+    body.append('fulfillmentType', 'SELLER_MANAGED');
+    const uploaded = await fetch(`${entry}/api/mvp/${route}`, { method: 'POST', headers: auth, body });
+    const payload = await uploaded.json();
+    assert.equal(uploaded.status, 201, JSON.stringify(payload));
+    const id = payload.listing.evidence_bundle_id;
+    assert.ok(id);
+    state.evidence_bundles = state.evidence_bundles.filter(item => item.id !== id);
+    const readBack = await fetch(`${url}/api/mvp/evidence/${id}/file`, { headers: owner });
+    assert.equal(readBack.status, 200);
+    assert.deepEqual(Buffer.from(await readBack.arrayBuffer()), png);
+  }
+  delete process.env.VERCEL;
 });
 
 test('readiness probes SELECT 1, reports degraded on timeout and does not leak DB details', async t => {

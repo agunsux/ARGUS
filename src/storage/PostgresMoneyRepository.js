@@ -1351,6 +1351,18 @@ class PostgresMoneyRepository extends MoneyRepository {
     return res.rows[0] || null;
   }
 
+  async getDisputeById(id) {
+    await this.ensureInitialized();
+    if (this.degraded) {
+      if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
+        throw new Error('[MoneyRepository] Production database is degraded / unavailable.');
+      }
+      return this.fallbackRepo.getDisputeById(id);
+    }
+    const res = await this.query('SELECT * FROM financial_disputes WHERE id = $1 OR dispute_id = $1', [id]);
+    return res.rows.length === 1 ? res.rows[0] : null;
+  }
+
   async listDisputesByBuyerId(buyerId) {
     await this.ensureInitialized();
     if (this.degraded) {
