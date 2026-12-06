@@ -2253,7 +2253,7 @@ router.post('/api/discovery/demand', async (req, res) => {
       return res.status(404).json({ error: 'Event not found', code: 'EVENT_NOT_FOUND' });
     }
 
-    const clientIp = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket?.remoteAddress;
+    const clientIp = req.ip;
     const userAgent = req.headers['user-agent'];
 
     const result = await demandCapture.registerInterestAsync({

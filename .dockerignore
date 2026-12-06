@@ -1,0 +1,11 @@
+.git
+.env*
+**/.env*
+node_modules
+**/node_modules
+uploads
+data
+evidence
+**/*.pem
+**/*.key
+**/*.log

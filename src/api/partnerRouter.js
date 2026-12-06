@@ -18,7 +18,7 @@ router.get('/go/:partnerSlug/:offerId', (req, res) => {
   const { partnerSlug, offerId } = req.params;
 
   try {
-    const ip = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '127.0.0.1';
+    const ip = req.ip || 'unknown';
     const userAgent = req.headers['user-agent'] || '';
     const referrer = req.headers['referer'] || '';
     const sessionId = req.headers['x-session-token'] || null;

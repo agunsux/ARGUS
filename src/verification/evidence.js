@@ -1,6 +1,6 @@
-const fs = require('fs');
+const { EvidenceStorageService } = require('./evidenceStorage');
+const { request, deleteObjects, readStoredFile, bundleIdPattern } = require('./privateEvidence');
 const crypto = require('crypto');
-const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 const { run, get } = require('../database');
 
@@ -17,51 +17,42 @@ function getBufferHash(buffer) {
  * 
  * @param {string} ticketId 
  * @param {string} uploaderId 
- * @param {Array<{path: string, originalname: string, mimetype: string, size: number}>} files 
+ * @param {Array<{buffer: Buffer, originalname: string, mimetype: string, size: number}>} files
  */
 async function createEvidenceBundle(ticketId, uploaderId, files) {
   const bundleId = `bdl-${uuidv4()}`;
   
-  // Sort files by name to ensure deterministic hashing sequence
+  // Store encrypted bytes and an encrypted manifest independently of the legacy in-process cache.
   const sortedFiles = [...files].sort((a, b) => a.originalname.localeCompare(b.originalname));
   
   const filesMetadata = [];
-  const fileHashComponents = [];
+  let bundleHash;
 
-  for (const file of sortedFiles) {
-    const fileBuffer = fs.readFileSync(file.path);
-    const fileHash = getBufferHash(fileBuffer);
-    
-    filesMetadata.push({
-      originalname: file.originalname,
-      mimetype: file.mimetype,
-      size: file.size,
-      path: file.path,
-      hash: fileHash
-    });
-
-    fileHashComponents.push(`${file.originalname}:${fileHash}`);
+  const uploaded = [];
+  const manifestKey = `v1/${bundleId}/manifest.enc`;
+  try {
+    for (const [index, file] of sortedFiles.entries()) {
+      const ciphertext = EvidenceStorageService.encrypt(file.buffer);
+      const objectKey = `v1/${bundleId}/${index}.enc`;
+      await request('POST', objectKey, ciphertext);
+      uploaded.push(objectKey);
+      filesMetadata.push({ originalname: file.originalname, mimetype: file.mimetype,
+        size: file.size, objectKey, encrypted: true, hash: getBufferHash(ciphertext) });
+    }
+    const manifest = { bundleId, ticketId, uploaderId,
+      files: filesMetadata.map(file => `${file.originalname}:${file.hash}`), timestamp: new Date().toISOString() };
+    bundleHash = getBufferHash(JSON.stringify(manifest));
+    const filesJson = JSON.stringify(filesMetadata);
+    await request('POST', manifestKey, EvidenceStorageService.encrypt(Buffer.from(JSON.stringify({
+      id: bundleId, ticket_id: ticketId, uploader_id: uploaderId, bundle_hash: bundleHash, files_json: filesJson
+    }))));
+    uploaded.push(manifestKey);
+    await run(`INSERT INTO evidence_bundles (id, ticket_id, uploader_id, bundle_hash, files_json)
+      VALUES (?, ?, ?, ?, ?)`, [bundleId, ticketId, uploaderId, bundleHash, filesJson]);
+  } catch (error) {
+    await deleteObjects(uploaded);
+    throw error;
   }
-
-  // Combine file details with uploader metadata to generate a single cryptographic bundle hash
-  const manifest = {
-    bundleId,
-    ticketId,
-    uploaderId,
-    files: fileHashComponents,
-    timestamp: new Date().toISOString()
-  };
-
-  const manifestStr = JSON.stringify(manifest);
-  const bundleHash = crypto.createHash('sha256').update(manifestStr).digest('hex');
-
-  const filesJson = JSON.stringify(filesMetadata);
-
-  // Store in database
-  await run(`
-    INSERT INTO evidence_bundles (id, ticket_id, uploader_id, bundle_hash, files_json)
-    VALUES (?, ?, ?, ?, ?)
-  `, [bundleId, ticketId, uploaderId, bundleHash, filesJson]);
 
   // Log to audit trail
   await run(`
@@ -74,7 +65,7 @@ async function createEvidenceBundle(ticketId, uploaderId, files) {
     ticketId,
     uploaderId,
     bundleHash,
-    files: filesMetadata
+    files: filesMetadata.map(({ objectKey, ...file }) => file)
   };
 }
 
@@ -83,22 +74,22 @@ async function createEvidenceBundle(ticketId, uploaderId, files) {
  * This guarantees ADR-002 and ADR-012 (tamper-proof evidence).
  */
 async function verifyBundleIntegrity(bundleId) {
-  const bundle = await get(`SELECT * FROM evidence_bundles WHERE id = ?`, [bundleId]);
+  const bundle = await getEvidenceBundle(bundleId);
   if (!bundle) {
     throw new Error(`Evidence bundle ${bundleId} not found`);
   }
 
   const filesMetadata = JSON.parse(bundle.files_json);
-  const fileHashComponents = [];
 
   for (const file of filesMetadata) {
-    if (!fs.existsSync(file.path)) {
+    let fileBuffer;
+    try { fileBuffer = await readStoredFile(file); }
+    catch {
       return {
         verified: false,
         reason: `File not found: ${file.originalname}`
       };
     }
-    const fileBuffer = fs.readFileSync(file.path);
     const fileHash = getBufferHash(fileBuffer);
 
     // Verify individual file has not been modified
@@ -109,7 +100,6 @@ async function verifyBundleIntegrity(bundleId) {
       };
     }
 
-    fileHashComponents.push(`${file.originalname}:${fileHash}`);
   }
 
   // Re-create the manifest metadata block using database parameters (same as original manifest structure)
@@ -122,7 +112,21 @@ async function verifyBundleIntegrity(bundleId) {
   };
 }
 
+async function getEvidenceBundle(id) {
+  const cached = await get(`SELECT * FROM evidence_bundles WHERE id = ?`, [id]);
+  if (cached || !bundleIdPattern.test(id)) return cached;
+  try {
+    const encrypted = await request('GET', `v1/${id}/manifest.enc`);
+    const bundle = JSON.parse(EvidenceStorageService.decrypt(encrypted));
+    return bundle.id === id ? bundle : null;
+  } catch (error) {
+    if (error.status === 404) return null;
+    throw error;
+  }
+}
+
 module.exports = {
+  getEvidenceBundle,
   createEvidenceBundle,
   verifyBundleIntegrity
 };

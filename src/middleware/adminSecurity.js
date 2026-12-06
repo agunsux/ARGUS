@@ -19,9 +19,7 @@ function adminOrigin(req, res, next) {
   next();
 }
 function clientIp(req) {
-  // Trust only the platform-overwritten header when actually running on Vercel.
-  const forwarded = process.env.VERCEL && req.headers['x-forwarded-for'];
-  const address = forwarded ? String(forwarded).split(',')[0].trim() : req.socket?.remoteAddress;
+  const address = req.ip;
   return isIP(address || '') ? address : 'unknown';
 }
 async function requireAdminIdentity(req, res, next) {

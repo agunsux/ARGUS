@@ -57,7 +57,7 @@ router.post('/contact', async (req, res) => {
     }
 
     // Rate Limiting Gate
-    const clientIp = req.ip || req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
+    const clientIp = req.ip || 'unknown';
     if (isContactRateLimited(clientIp)) {
       return res.status(429).json({
         success: false,
