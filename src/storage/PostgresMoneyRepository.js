@@ -89,6 +89,9 @@ class PostgresMoneyRepository extends MoneyRepository {
           idleTimeoutMillis: process.env.NODE_ENV === 'test' ? 500 : 10000,
           connectionTimeoutMillis: 10000
         });
+        this.pool.on('error', (err) => {
+          console.warn('[MoneyRepository] Unexpected idle client error:', err && (err.code || err.message) ? (err.code || err.message) : 'UNKNOWN');
+        });
 
         await this.pool.query('SELECT NOW()');
         await assertTestDatabaseIsolation(this.pool);

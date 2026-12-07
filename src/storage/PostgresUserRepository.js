@@ -77,6 +77,9 @@ class PostgresUserRepository extends UserRepository {
           idleTimeoutMillis: process.env.NODE_ENV === 'test' ? 500 : 30000,
           connectionTimeoutMillis: 10000
         });
+        this.pool.on('error', (err) => {
+          console.warn('[UserRepository] Unexpected idle client error:', err && (err.code || err.message) ? (err.code || err.message) : 'UNKNOWN');
+        });
 
         // Test connection
         const client = await this.pool.connect();

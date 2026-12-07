@@ -78,6 +78,9 @@ class DemandCaptureService {
       idleTimeoutMillis: 10000,
       connectionTimeoutMillis: 5000
     });
+    this.pool.on('error', (err) => {
+      console.warn('[DemandCaptureService] Unexpected idle client error:', err && (err.code || err.message) ? (err.code || err.message) : 'UNKNOWN');
+    });
     return this.pool;
   }
 

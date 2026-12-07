@@ -105,6 +105,9 @@ class PostgresCatalogRepository extends CatalogRepository {
         idleTimeoutMillis: process.env.NODE_ENV === 'test' ? 500 : 10000,
         connectionTimeoutMillis: 10000
       });
+      this.pool.on('error', (err) => {
+        console.warn('[CatalogRepository] Unexpected idle client error:', err && (err.code || err.message) ? (err.code || err.message) : 'UNKNOWN');
+      });
 
       // Test connection
       const client = await this.pool.connect();
