@@ -2,14 +2,14 @@ const { Pool } = require('pg');
 const { getMarketplaceMode } = require('../config/marketplaceMode');
 
 function createReadiness({ connectionString = process.env.TARGET_DATABASE_URL || process.env.DATABASE_URL,
-  initialized = Promise.resolve(true), createPool = options => new Pool(options), timeoutMs = 1800 } = {}) {
+  initialized = Promise.resolve(true), createPool = options => new Pool(options), timeoutMs = 2400 } = {}) {
   let pool;
   let pending;
   async function check() {
     if (!connectionString || !await initialized) return false;
     if (!pool) {
       pool = createPool({ connectionString, max: 1, idleTimeoutMillis: 5000,
-        allowExitOnIdle: true, connectionTimeoutMillis: 700, query_timeout: 850 });
+        allowExitOnIdle: true, connectionTimeoutMillis: 1500, query_timeout: 850 });
       pool.on('error', () => {});
     }
     const client = await pool.connect();
