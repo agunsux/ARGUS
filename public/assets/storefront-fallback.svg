@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
-  <defs><linearGradient id="s" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#15191e"/><stop offset="1" stop-color="#723e35"/></linearGradient><pattern id="p" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#f2d1ab" opacity=".16"/></pattern></defs>
+  <style>svg{--paper:#161920;--surface:#35292b;--ink:#f3f0ea;--accent:#e7af95}@media(prefers-color-scheme:light){svg{--paper:#f3f0ea;--surface:#eaddd1;--ink:#28232a;--accent:#934b38}}</style>
+  <defs><linearGradient id="s" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="var(--paper)"/><stop offset="1" stop-color="var(--surface)"/></linearGradient><pattern id="p" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="var(--accent)" opacity=".16"/></pattern></defs>
   <path fill="url(#s)" d="M0 0h640v360H0z"/><path fill="url(#p)" d="M0 0h640v360H0z"/>
-  <g fill="none" stroke="#f4b391" opacity=".55"><circle cx="475" cy="180" r="100"/><circle cx="475" cy="180" r="82"/><circle cx="475" cy="180" r="64"/><circle cx="475" cy="180" r="44"/><circle cx="475" cy="180" r="18"/><path d="M475 50v260M345 180h260"/></g>
-  <text x="40" y="176" fill="#f4dfce" font-size="48" font-family="Georgia,serif" font-weight="bold">TIKUM</text><text x="42" y="208" fill="#e7af95" font-size="15" letter-spacing="5" font-family="sans-serif">EVENT GUIDE</text>
+  <g fill="none" stroke="var(--accent)" opacity=".55"><circle cx="475" cy="180" r="100"/><circle cx="475" cy="180" r="82"/><circle cx="475" cy="180" r="64"/><circle cx="475" cy="180" r="44"/><circle cx="475" cy="180" r="18"/><path d="M475 50v260M345 180h260"/></g>
+  <text x="40" y="176" fill="var(--ink)" font-size="48" font-family="Georgia,serif" font-weight="bold">TIKUM</text><text x="42" y="208" fill="var(--accent)" font-size="15" letter-spacing="5" font-family="sans-serif">EVENT GUIDE</text>
 </svg>

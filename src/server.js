@@ -112,6 +112,12 @@ app.use(require('./blog/blogRouter').createPublicRouter());
 const publicDir = path.resolve(__dirname, '../public');
 const sendFileOpts = { dotfiles: 'allow' };
 
+// Scope the image policy to the public storefront, not account/payment routes.
+app.get(['/', '/index.html', '/events', '/events/:slug'], (req, res, next) => {
+  res.setHeader('Content-Security-Policy', "img-src 'self' data: https:");
+  next();
+});
+
 function wantsHtml(req) {
   const accept = req.headers.accept || '';
   return accept.includes('text/html') || accept.includes('application/xhtml+xml');

@@ -1,6 +1,7 @@
 'use strict';
 
 const hygiene = require('./CatalogHygienePolicy');
+const { posterUrl, posterOrigin } = require('./OfficialPosterPolicy');
 const TRANSFER_POLICIES = new Set(['ALLOWED_WITH_POA', 'OFFICIAL_APP_TRANSFER', 'BELOW_FACE_VALUE_ONLY', 'NON_TRANSFERABLE_ID_LOCK']);
 const PIC_STATUSES = new Set(['ACTIVE_JAKARTA', 'PARTNER_PENDING_SEA', 'NOT_SUPPORTED']);
 const TICKET_STATUSES = new Set(['AVAILABLE', 'PARTIAL_SOLD_OUT', 'SOLD_OUT', 'PARTIAL_SOLD_OUT_HIGH_DEMAND']);
@@ -29,19 +30,18 @@ function controls(event, todayWib) {
 
 function posterFields(image, event) {
   const data = { ...event.metadata, ...event };
-  const fallback = !image.image_url?.startsWith('https://') || image.is_fallback_image || !image.image_verified;
-  const sameImage = image.image_url === data.image_url;
-  const origin = sameImage && data.image_origin_type === 'CLOUD_MIRROR' && /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\//i.test(image.image_url) ? 'CLOUD_MIRROR'
-    : /PROMOTER|ORGANIZER/.test(image.image_source_type || '') ? 'OFFICIAL_PROMOTER'
-      : /TICKETING/.test(image.image_source_type || '') ? 'PRIMARY_TICKETING' : 'SVG_FALLBACK';
+  const url = posterUrl(image.image_url);
+  const claimedMirror = data.image_origin_type === 'CLOUD_MIRROR' && image.image_url === data.image_url;
+  const origin = claimedMirror ? (url && posterOrigin(url) === 'CLOUD_MIRROR' ? 'CLOUD_MIRROR' : null)
+    : posterOrigin(url, image.image_source_type, image.image_source_url);
   let source = null;
   try { source = new URL(image.image_source_url).hostname; } catch (_) { /* no attribution */ }
   const checkedAt = Date.parse(image.image_verified_at);
-  if (fallback || origin === 'SVG_FALLBACK' || !source || !Number.isFinite(checkedAt)) return {
+  if (!origin || !source || !Number.isFinite(checkedAt) || image.is_fallback_image || !image.image_verified) return {
     image_url: '/assets/placeholder-event.svg', image_source: null, image_origin_type: 'SVG_FALLBACK', image_verified_at: null
   };
   return {
-    image_url: image.image_url, image_source: source, image_origin_type: origin,
+    image_url: url.href, image_source: source, image_origin_type: origin,
     image_verified_at: Number.isFinite(checkedAt)
       ? new Date(checkedAt + 25200000).toISOString().replace('Z', '+07:00') : null
   };

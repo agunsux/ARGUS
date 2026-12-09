@@ -85,8 +85,11 @@
     const poster = node('div','store-media');
     const img = node('img');
     img.width = 640; img.height = 360; img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
-    img.addEventListener('error', () => { img.src = fallback; }, { once:true });
-    img.src = ['OFFICIAL_PROMOTER','PRIMARY_TICKETING','CLOUD_MIRROR'].includes(e.image_origin_type) && /^https:\/\//i.test(e.image_url) ? e.image_url : fallback;
+    img.referrerPolicy = 'no-referrer';
+    const official = ['OFFICIAL_PROMOTER','PRIMARY_TICKETING','CLOUD_MIRROR'].includes(e.image_origin_type) && !e.is_fallback_image;
+    const src = official && [e.poster_url, e.image_url, e.banner_url].find(url => /^https:\/\//i.test(url || ''));
+    if (src) img.addEventListener('error', () => { img.src = fallback; }, { once:true });
+    img.src = src || fallback;
     poster.append(img);
     if (spotlight(e)) poster.append(node('span', sold(e) ? 'store-badge sold' : 'store-badge', sold(e) ? 'SOLD OUT' : copy.high));
     const p = e.storefront_reference_price;

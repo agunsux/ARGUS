@@ -583,18 +583,22 @@ class EventSEOService {
         const posterAlt = `${event.canonical_name} — ${venue}, ${city}`.replace(/"/g, '&quot;');
         const officialSrcUrl = event.image_source_url || event.official_event_url || event.official_ticket_url || event.source_url || null;
         const posterAttrText = event.image_attribution || (event.image_credit ? `Sumber: ${event.image_credit}` : (event.official_ticketing_provider ? `Sumber: ${event.official_ticketing_provider}` : 'Sumber resmi penyelenggara'));
-        const hasVerifiedPoster = Boolean(event.image_url && event.is_fallback_image !== true && event.image_status !== 'FALLBACK' && event.image_status !== 'BROKEN');
-        const fallbackPosterSrc = `/api/discovery/events/${event.event_id || event.id}/poster.svg`;
+        const safeAttr = value => String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const source = ['OFFICIAL_PROMOTER', 'PRIMARY_TICKETING', 'CLOUD_MIRROR'].includes(event.image_origin_type) &&
+          !event.is_fallback_image && [event.poster_url, event.image_url, event.banner_url].find(url => /^https:\/\//i.test(url || ''));
+        const hasVerifiedPoster = Boolean(source);
+        const fallbackPosterSrc = `/api/discovery/events/${encodeURIComponent(event.event_id || event.id)}/poster.svg`;
         return `
           <figure class="event-poster" data-image-status="${event.image_status || (hasVerifiedPoster ? 'VERIFIED_AUTHORIZED_SELLER' : 'FALLBACK_VERIFIED')}">
             ${hasVerifiedPoster ? `
-              <img src="${event.image_url}" alt="${posterAlt}" loading="lazy" decoding="async" style="width:100%; max-width:480px; aspect-ratio:3/4; object-fit:contain; border-radius:8px; display:block; margin:0 auto;"
-                   onerror="this.onerror=null; this.src='${fallbackPosterSrc}';">
+              <img src="${safeAttr(source)}" alt="${posterAlt}" referrerpolicy="no-referrer" loading="lazy" decoding="async" style="width:100%; max-width:480px; aspect-ratio:3/4; object-fit:contain; border-radius:8px; display:block; margin:0 auto;"
+                   data-poster-fallback="${fallbackPosterSrc}">
             ` : `
-              <img src="${fallbackPosterSrc}" alt="${posterAlt} — Tikum Verified Fallback" loading="lazy" decoding="async" style="width:100%; max-width:480px; aspect-ratio:3/4; object-fit:contain; border-radius:8px; display:block; margin:0 auto;">
+              <img src="${fallbackPosterSrc}" data-poster-fallback="/assets/storefront-fallback.svg" alt="${posterAlt} — Poster pengganti TIKUM" loading="lazy" decoding="async" style="width:100%; max-width:480px; aspect-ratio:3/4; object-fit:contain; border-radius:8px; display:block; margin:0 auto;">
             `}
+            <script src="/js/event-poster.js" defer></script>
             <figcaption>
-              ${hasVerifiedPoster ? `Poster resmi · ${posterAttrText}` : `Status visual: POSTER_FALLBACK_TIKUM · Poster pengganti terverifikasi TIKUM (3:4 ratio) · ${posterAttrText}`}
+              ${hasVerifiedPoster ? `<span data-poster-credit>Poster resmi · ${posterAttrText}</span>` : `<span>Status visual: POSTER_FALLBACK_TIKUM · Poster pengganti TIKUM</span>`}
               ${officialSrcUrl ? ` · <a href="${officialSrcUrl}" target="_blank" rel="noopener noreferrer nofollow">sumber resmi</a>` : ''}
             </figcaption>
           </figure>

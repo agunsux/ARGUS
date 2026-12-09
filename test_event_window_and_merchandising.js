@@ -40,12 +40,13 @@ assert.equal(cards.length, 1);
 assert.equal(cards[0].image_origin_type, 'SVG_FALLBACK');
 assert.equal(HeroSelectionService.selectHeroConcerts(new Date(+now + 86400000), [event]).count, 0);
 
-const image = { image_url: 'https://cdn.example/poster.webp', image_verified: true,
+const image = { image_url: 'https://cdn.promoter.example/poster.webp', image_verified: true,
   image_source_type: 'OFFICIAL_PROMOTER_WEB', image_source_url: event.official_event_url,
   image_verified_at: '2026-12-07T20:00:00Z' };
 assert.equal(posterFields(image, event).image_verified_at, '2026-12-08T03:00:00.000+07:00');
 assert.equal(posterFields(image, event).image_source, 'promoter.example');
 assert.equal(posterFields({ ...image, image_verified_at: null }, event).image_origin_type, 'SVG_FALLBACK');
+assert.equal(posterFields({ ...image, image_url: 'https://cdn.example/poster.webp' }, event).image_origin_type, 'SVG_FALLBACK');
 process.env.TIKUM_BI_FX_JSON = JSON.stringify({ date: hygiene.getTodayWibIso(), rates: { SGD: { buy: 9900, sell: 10100, unit: 1 } } });
 assert(CuratedCatalogPolicy.evaluateOfficialPriceQualification({ min_price: 30, currency: 'SGD' }).qualified);
 assert(!CuratedCatalogPolicy.evaluateOfficialPriceQualification({ min_price: 29.99, currency: 'SGD' }).qualified);

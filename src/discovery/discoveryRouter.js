@@ -462,8 +462,10 @@ function publicCatalogEvent(event, todayWib, includePast = false) {
 function catalogPresentation(event, todayWib) {
   const image = EventVisualProvenanceService.resolveCatalogEventImageProvenance(event, event.metadata || {});
   const poster = merchandising.posterFields(image, event);
-  return { ...merchandising.controls(event, todayWib), ...poster, poster_url: poster.image_url,
-    thumbnail_url: poster.image_url, is_fallback_image: poster.image_origin_type === 'SVG_FALLBACK' };
+  const fallback = poster.image_origin_type === 'SVG_FALLBACK';
+  return { ...merchandising.controls(event, todayWib), ...poster, poster_url: poster.image_url, banner_url: poster.image_url,
+    event_image: poster.image_url, thumbnail_url: poster.image_url, image_verified: !fallback,
+    is_fallback_image: fallback };
 }
 
 function deduplicateAndEnrichPublicEvents(events) {
