@@ -13,6 +13,7 @@ const { createConfiguredPool } = require('../src/storage/connectionPool');
 const maxImage = 8_000_000;
 const terminal = `'PAST','ARCHIVED','DUPLICATE_MERGED','CANCELLED','DIBATALKAN','COMPLETED','POSTPONED','EXPIRED','ARCHIVED_WITH_OPEN_OPERATIONS'`;
 const active = `AND upper(coalesce(lifecycle_status,'')) IN ('UPCOMING','PUBLISHED','ON_SALE','ACTIVE','VERIFIED_ACTIVE','LIVE')
+  AND coalesce(end_date,start_date) >= (now() AT TIME ZONE 'Asia/Jakarta')::date
   AND upper(coalesce(archive_status,'')) NOT IN (${terminal})
   AND upper(coalesce(metadata->>'status','')) NOT IN (${terminal})
   AND nullif(metadata->>'merged_into','') IS NULL`;
@@ -170,6 +171,7 @@ async function main(args) {
   const apply = args[0] === '--apply';
   const snapshotPath = process.env.TIKUM_POSTER_SNAPSHOT_PATH;
   const directOnly = process.env.TIKUM_POSTER_DIRECT_ONLY === 'true';
+  const exclude = new Set((process.env.TIKUM_POSTER_SKIP_SLUGS || '').split(',').map(s => s.trim()).filter(Boolean));
   if (snapshotPath && !directOnly) throw new Error('SNAPSHOT_REQUIRES_DIRECT_ONLY');
   const pool = createConfiguredPool(process.env.DATABASE_URL, { max:1 });
   if (!pool) throw new Error('DATABASE_URL_REQUIRED');
@@ -184,7 +186,10 @@ async function main(args) {
     const counts = {};
     for (const row of rows) {
       let result;
-      try { result = row.is_verified ? await findPoster(row) : { status:'SKIP_UNVERIFIED_EVENT' }; }
+      try {
+        result = exclude.has(row.slug) ? { status:'SKIP_MANUAL_REVIEW' }
+          : row.is_verified ? await findPoster(row) : { status:'SKIP_UNVERIFIED_EVENT' };
+      }
       catch (err) { result = { status:`CHECK_ERROR_${/^[A-Z0-9_]+$/.test(err.code || '') ? err.code : 'UNEXPECTED'}` }; }
       const status = result.status === 'MIRROR_REQUIRED' && directOnly ? 'SKIP_MIRROR_REQUIRED' : result.status;
       counts[status] = (counts[status] || 0) + 1;
