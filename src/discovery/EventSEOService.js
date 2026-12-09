@@ -556,7 +556,7 @@ class EventSEOService {
 </head>
 <body class="store-event">
 
-  ${renderSharedHeader({ variant: HEADER_VARIANTS.MARKETPLACE, activeNav: 'events', locale })}
+  ${renderSharedHeader({ variant: HEADER_VARIANTS.MARKETPLACE, activeNav: 'events', locale, storefrontDrawer: true })}
 
   <main class="event-seo-container">
     <div class="event-theme-row"><button type="button" class="theme-button" data-store-theme aria-label="${isEn ? 'Light theme' : 'Tema terang'}"><span aria-hidden="true">☀</span></button></div>
@@ -811,50 +811,27 @@ class EventSEOService {
     })();
   </script>
 
-  <!-- TIKUM Left Sidebar Drawer (shared across storefront + event pages) -->
-  <aside id="tikus-left-sidebar" class="store-drawer" role="dialog" aria-modal="true" aria-label="Menu TIKUM">
+  <!-- TIKUM Left Sidebar Drawer (shared behaviour with the homepage) -->
+  <aside id="tikum-left-sidebar" class="store-drawer" role="dialog" aria-modal="true" aria-label="Menu TIKUM">
     <div class="store-drawer-backdrop"></div>
     <div class="store-drawer-panel">
       <div class="store-drawer-head">
         <a class="store-drawer-logo" href="${isEn ? '/?lang=en' : '/'}" aria-label="TIKUM"><img src="/images/tikum-horizontal-light.svg" width="112" height="32" alt="TIKUM"></a>
-        <button type="button" id="tikus-drawer-close" class="store-drawer-close" aria-label="Tutup menu">✕</button>
+        <button type="button" id="tikum-drawer-close" class="store-drawer-close" aria-label="${isEn ? 'Close menu' : 'Tutup menu'}">✕</button>
       </div>
       <nav class="store-drawer-nav" aria-label="Navigasi utama">
-        <a class="store-nav-item" href="${isEn ? '/?lang=en' : '/'}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16.5 14"/></svg>${isEn ? 'Explore Events' : 'Jelajah Event'}</a>
-        <a class="store-nav-item store-nav-accent" href="/deal/create${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>${isEn ? 'Sell Tickets' : 'Jual Tiket'}</a>
-        <a class="store-nav-item" href="/login${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${isEn ? 'My Tickets and Account' : 'Tiket & Akun Saya'}</a>
-        <a class="store-nav-item" href="/cara-kerja${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${isEn ? 'How It Works' : 'Cara Kerja'}</a>
-        <a class="store-nav-item" href="/faq${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>${isEn ? 'FAQ & Help' : 'FAQ & Bantuan'}</a>
+        <a class="store-nav-item" href="${isEn ? '/?lang=en' : '/'}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16.5 14"/></svg>${isEn ? 'Explore Events' : 'Jelajah Event'}</a>
+        <a class="store-nav-item store-nav-accent" href="/deal/create${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>${isEn ? 'Sell Tickets' : 'Jual Tiket'}</a>
+        <a class="store-nav-item" href="/login${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${isEn ? 'My Tickets and Account' : 'Tiket & Akun Saya'}</a>
+        <a class="store-nav-item" href="/cara-kerja${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${isEn ? 'How It Works' : 'Cara Kerja'}</a>
+        <a class="store-nav-item" href="/faq${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>${isEn ? 'FAQ & Help' : 'FAQ & Bantuan'}</a>
       </nav>
       <div class="store-drawer-footer">
-        <button type="button" class="store-theme-toggle" data-store-theme aria-label="${isEn ? 'Light theme' : 'Tema terang'}"><span aria-hidden="true">☀</span></button>
-        <p>TIKUM · Harga wajar, aman sampai venue</p>
+        <button type="button" class="store-theme-toggle" data-store-theme aria-label="${isEn ? 'Toggle light or dark theme' : 'Ganti tema terang atau gelap'}"><span aria-hidden="true" data-theme-icon>☀</span> <span data-theme-label>${isEn ? 'Dark' : 'Gelap'}</span></button>
+        <p>TIKUM · ${isEn ? 'Fair prices, safe until the venue' : 'Harga wajar, aman sampai venue'}</p>
       </div>
     </div>
   </aside>
-  <style>
-    .store-drawer{position:fixed;inset:0;z-index:9999;pointer-events:none}.store-drawer.is-open{pointer-events:auto}
-    .store-drawer-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .22s cubic-bezier(.22,1,.36,1)}
-    .store-drawer.is-open .store-drawer-backdrop{opacity:1}
-    .store-drawer-panel{position:absolute;top:0;left:0;width:min(82vw,300px);height:100%;background:var(--bg-surface);border-right:1px solid var(--border-subtle);transform:translateX(-100%);transition:transform .22s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;z-index:1;overflow-y:auto}
-    .store-drawer.is-open .store-drawer-panel{transform:translateX(0)}
-    .store-drawer-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border-subtle);flex-shrink:0}
-    .store-drawer-logo img{width:clamp(72px,14vw + 16px,100px);height:auto;display:block}
-    .store-drawer-close{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;border:1px solid var(--border-subtle);border-radius:12px;background:transparent;color:var(--text-primary);font-size:18px;cursor:pointer}
-    .store-drawer-close:hover{background:var(--bg-elevated)}
-    .store-drawer-nav{display:flex;flex-direction:column;padding:12px 0;flex:1}
-    .store-nav-item{display:inline-flex;align-items:center;gap:14px;min-height:48px;padding:10px 16px;color:var(--text-primary);text-decoration:none;font-size:15px;font-weight:500;border-radius:10px;margin:2px 8px;transition:background .15s ease;white-space:nowrap}
-    .store-nav-item:hover{background:var(--bg-elevated)}
-    .store-nav-item:focus-visible{outline:2px solid #f58e73;outline-offset:-2px}
-    .store-nav-icon{width:18px;height:18px;flex-shrink:0;opacity:.7}
-    .store-nav-item:hover .store-nav-icon{opacity:1}
-    .store-nav-accent{color:var(--accent)}.store-nav-accent .store-nav-icon{stroke:var(--accent)}
-    .store-drawer-footer{padding:16px;border-top:1px solid var(--border-subtle);flex-shrink:0}
-    .store-theme-toggle{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--bg-elevated);color:var(--text-primary);font:inherit;font-size:13px;cursor:pointer}
-    .store-theme-toggle:hover{background:var(--bg-base)}
-    .store-drawer-footer p{margin:12px 0 0;font-size:12px;color:var(--text-muted);text-align:center;line-height:1.4}
-    @media(min-width:1024px){.store-drawer-panel{top:56px;right:16px;left:auto;width:min(320px,82vw);max-height:calc(100vh - 72px);border-radius:16px;border:1px solid var(--border-subtle);box-shadow:0 24px 48px rgba(0,0,0,.35)}.store-drawer-panel{transform:translateX(110%);opacity:0;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .22s cubic-bezier(.22,1,.36,1)}.store-drawer.is-open .store-drawer-panel{transform:translateX(0);opacity:1}.store-drawer-backdrop{position:fixed}}
-  </style>
   <script src="/js/storefront-drawer.js" defer></script>
 </body>
 </html>`;

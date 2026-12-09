@@ -137,7 +137,7 @@ async function runLandingPageTests() {
       assert(homeHtml.includes(`href="${href}"`), `Footer must link to ${href}`);
     }
     assert(homeHtml.includes('name="viewport" content="width=device-width, initial-scale=1.0'), 'Must have responsive mobile viewport');
-    assert(homeHtml.includes('class="mobile-menu"'), 'Must have the mobile hamburger menu');
+    assert(homeHtml.includes('id="tikum-hamburger-btn"') && homeHtml.includes('id="tikum-left-sidebar"'), 'Must have the mobile left sidebar drawer');
     assert(homeHtml.includes('data-store-theme') && homeHtml.includes('/js/storefront-theme.js'), 'Must expose the persistent theme toggle');
     pass('Compact footer, legal identity, theme toggle, and mobile menu verified');
 

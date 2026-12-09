@@ -396,7 +396,7 @@ for (const route of CORE_ROUTES) {
     // Storefront navbar: one solid seller CTA, sign-in, theme toggle, mobile menu, no topbar deal pill.
     assert.ok(html.includes('class="store-cta"'), 'index.html must keep the single solid seller CTA');
     assert.ok(html.includes('data-store-theme'), 'index.html must keep the theme toggle');
-    assert.ok(html.includes('class="mobile-menu"'), 'index.html must keep the mobile menu');
+    assert.ok(html.includes('id="tikum-hamburger-btn"') && html.includes('id="tikum-left-sidebar"'), 'index.html must keep the mobile left sidebar drawer');
     assert.ok(!html.includes('class="btn-topbar-deal"'), 'index.html must not restore the legacy topbar deal pill');
     continue;
   }

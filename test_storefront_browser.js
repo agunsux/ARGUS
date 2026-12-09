@@ -2,317 +2,431 @@
 /**
  * TIKUM Storefront — Left Sidebar Drawer Browser Tests
  *
- * Validates the slide-in left sidebar across viewport sizes and themes:
- *  - 375px, 390px, 768px (mobile/tablet): hamburger → drawer opens
- *  - 1280px (desktop): hamburger hidden (display:none) per CSS rule ≥1024px
- *  - Dark & Light theme toggles persist
- *  - Exactly 5 nav items with tap targets ≥ 44×44px
- *  - 0 dead clicks: all hrefs resolve to HTTP 200
- *  - Backdrop / X / Escape closes cleanly
- *  - Body scroll locked while open
+ * Validates the shared slide-in left sidebar across viewport sizes and themes:
+ *  - 375px, 390px, 768px and 1280px (desktop shows the same on-demand drawer)
+ *  - Dark (default) and soft-light theme, persisted across /events/:slug
+ *  - Exactly 5 nav items, every tap target >= 44x44px
+ *  - 0 dead clicks: every nav href resolves to HTTP 200
+ *  - Backdrop / X / Escape close cleanly, body scroll is locked while open
+ *  - 0px horizontal overflow, official posters still render
  *
- * Prerequisites: Playwright installed (`npx playwright install chromium`)
- * Usage: node test_storefront_browser.js [--port PORT] [--live]
+ * The suite starts its own server in NODE_ENV=test (in-memory catalog) unless
+ * --base=<url> is supplied, so it never touches a production database.
+ *
+ * Prerequisites: Chrome/Chromium + playwright-core (`npm i --no-save playwright-core`).
+ * Usage: node test_storefront_browser.js [--port 3411] [--base http://localhost:3411]
  */
 const http = require('http');
-const { chromium } = require('playwright-core') || null;
 const path = require('path');
 const fs = require('fs');
+const { spawn } = require('child_process');
 
-/* ── Args ──────────────────────────────────────────────────────── */
-const portArg = process.argv.find(a => a.startsWith('--port='))?.split('=')[1];
-const isLive = process.argv.includes('--live');
-const PORT = Number(portArg) || 3000;
-const BASE = isLive ? 'https://tikus.app' : `http://localhost:${PORT}`;
-const VIEWS = [375, 390, 768, 1280];
-let passed = 0, failed = 0, total = 0;
-
-/* ── Helpers ───────────────────────────────────────────────────── */
-function log(label, ok) {
-  total++;
-  if (ok) { console.log(`  ✅ ${label}`); passed++; }
-  else { console.log(`  ❌ ${label}`); failed++; }
+let chromium = null;
+try {
+  ({ chromium } = require('playwright-core'));
+} catch (_) {
+  chromium = null;
 }
 
-function fetchUrl(url) {
-  return new Promise(resolve => {
-    const mod = url.startsWith('https') ? require('https') : http;
-    mod.get(url, res => resolve(res.statusCode)).catch(() => resolve(null));
+/* ── Args ──────────────────────────────────────────────────────── */
+const portArg = process.argv.find((a) => a.startsWith('--port='))?.split('=')[1]
+  || (process.argv.indexOf('--port') !== -1 ? process.argv[process.argv.indexOf('--port') + 1] : null);
+const baseArg = process.argv.find((a) => a.startsWith('--base='))?.split('=')[1]
+  || (process.argv.indexOf('--base') !== -1 ? process.argv[process.argv.indexOf('--base') + 1] : null);
+const PORT = Number(portArg) || 3411;
+const BASE = (baseArg || `http://127.0.0.1:${PORT}`).replace(/\/$/, '');
+const VIEWS = [375, 390, 768, 1280];
+const ROUTES = ['/', '/deal/create', '/login', '/cara-kerja', '/faq'];
+
+let passed = 0;
+let failed = 0;
+let skipped = 0;
+let serverProcess = null;
+
+/* ── Seeded in-memory server (child mode) ─────────────────────── */
+function serveSeeded() {
+  process.env.NODE_ENV = 'test';
+  process.env.TIKUM_FORCE_INMEMORY = 'true';
+  process.env.ARGUS_REAL_SOURCE_SEED = 'false';
+
+  // Requiring the app loads src/database first, so resetDatabase() runs before
+  // we seed and cannot wipe the fixture.
+  const app = require('./src/server');
+  const { canonicalRegistry } = require('./src/discovery/CanonicalEventRegistry');
+  const { state } = require('./src/database');
+
+  const start = new Date(Date.now() + 30 * 86400000);
+  const date = start.toISOString().slice(0, 10);
+  const event = canonicalRegistry.createEvent({
+    event_id: 'ev-can-ui-drawer-test',
+    canonical_name: 'TIKUM Drawer Test Live 2026',
+    start_date: date,
+    time: '19:00',
+    venue_name: 'Gelora Bung Karno (Main Stadium)',
+    city: 'Jakarta',
+    category: 'CONCERT',
+    status: 'UPCOMING',
+    source_url: 'https://www.tiket.com/',
+    official_event_url: 'https://www.tiket.com/',
+    source_type: 'OFFICIAL_EVENT_WEB',
+    min_price: 750000,
+    max_price: 2500000
+  });
+  // Mirror a Tier-1 verified promoter record so public gates pass.
+  event.is_verified = true;
+  event.verification_status = 'PRIMARY_SOURCE_VERIFIED';
+  event.public_visibility = true;
+  event.homepage_visibility = true;
+  event.ticket_status = 'ON_SALE';
+  event.official_ticket_status = 'ON_SALE';
+  event.resale_listing_enabled = true;
+  canonicalRegistry.syncToState(state.events);
+
+  const port = Number(process.env.PORT) || 3411;
+  app.listen(port, () => console.log(`[test-server] seeded ${event.slug} on ${port}`));
+}
+
+if (process.argv.includes('--serve-only')) {
+  serveSeeded();
+  return;
+}
+
+function log(label, ok) {
+  if (ok) {
+    console.log(`  PASS ${label}`);
+    passed++;
+  } else {
+    console.log(`  FAIL ${label}`);
+    failed++;
+  }
+}
+
+function skip(label) {
+  console.log(`  SKIP ${label}`);
+  skipped++;
+}
+
+function fetchStatus(url) {
+  return new Promise((resolve) => {
+    const req = http.get(url, { timeout: 8000 }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    });
+    req.on('timeout', () => { req.destroy(); resolve(null); });
+    req.on('error', () => resolve(null));
   });
 }
 
-async function launch() {
-  if (!chromium) throw new Error('Playwright not available');
-  const browser = await chromium.launch({ headless: true });
-  return browser;
+function fetchJson(url) {
+  return new Promise((resolve) => {
+    const req = http.get(url, { timeout: 8000 }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => { body += chunk; });
+      res.on('end', () => {
+        try { resolve(JSON.parse(body)); } catch (_) { resolve(null); }
+      });
+    });
+    req.on('timeout', () => { req.destroy(); resolve(null); });
+    req.on('error', () => resolve(null));
+  });
 }
 
-/* ── Phase 1: HTML Surface Audit ──────────────────────────────── */
-function phaseSurfaceAudit() {
-  console.log('\n📋 Phase 1: HTML Surface Audit\n');
-
-  const homeHtmlPath = isLive ? null : path.join(__dirname, '..', 'public', 'index.html');
-  if (!homeHtmlPath) {
-    log('Skipped local surface audit (--live mode)', false);
-    return {};
+async function waitForServer(timeoutMs = 30000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    const code = await fetchStatus(`${BASE}/`);
+    if (code === 200) return true;
+    await new Promise((r) => setTimeout(r, 500));
   }
+  return false;
+}
 
-  const html = fs.readFileSync(homeHtmlPath, 'utf8');
-  const checks = {};
+async function startServer() {
+  if (baseArg) return true;
+  if (await waitForServer(1200)) return true; // already running
 
-  // Hamburger button
-  const hasHamburger = html.includes('id="tikus-hamburger-btn"') && html.includes('class="store-hamburger"');
-  log('Hamburger button exists (#tikus-hamburger-btn)', hasHamburger);
-  checks.hasHamburger = hasHamburger;
+  // Force the in-memory catalog and strip every production connection string.
+  const env = {
+    ...process.env,
+    NODE_ENV: 'test',
+    PORT: String(PORT),
+    TIKUM_FORCE_INMEMORY: 'true',
+    ARGUS_REAL_SOURCE_SEED: 'false',
+    DATABASE_URL: '',
+    TARGET_DATABASE_URL: '',
+    TEST_DATABASE_URL: ''
+  };
+  serverProcess = spawn(process.execPath, [__filename, '--serve-only'], {
+    cwd: __dirname,
+    env,
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  serverProcess.stdout.on('data', () => {});
+  serverProcess.stderr.on('data', () => {});
+  const ok = await waitForServer();
+  if (!ok) {
+    try { serverProcess.kill(); } catch (_) {}
+    serverProcess = null;
+  }
+  return ok;
+}
 
-  // ARIA attributes
-  log('Hamburger has aria-expanded', html.includes('aria-expanded'));
-  log('Hamburger has aria-controls="tikus-left-sidebar"', html.includes('aria-controls="tikus-left-sidebar"'));
-  checks.aria = html.includes('role="dialog"') && html.includes('aria-modal="true"');
-  log('Drawer aside has role="dialog" + aria-modal', checks.aria);
+function stopServer() {
+  if (!serverProcess) return;
+  try { serverProcess.kill(); } catch (_) {}
+  serverProcess = null;
+}
 
-  // Close button
-  log('Close button exists (#tikus-drawer-close)', html.includes('id="tikus-drawer-close"'));
+/* ── Phase 1: HTML Surface Audit (no browser needed) ──────────── */
+async function phaseSurfaceAudit() {
+  console.log('\nPhase 1: Homepage HTML surface audit\n');
+  const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 
-  // Nav items count
-  const navItems = html.match(/class="store-nav-item"/g);
-  const exact5 = navItems && navItems.length === 5;
-  log(`Exactly 5 nav items (${navItems ? navItems.length : 0})`, exact5);
-  checks.navCount5 = exact5;
+  log('Hamburger button exists (#tikum-hamburger-btn)', html.includes('id="tikum-hamburger-btn"'));
+  log('Hamburger has aria-expanded', html.includes('aria-expanded="false"'));
+  log('Hamburger targets #tikum-left-sidebar', html.includes('aria-controls="tikum-left-sidebar"'));
+  log('Drawer aside exists (#tikum-left-sidebar)', html.includes('id="tikum-left-sidebar"'));
+  log('Drawer uses role="dialog" + aria-modal', html.includes('role="dialog"') && html.includes('aria-modal="true"'));
+  log('Close button exists (#tikum-drawer-close)', html.includes('id="tikum-drawer-close"'));
 
-  // Footer
-  log('Drawer footer has branding text', html.includes('TIKUM · Harga wajar, aman sampai venue'));
-  log('Drawer footer has theme toggle', html.includes('store-theme-toggle'));
+  const navItems = html.match(/class="store-nav-item[^"]*"/g) || [];
+  log(`Exactly 5 primary nav items (${navItems.length})`, navItems.length === 5);
 
-  // Original hooks preserved
-  log('Original #catalogGrid intact', html.includes('id="catalogGrid"'));
-  log('Original #spotlightGrid intact', html.includes('id="spotlightGrid"'));
-  log('Original .store-hero intact', html.includes('class="store-hero"'));
+  log('Jual Tiket uses the terracotta accent row', html.includes('store-nav-item store-nav-accent'));
+  log('Drawer footer has branding line', html.includes('TIKUM · Harga wajar, aman sampai venue'));
+  log('Drawer footer exposes the theme toggle', html.includes('store-theme-toggle') && html.includes('data-store-theme'));
+  log('No placeholder href="#" links', !/href=["']#["']/.test(html));
 
-  return checks;
+  const eventSrc = fs.readFileSync(path.join(__dirname, 'src', 'discovery', 'EventSEOService.js'), 'utf8');
+  log('Event detail page renders the same drawer id', eventSrc.includes('id="tikum-left-sidebar"'));
+  log('Event detail page loads the shared drawer controller', eventSrc.includes('/js/storefront-drawer.js'));
+  log('Event detail page opts into the storefront header toggle', eventSrc.includes('storefrontDrawer: true'));
+  log('Drawer styles live in the shared stylesheet', fs.readFileSync(path.join(__dirname, 'public', 'css', 'storefront.css'), 'utf8').includes('.store-drawer-panel'));
 }
 
 /* ── Phase 2: Server Route Reachability ────────────────────────── */
 async function phaseRoutes() {
-  console.log('\n🌐 Phase 2: Route Reachability (HTTP 200)\n');
-
-  // Routes from the 5 sidebar items
-  const routes = ['/', '/cara-kerja', '/faq'];
-  const allRoutes = [...routes, '/deal/create', '/login'];
-
-  for (const route of allRoutes) {
-    const url = `${BASE}${route}`;
-    const code = await fetchUrl(url);
-    const ok = code === 200;
-    log(`${route} → HTTP ${code ?? 'ERROR'}`, ok);
+  console.log('\nPhase 2: Route reachability (HTTP 200, 0 dead clicks)\n');
+  for (const route of ROUTES) {
+    const code = await fetchStatus(`${BASE}${route}`);
+    log(`${route} -> HTTP ${code ?? 'ERROR'}`, code === 200);
   }
 }
 
 /* ── Phase 3: Browser Interaction Tests ────────────────────────── */
-async function phaseBrowser(browser) {
-  console.log('\n🖥️  Phase 3: Browser Interaction Tests\n');
+async function resolveEventSlug() {
+  // The seeded test server exposes one verified upcoming event with a real slug.
+  const feed = await fetchJson(`${BASE}/api/events/home-feed`);
+  const events = Array.isArray(feed?.events) ? feed.events : [];
+  const upcoming = events.find((event) => event && event.slug);
+  if (upcoming) return { slug: upcoming.slug, query: '' };
 
-  for (const vw of VIEWS) {
-    for (const themeName of ['dark', 'light']) {
-      const ctx = await browser.newContext({ viewport: { width: vw, height: 768 } });
+  // Fallback for environments without a verified feed: an archived seed slug.
+  const archived = await fetchJson(`${BASE}/api/events/archived`);
+  const archivedEvents = Array.isArray(archived?.events) ? archived.events : [];
+  const archivedHit = archivedEvents.find((event) => event && event.slug);
+  if (archivedHit) return { slug: archivedHit.slug, query: '?include_past=true' };
+  return null;
+}
 
-      try {
-        const page = await ctx.newPage();
+function chromeLaunchOptions() {
+  const candidates = [
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+  ];
+  const executablePath = candidates.find((candidate) => fs.existsSync(candidate));
+  return executablePath ? { headless: true, executablePath } : { headless: true, channel: 'chrome' };
+}
 
-        // Force theme via JS before navigation
-        await page.addInitScript((theme) => {
-          localStorage.setItem('tikum_storefront_theme', theme);
-        }, themeName);
+async function openDrawer(page) {
+  await page.locator('#tikum-hamburger-btn').click();
+  await page.waitForTimeout(320);
+}
 
-        await page.goto(BASE, { waitUntil: 'networkidle', timeout: 20000 });
-        await page.waitForTimeout(500); // let scripts settle
+async function drawerAssertions(page, vw, theme, eventSlug) {
+  const tag = `${vw}px ${theme}`;
 
-        // --- Desktop ≥1024px: hamburger must be HIDDEN ---
-        if (vw >= 1024) {
-          const hVisible = await page.locator('.store-hamburger').evaluate(el => {
-            const s = getComputedStyle(el);
-            return s.display !== 'none';
-          });
-          log(`${vw}px ${themeName}: hamburger hidden on desktop`, !hVisible);
-        }
+  log(`${tag}: hamburger is visible`, await page.locator('#tikum-hamburger-btn').isVisible());
+  await openDrawer(page);
+  log(`${tag}: drawer opens with .is-open`, await page.locator('.store-drawer.is-open').first().isVisible());
+  log(`${tag}: aria-expanded=true`, (await page.locator('#tikum-hamburger-btn').getAttribute('aria-expanded')) === 'true');
+  log(`${tag}: body scroll locked`, (await page.evaluate(() => document.body.style.overflow)) === 'hidden');
 
-        // --- Mobile ≤1023px: hamburger visible + drawer interactions ---
-        const isMobile = vw <= 1023;
-        const hVisible = isMobile && await page.locator('.store-hamburger').isVisible();
+  const count = await page.locator('#tikum-left-sidebar .store-nav-item').count();
+  log(`${tag}: exactly 5 nav items (${count})`, count === 5);
 
-        if (isMobile) {
-          log(`${vw}px ${themeName}: hamburger visible`, hVisible);
+  const boxes = await page.locator('#tikum-left-sidebar .store-nav-item').evaluateAll((els) =>
+    els.map((el) => {
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return { w: rect.width, h: rect.height, minH: parseFloat(style.minHeight) || 0 };
+    })
+  );
+  log(`${tag}: every nav target >= 44x44px`, boxes.length === 5 && boxes.every((b) => b.w >= 44 && b.h >= 44));
 
-          if (hVisible) {
-            // Open drawer
-            await page.locator('#tikus-hamburger-btn').click();
-            await page.waitForTimeout(300);
-
-            log(`${vw}px ${themeName}: drawer opens (.is-open)`, !!await page.locator('.store-drawer.is-open').first().isVisible());
-            log(`${vw}px ${themeName}: aria-expanded="true"`, async () => {
-              const val = await page.locator('#tikus-hamburger-btn').getAttribute('aria-expanded');
-              return val === 'true';
-            });
-            log(`${vw}px ${themeName}: body overflow hidden`, async () => {
-              return await page.evaluate(() => document.body.style.overflow === 'hidden');
-            });
-            log(`${vw}px ${themeName}: exactly 5 nav items`, async () => {
-              return (await page.locator('.store-nav-item').count()) === 5;
-            });
-
-            // Tap target size ≥ 44px
-            log(`${vw}px ${themeName}: nav items min-height ≥ 44px`, async () => {
-              const heights = await page.locator('.store-nav-item').evaluateAll(els => els.map(e => e.getBoundingClientRect().height));
-              return heights.every(h => h >= 44);
-            });
-
-            // 0 dead clicks — verify each nav link returns 200
-            const links = await page.locator('.store-nav-item').all();
-            for (const link of links) {
-              const href = await link.getAttribute('href');
-              if (href && href !== '#' && href !== '') {
-                const code = await fetchUrl(`${BASE}${href}`);
-                log(`${vw}px ${themeName}: "${href}" → HTTP ${code ?? 'ERR'}`, code === 200);
-              }
-            }
-
-            // Close via ✕ button
-            await page.locator('#tikus-drawer-close').click();
-            await page.waitForTimeout(300);
-
-            log(`${vw}px ${themeName}: ✕ closes drawer`, !!!(await page.locator('.store-drawer.is-open').first().isVisible()));
-            log(`${vw}px ${themeName}: aria-expanded="false"`, async () => {
-              return (await page.locator('#tikus-hamburger-btn').getAttribute('aria-expanded')) === 'false';
-            });
-            log(`${vw}px ${themeName}: body overflow restored`, async () => {
-              return await page.evaluate(() => document.body.style.overflow === '');
-            });
-
-            // Re-open for Escape + backdrop tests
-            await page.locator('#tikus-hamburger-btn').click();
-            await page.waitForTimeout(300);
-
-            // Escape key close
-            await page.keyboard.press('Escape');
-            await page.waitForTimeout(200);
-            log(`${vw}px ${themeName}: Escape closes drawer`, !!!(await page.locator('.store-drawer.is-open').first().isVisible()));
-
-            // Re-open for backdrop test
-            await page.locator('#tikus-hamburger-btn').click();
-            await page.waitForTimeout(300);
-
-            // Backdrop click close
-            await page.locator('.store-drawer-backdrop').click();
-            await page.waitForTimeout(200);
-            log(`${vw}px ${themeName}: backdrop click closes drawer`, !!!(await page.locator('.store-drawer.is-open').first().isVisible()));
-
-            // Theme toggle persistence
-            await page.locator('#tikus-hamburger-btn').click();
-            await page.waitForTimeout(300);
-            const toggle = page.locator('.store-theme-toggle');
-            if (await toggle.isVisible()) {
-              await toggle.click();
-              await page.waitForTimeout(500);
-              log(`${vw}px toggle: ${themeName} ↔ light`, async () => {
-                const t = await page.locator('html').getAttribute('data-theme');
-                return t === 'light';
-              });
-            }
-          }
-        }
-
-        // Horizontal overflow check
-        log(`${vw}px ${themeName}: no horizontal overflow`, async () => {
-          return await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
-        });
-
-        // Poster rendering check (original content integrity)
-        if (vw <= 768) {
-          const posterOk = await page.evaluate(() => {
-            const cards = document.querySelectorAll('.store-card img');
-            return cards.length > 0 && [...cards].every(img => img.naturalWidth > 0);
-          });
-          log(`${vw}px ${themeName}: posters render normally`, !!posterOk);
-        }
-
-        await page.close();
-      } catch (err) {
-        log(`${vw}px ${themeName}: ${err.message}`, false);
-        // Try to close page anyway
-        try { await page.close(); } catch (_) {}
-      }
-
-      await ctx.close();
-    }
+  const hrefs = await page.locator('#tikum-left-sidebar .store-nav-item').evaluateAll((els) =>
+    els.map((el) => el.getAttribute('href')).filter(Boolean)
+  );
+  log(`${tag}: no "#" links in drawer`, hrefs.every((href) => href !== '#'));
+  for (const href of hrefs) {
+    const url = new URL(href, BASE).toString();
+    const status = await fetchStatus(url);
+    log(`${tag}: ${href} -> HTTP ${status ?? 'ERR'}`, status === 200);
   }
 
-  // Test event detail page drawer injection
-  console.log('\n📄 Phase 4: Event Detail Page Integration\n');
-  try {
-    const ctx = await browser.newContext({ viewport: { width: 375, height: 768 } });
-    const page = await ctx.newPage();
-    await page.addInitScript(() => { localStorage.setItem('tikum_storefront_theme', 'dark'); });
-    // Navigate to a known valid event (the homepage event-feed provides slugs)
-    // We'll just check that any /events/:slug page loads without crashing
-    try {
-      await page.goto(`${BASE}/events/my-chemical-romance-jakarta-2026`, { waitUntil: 'networkidle', timeout: 20000 });
-      await page.waitForTimeout(1000);
+  const panelBg = await page.locator('.store-drawer-panel').evaluate((el) => getComputedStyle(el).backgroundColor);
+  if (theme === 'light') {
+    log(`${tag}: light surface is soft (not #FFFFFF)`, panelBg !== 'rgb(255, 255, 255)' && panelBg !== 'rgba(255, 255, 255, 1)');
+  } else {
+    log(`${tag}: dark surface applied`, panelBg !== 'rgb(255, 255, 255)');
+  }
 
-      // Check drawer exists in SSR output
-      const drawerExists = await page.locator('#tikus-left-sidebar').count() > 0;
-      log('Event page injects left sidebar drawer', drawerExists);
+  const overflowOpen = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  log(`${tag}: no horizontal overflow while open`, !overflowOpen);
 
-      if (drawerExists) {
-        const itemCount = await page.locator('.store-nav-item').count();
-        log('Event page has 5 nav items', itemCount === 5);
+  // Close via X
+  await page.locator('#tikum-drawer-close').click();
+  await page.waitForTimeout(320);
+  log(`${tag}: X closes drawer`, !(await page.locator('.store-drawer.is-open').first().isVisible()));
+  log(`${tag}: aria-expanded=false after X`, (await page.locator('#tikum-hamburger-btn').getAttribute('aria-expanded')) === 'false');
+  const overflowClosed = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  log(`${tag}: no horizontal overflow while closed`, !overflowClosed);
+  log(`${tag}: body scroll restored`, (await page.evaluate(() => document.body.style.overflow)) !== 'hidden');
+
+  // Close via Escape
+  await openDrawer(page);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(280);
+  log(`${tag}: Escape closes drawer`, !(await page.locator('.store-drawer.is-open').first().isVisible()));
+
+  // Close via backdrop / outside click
+  await openDrawer(page);
+  const viewport = page.viewportSize();
+  await page.mouse.click(Math.max(viewport.width - 12, 1), Math.floor(viewport.height / 2));
+  await page.waitForTimeout(280);
+  log(`${tag}: backdrop click closes drawer`, !(await page.locator('.store-drawer.is-open').first().isVisible()));
+
+  // Theme toggle + persistence to the event detail page
+  if (theme === 'dark') {
+    await openDrawer(page);
+    await page.locator('.store-theme-toggle').click();
+    await page.waitForTimeout(220);
+    log(`${tag}: theme toggles dark -> light`, (await page.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light');
+    const stored = await page.evaluate(() => localStorage.getItem('tikum_storefront_theme'));
+    log(`${tag}: light theme persisted in localStorage`, stored === 'light');
+
+    if (eventSlug && eventSlug.slug) {
+      await page.goto(`${BASE}/events/${encodeURIComponent(eventSlug.slug)}${eventSlug.query || ''}`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await page.waitForTimeout(250);
+      log(`${tag}: light theme survives navigation to /events/:slug`, (await page.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light');
+      log(`${tag}: event page renders the shared drawer`, (await page.locator('#tikum-left-sidebar').count()) === 1);
+      log(`${tag}: event page exposes the hamburger`, await page.locator('#tikum-hamburger-btn').isVisible());
+
+      const eventCount = await page.locator('#tikum-left-sidebar .store-nav-item').count();
+      log(`${tag}: event drawer has exactly 5 items (${eventCount})`, eventCount === 5);
+      const eventHrefs = await page.locator('#tikum-left-sidebar .store-nav-item').evaluateAll((els) => els.map((el) => el.getAttribute('href')).filter(Boolean));
+      for (const href of eventHrefs) {
+        const url = new URL(href, BASE).toString();
+        const status = await fetchStatus(url);
+        log(`${tag}: event drawer ${href} -> HTTP ${status ?? 'ERR'}`, status === 200);
       }
 
-      // Theme persists
-      const themeValue = await page.locator('html').getAttribute('data-theme');
-      log('Theme persists on /events/:slug', themeValue === 'dark');
-    } catch (e) {
-      log(`Event detail page test skipped (${e.message})`, false);
+      await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await page.waitForTimeout(250);
     }
 
-    await page.close();
-    await ctx.close();
-  } catch (e) {
-    log(`Event detail integration skipped (${e.message})`, false);
+    // Reset to dark for the next pass.
+    if (!(await page.locator('.store-drawer.is-open').first().isVisible())) await openDrawer(page);
+    await page.locator('.store-theme-toggle').click();
+    await page.waitForTimeout(220);
+    log(`${tag}: theme toggles light -> dark`, (await page.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'dark');
+  } else {
+    log(`${tag}: starts in soft-light mode`, (await page.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light');
+    log(`${tag}: soft-light surface on open`, panelBg !== 'rgb(255, 255, 255)');
+  }
+}
+
+async function phaseBrowser(browser, eventSlug) {
+  console.log('\nPhase 3: Browser interactions\n');
+
+  for (const vw of VIEWS) {
+    const context = await browser.newContext({ viewport: { width: vw, height: 800 } });
+    const page = await context.newPage();
+    try {
+      await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 20000 });
+      await page.waitForTimeout(400);
+
+      // Homepage official poster regression (best effort — feed may still be loading).
+      try {
+        await page.waitForSelector('#catalogGrid .store-card img, #spotlightGrid .store-card img', { timeout: 8000 });
+        const posterCount = await page.locator('#catalogGrid .store-card img, #spotlightGrid .store-card img').count();
+        log(`${vw}px: official posters render on homepage (${posterCount})`, posterCount > 0);
+      } catch (_) {
+        skip(`${vw}px: homepage poster feed empty in this environment`);
+      }
+
+      await drawerAssertions(page, vw, 'dark', eventSlug);
+
+      // Reload in stored soft-light mode (persisted above).
+      await page.evaluate(() => localStorage.setItem('tikum_storefront_theme', 'light'));
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.waitForTimeout(300);
+      log(`${vw}px light: html data-theme=light`, (await page.evaluate(() => document.documentElement.getAttribute('data-theme'))) === 'light');
+      await drawerAssertions(page, vw, 'light', eventSlug);
+      await page.evaluate(() => localStorage.removeItem('tikum_storefront_theme'));
+    } catch (err) {
+      log(`${vw}px: interaction error (${err.message})`, false);
+    } finally {
+      await page.close();
+      await context.close();
+    }
   }
 }
 
 /* ── Entry Point ───────────────────────────────────────────────── */
 (async () => {
-  console.log('═══════════════════════════════════════════════');
-  console.log('  TIKUM Storefront — Left Sidebar Drawer Tests');
-  console.log(`  Base URL: ${BASE}${isLive ? ' (LIVE)' : ''}`);
-  console.log('═══════════════════════════════════════════════');
+  console.log('===============================================');
+  console.log('  TIKUM Storefront - Left Sidebar Drawer Tests');
+  console.log(`  Base URL: ${BASE}`);
+  console.log('===============================================');
 
-  const surfaceChecks = phaseSurfaceAudit();
+  let ok = true;
+  try {
+    await phaseSurfaceAudit();
 
-  // Wait a moment for server to start if testing locally
-  if (!isLive) {
-    try {
-      await new Promise(r => setTimeout(r, 1500));
-    } catch(_) {}
-  }
+    ok = await startServer();
+    if (!ok) {
+      console.log(`\nServer could not be reached at ${BASE}. Start it with NODE_ENV=test or pass --base.`);
+      failed++;
+    } else {
+      await phaseRoutes();
 
-  await phaseRoutes();
-
-  if (chromium) {
-    try {
-      const browser = await launch();
-      await phaseBrowser(browser);
-      await browser.close();
-    } catch (err) {
-      console.log('\n⚠️  Browser tests skipped:', err.message);
+      if (chromium) {
+        let browser = null;
+        try {
+          browser = await chromium.launch(chromeLaunchOptions());
+          const eventSlug = await resolveEventSlug();
+          if (!eventSlug) skip('No event slug available for /events/:slug checks');
+          await phaseBrowser(browser, eventSlug);
+        } catch (err) {
+          console.log(`\nBrowser tests could not run: ${err.message}`);
+          failed++;
+        } finally {
+          if (browser) await browser.close();
+        }
+      } else {
+        skip('playwright-core not installed - browser interaction checks skipped');
+      }
     }
-  } else {
-    console.log('\n⚠️  Playwright not available; browser interaction tests skipped.');
+  } finally {
+    stopServer();
   }
 
-  console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  console.log(`  Results: ${passed}/${total} passed, ${failed} failed`);
-  console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  console.log('\n-----------------------------------------------');
+  console.log(`  Results: ${passed} passed, ${failed} failed, ${skipped} skipped`);
+  console.log('-----------------------------------------------');
   process.exit(failed > 0 ? 1 : 0);
 })();

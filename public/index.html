@@ -170,66 +170,36 @@
   }
   </script>
   <script defer src="/js/storefront.js"></script>
-  <link rel="stylesheet" href="/css/storefront.css">
-  <!-- Left Sidebar Drawer Styles (≤1023px only) -->
-  <style>
-    .store-drawer{position:fixed;inset:0;z-index:9999;pointer-events:none}
-    .store-drawer.is-open{pointer-events:auto}
-    .store-drawer-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .22s cubic-bezier(.22,1,.36,1)}
-    .store-drawer.is-open .store-drawer-backdrop{opacity:1}
-    .store-drawer-panel{position:absolute;top:0;left:0;width:min(82vw,300px);height:100%;background:var(--bg-surface);border-right:1px solid var(--border-subtle);transform:translateX(-100%);transition:transform .22s cubic-bezier(.22,1,.36,1);display:flex;flex-direction:column;z-index:1;overflow-y:auto}
-    .store-drawer.is-open .store-drawer-panel{transform:translateX(0)}
-    .store-drawer-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border-subtle);flex-shrink:0}
-    .store-drawer-logo img{width:clamp(72px,14vw + 16px,100px);height:auto;display:block}
-    .store-drawer-close{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;border:1px solid var(--border-subtle);border-radius:12px;background:transparent;color:var(--text-primary);font-size:18px;cursor:pointer}
-    .store-drawer-close:hover{background:var(--bg-elevated)}
-    .store-drawer-nav{display:flex;flex-direction:column;padding:12px 0;flex:1}
-    .store-nav-item{display:inline-flex;align-items:center;gap:14px;min-height:48px;padding:10px 16px;color:var(--text-primary);text-decoration:none;font-size:15px;font-weight:500;border-radius:10px;margin:2px 8px;transition:background .15s ease;white-space:nowrap}
-    .store-nav-item:hover{background:var(--bg-elevated)}
-    .store-nav-item:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
-    .store-nav-icon{width:18px;height:18px;flex-shrink:0;opacity:.7}
-    .store-nav-item:hover .store-nav-icon{opacity:1}
-    .store-nav-accent{color:var(--accent)}
-    .store-nav-accent .store-nav-icon{stroke:var(--accent)}
-    .store-drawer-footer{padding:16px;border-top:1px solid var(--border-subtle);flex-shrink:0}
-    .store-theme-toggle{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border-subtle);border-radius:10px;background:var(--bg-elevated);color:var(--text-primary);font:inherit;font-size:13px;cursor:pointer}
-    .store-theme-toggle:hover{background:var(--bg-base)}
-    .store-drawer-footer p{margin:12px 0 0;font-size:12px;color:var(--text-muted);text-align:center;line-height:1.4}
-    /* Hamburger — ≤1023px only; hidden ≥1024px */
-    .store-hamburger{display:none;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-surface);color:var(--text-primary);font-size:21px;cursor:pointer}
-    .store-hamburger:hover{background:var(--bg-elevated)}
-    @media(max-width:1023px){.store-hamburger{display:inline-flex}}
-  </style>
   <script defer src="/js/storefront-drawer.js"></script>
 </head>
 <body>
   <header class="store-nav"><div class="store-wrap nav-inner">
-    <!-- Hamburger button (≤1023px only; hidden on desktop where top navbar shows all links) -->
-    <button type="button" id="tikus-hamburger-btn" class="store-hamburger" aria-label="Buka menu" aria-expanded="false" aria-controls="tikus-left-sidebar"><span aria-hidden="true">☰</span></button>
+    <!-- Hamburger — opens the shared Left Sidebar Drawer on every viewport -->
+    <button type="button" id="tikum-hamburger-btn" class="store-hamburger" aria-label="Buka menu" aria-expanded="false" aria-controls="tikum-left-sidebar"><span aria-hidden="true">☰</span></button>
     <a class="store-logo" href="/" aria-label="TIKUM"><img src="/images/tikum-horizontal-light.svg" width="112" height="32" alt="TIKUM"></a>
     <nav class="desktop-links" aria-label="Navigasi utama"><a href="/cara-kerja" data-copy="how">Cara Kerja</a><a href="/faq">FAQ</a></nav>
-    <button type="button" class="theme-button" data-store-theme aria-label="Tema terang"><span aria-hidden="true">☀</span></button>
+    <button type="button" class="theme-button" data-store-theme aria-label="Ganti tema terang atau gelap"><span aria-hidden="true" data-theme-icon>☀</span></button>
     <a class="desktop-login" href="/login" data-copy="login">Masuk</a>
     <a class="store-cta" href="/deal/create" data-copy="sell">Jual Tiket</a>
   </div></header>
 
   <!-- Left Sidebar Drawer (rendered always; animated in on mobile/tablet ≤1023px) -->
-  <aside id="tikus-left-sidebar" class="store-drawer" role="dialog" aria-modal="true" aria-label="Menu TIKUM">
+  <aside id="tikum-left-sidebar" class="store-drawer" role="dialog" aria-modal="true" aria-label="Menu TIKUM">
     <div class="store-drawer-backdrop"></div>
     <div class="store-drawer-panel">
       <div class="store-drawer-head">
         <a class="store-drawer-logo" href="/" aria-label="TIKUM"><img src="/images/tikum-horizontal-light.svg" width="112" height="32" alt="TIKUM"></a>
-        <button type="button" id="tikus-drawer-close" class="store-drawer-close" aria-label="Tutup menu">✕</button>
+        <button type="button" id="tikum-drawer-close" class="store-drawer-close" aria-label="Tutup menu">✕</button>
       </div>
       <nav class="store-drawer-nav" aria-label="Navigasi utama">
-        <a class="store-nav-item" href="/" data-copy="browse"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16.5 14"/></svg>Jelajah Event</a>
-        <a class="store-nav-item store-nav-accent" href="/deal/create" data-copy="sell"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Jual Tiket</a>
-        <a class="store-nav-item" href="/login" data-copy="account"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Tiket &amp; Akun Saya</a>
-        <a class="store-nav-item" href="/cara-kerja" data-copy="how"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Cara Kerja</a>
-        <a class="store-nav-item" href="/faq" data-copy="faq"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>FAQ &amp; Bantuan</a>
+        <a class="store-nav-item" href="/" data-copy="browse"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16.5 14"/></svg>Jelajah Event</a>
+        <a class="store-nav-item store-nav-accent" href="/deal/create" data-copy="sell"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Jual Tiket</a>
+        <a class="store-nav-item" href="/login" data-copy="account"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Tiket &amp; Akun Saya</a>
+        <a class="store-nav-item" href="/cara-kerja" data-copy="how"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Cara Kerja</a>
+        <a class="store-nav-item" href="/faq" data-copy="faq"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>FAQ &amp; Bantuan</a>
       </nav>
       <div class="store-drawer-footer">
-        <button type="button" class="store-theme-toggle" aria-label="Tema terang"><span aria-hidden="true">☀</span> <span data-copy="lightMode">Terang</span></button>
+        <button type="button" class="store-theme-toggle" data-store-theme aria-label="Ganti tema terang atau gelap"><span aria-hidden="true" data-theme-icon>☀</span> <span data-theme-label>Gelap</span></button>
         <p>TIKUM · Harga wajar, aman sampai venue</p>
       </div>
     </div>

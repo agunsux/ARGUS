@@ -16,7 +16,7 @@ const path = require('path');
 
 const HOME = path.join(__dirname, '..', 'public', 'index.html');
 
-const REQUIRED_IDS = ['store-search', 'searchInput', 'cityFilter', 'dateFilter', 'categoryFilter', 'sortFilter', 'spotlightGrid', 'catalogGrid', 'mainContent', 'tikus-hamburger-btn', 'tikus-left-sidebar', 'tikus-drawer-close'];
+const REQUIRED_IDS = ['store-search', 'searchInput', 'cityFilter', 'dateFilter', 'categoryFilter', 'sortFilter', 'spotlightGrid', 'catalogGrid', 'mainContent', 'tikum-hamburger-btn', 'tikum-left-sidebar', 'tikum-drawer-close'];
 const REQUIRED_CLASSES = ['store-hero', 'store-filters', 'store-grid', 'store-closing', 'store-drawer', 'store-drawer-panel', 'store-nav-item', 'store-drawer-backdrop'];
 const REQUIRED_CLIENT_HOOKS = ['function card', '/api/events/home-feed', "addEventListener('input'", "addEventListener('submit'", "addEventListener('change'"];
 

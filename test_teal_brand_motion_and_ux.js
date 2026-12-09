@@ -92,7 +92,7 @@ assert.ok(indexHtml.includes('class="store-cta"') && indexHtml.includes('href="/
 assert.strictEqual(indexHtml.includes('ID ID EN'), false, 'Topbar must not have duplicate ID ID EN bug');
 
 // Mobile hamburger menu (no off-canvas sidebar shell on the public homepage)
-assert.ok(indexHtml.includes('class="mobile-menu"'), 'index.html must render the mobile hamburger menu');
+assert.ok(indexHtml.includes('id="tikum-hamburger-btn"') && indexHtml.includes('id="tikum-left-sidebar"'), 'index.html must render the mobile left sidebar drawer');
 assert.ok(!indexHtml.includes('id="appSidebar"') && !indexHtml.includes('sidebar-legal-details'), 'Legacy app sidebar must be removed from the homepage');
 
 console.log('  ✓ Slim storefront navbar verified (logo, Cara Kerja, FAQ, theme, sign-in, one seller CTA).');

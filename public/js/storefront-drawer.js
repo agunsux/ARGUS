@@ -1,86 +1,151 @@
 /**
- * TIKUM Storefront — Left Sidebar Drawer
- * Mobile-first slide-in navigation from left edge (≤1023px).
- * Replaces legacy <details class="mobile-menu">.
- * Works on / and any page sharing storefront theme.
+ * TIKUM Storefront — Left Sidebar Drawer controller
+ *
+ * One implementation shared by the homepage and the event detail page
+ * (both are `data-storefront` documents). The markup is server-rendered;
+ * this file only wires behaviour so the two surfaces cannot drift.
  */
 (() => {
   'use strict';
 
-  const OVERLAY = document.getElementById('tikus-left-sidebar');
-  const HAMBURGER = document.getElementById('tikus-hamburger-btn');
-  const CLOSE_BTN = document.getElementById('tikus-drawer-close');
+  if (window.__tikumDrawerBound) return;
+  window.__tikumDrawerBound = true;
 
-  if (!OVERLAY || !HAMBURGER) return;
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-  /* ── Helpers ─────────────────────────────────────────────── */
-  function openDrawer() {
-    OVERLAY.classList.add('is-open');
-    HAMBURGER.setAttribute('aria-expanded', 'true');
-    document.body.style.overflow = 'hidden';
-    requestAnimationFrame(() => {
-      if (CLOSE_BTN) CLOSE_BTN.focus();
-      else OVERLAY.querySelector('.store-nav-item')?.focus();
+  function markActiveNav(overlay) {
+    const path = location.pathname || '/';
+    overlay.querySelectorAll('a.store-nav-item').forEach((link) => {
+      const href = (link.getAttribute('href') || '').split(/[?#]/)[0] || '/';
+      const isHome = href === '/';
+      const active = isHome
+        ? path === '/' || path === '/events' || path.indexOf('/events/') === 0
+        : path === href || path.indexOf(`${href}/`) === 0;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     });
   }
 
-  function closeDrawer() {
-    OVERLAY.classList.remove('is-open');
-    HAMBURGER.setAttribute('aria-expanded', 'false');
-    document.body.style.overflow = '';
-    HAMBURGER.focus();
+  function init() {
+    const overlay = document.getElementById('tikum-left-sidebar');
+    const trigger = document.getElementById('tikum-hamburger-btn');
+    if (!overlay || !trigger) return;
+
+    const panel = overlay.querySelector('.store-drawer-panel');
+    const closeBtn = document.getElementById('tikum-drawer-close');
+    if (!panel) return;
+
+    let lastFocused = null;
+    let previousOverflow = '';
+
+    // Closed drawer should be invisible to assistive tech and keyboard tabbing.
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.inert = true;
+    markActiveNav(overlay);
+
+    function isOpen() {
+      return overlay.classList.contains('is-open');
+    }
+
+    function openDrawer() {
+      if (isOpen()) return;
+      lastFocused = document.activeElement;
+      previousOverflow = document.body.style.overflow;
+      overlay.inert = false;
+      overlay.setAttribute('aria-hidden', 'false');
+      overlay.classList.add('is-open');
+      trigger.setAttribute('aria-expanded', 'true');
+      document.body.style.overflow = 'hidden';
+      requestAnimationFrame(() => {
+        (closeBtn || panel.querySelector(FOCUSABLE) || panel).focus({ preventScroll: true });
+      });
+    }
+
+    function closeDrawer({ restoreFocus = true } = {}) {
+      if (!isOpen()) return;
+      overlay.classList.remove('is-open');
+      trigger.setAttribute('aria-expanded', 'false');
+      document.body.style.overflow = previousOverflow;
+      const finish = () => {
+        overlay.setAttribute('aria-hidden', 'true');
+        overlay.inert = true;
+      };
+      // Let the 220ms slide finish before removing the drawer from the a11y tree.
+      window.setTimeout(finish, 240);
+      if (restoreFocus) {
+        const target = trigger;
+        requestAnimationFrame(() => target.focus({ preventScroll: true }));
+      }
+    }
+
+    trigger.addEventListener('click', () => {
+      if (isOpen()) closeDrawer();
+      else openDrawer();
+    });
+
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay || event.target.classList.contains('store-drawer-backdrop')) {
+        closeDrawer();
+      }
+    });
+
+    if (closeBtn) closeBtn.addEventListener('click', () => closeDrawer());
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isOpen()) {
+        event.preventDefault();
+        closeDrawer();
+      }
+    });
+
+    overlay.querySelectorAll('a.store-nav-item').forEach((link) => {
+      link.addEventListener('click', () => closeDrawer({ restoreFocus: false }));
+    });
+
+    // Keep keyboard focus inside the open drawer.
+    overlay.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab' || !isOpen()) return;
+      const nodes = Array.from(panel.querySelectorAll(FOCUSABLE)).filter((node) => node.offsetParent !== null);
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    // Swipe-left to dismiss (touch only, horizontal intent required so vertical scroll still works).
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+    panel.addEventListener('touchstart', (event) => {
+      if (event.touches.length !== 1) return;
+      tracking = true;
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    }, { passive: true });
+    panel.addEventListener('touchend', (event) => {
+      if (!tracking) return;
+      tracking = false;
+      const dx = event.changedTouches[0].clientX - startX;
+      const dy = event.changedTouches[0].clientY - startY;
+      if (dx < -60 && Math.abs(dx) > Math.abs(dy) * 1.4) closeDrawer();
+    }, { passive: true });
+
+    // Header logo / brand links inside the drawer should behave like nav links.
+    overlay.querySelectorAll('.store-drawer-logo').forEach((link) => {
+      link.addEventListener('click', () => closeDrawer({ restoreFocus: false }));
+    });
   }
 
-  /* ── Open ────────────────────────────────────────────────── */
-  HAMBURGER.addEventListener('click', () => {
-    const willOpen = !OVERLAY.classList.contains('is-open');
-    willOpen ? openDrawer() : closeDrawer();
-  });
-
-  /* ── Close: back-drop click ──────────────────────────────── */
-  OVERLAY.addEventListener('click', (e) => {
-    if (e.target === OVERLAY) closeDrawer();
-  });
-
-  /* ── Close: X button ─────────────────────────────────────── */
-  if (CLOSE_BTN) CLOSE_BTN.addEventListener('click', closeDrawer);
-
-  /* ── Close: Escape key ───────────────────────────────────── */
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && OVERLAY.classList.contains('is-open')) closeDrawer();
-  });
-
-  /* ── Close: tap a nav item ───────────────────────────────── */
-  OVERLAY.querySelectorAll('a.store-nav-item').forEach((link) => {
-    link.addEventListener('click', () => closeDrawer());
-  });
-
-  /* ── Swipe-to-close: LEFT swipe only (drawer on left side) ─ */
-  let touchStartX = 0;
-  let touchStartY = 0;
-
-  OVERLAY.addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1) return;
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-  }, { passive: true });
-
-  OVERLAY.addEventListener('touchend', (e) => {
-    if (!OVERLAY.classList.contains('is-open')) return;
-    const endX = e.changedTouches[0].clientX;
-    const endY = e.changedTouches[0].clientY;
-    const deltaX = endX - touchStartX;
-    const deltaY = endY - touchStartY;
-    // Must be more horizontal than vertical, AND swipe LEFT by >60px
-    if (Math.abs(deltaX) > Math.abs(deltaY) && deltaX < -60) closeDrawer();
-  }, { passive: true });
-
-  /* ── Theme toggle inside drawer delegates to root [data-store-theme] ─ */
-  const themeToggle = OVERLAY.querySelector('.store-theme-toggle');
-  if (themeToggle) {
-    themeToggle.addEventListener('click', () => {
-      const rootButton = document.querySelector('[data-store-theme]');
-      if (rootButton) rootButton.click();
-    });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
   }
 })();

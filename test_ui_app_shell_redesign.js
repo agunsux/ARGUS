@@ -48,7 +48,7 @@ for (const pageName of CORE_PAGES) {
     assert.ok(html.includes('id="spotlightGrid"') && html.includes('id="catalogGrid"'), 'index.html must render spotlight and catalog grids');
     assert.ok(html.includes('class="store-closing"') && html.includes('store-footer'), 'index.html must render the closing CTA and compact footer');
     assert.ok(html.includes('data-store-theme') && html.includes('/js/storefront-theme.js'), 'index.html must render the persistent theme toggle');
-    assert.ok(html.includes('class="mobile-menu"'), 'index.html must render the mobile hamburger menu');
+    assert.ok(html.includes('id="tikum-hamburger-btn"') && html.includes('id="tikum-left-sidebar"'), 'index.html must render the mobile left sidebar drawer');
     assert.ok(!html.includes('id="appSidebar"') && !html.includes('id="appTopbar"'), 'index.html must not reintroduce the legacy sidebar/topbar');
     continue;
   }
