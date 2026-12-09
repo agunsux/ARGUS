@@ -16,12 +16,12 @@ const HEADER_VARIANTS = {
 };
 
 function renderSharedHeadAssets(options = {}) {
-  const { includeI18n = false } = options;
+  const { includeI18n = false, storefrontTheme = false } = options;
   return `<meta name="theme-color" content="#172333">
   <link rel="icon" type="image/svg+xml" href="/images/tikum-brand-symbol.svg">
   <link rel="stylesheet" href="/css/tikum-tokens.css">
   <link rel="stylesheet" href="/css/header-shared.css">
-  <script src="/js/theme.js"></script>${includeI18n ? '\n  <script src="/js/i18n.js"></script>' : ''}`;
+  <script src="/js/${storefrontTheme ? 'storefront-theme' : 'theme'}.js"></script>${includeI18n ? '\n  <script src="/js/i18n.js"></script>' : ''}`;
 }
 
 function renderSharedFooterScripts(options = {}) {

@@ -191,6 +191,12 @@ class EventIngestionPipeline {
       event_verification_status: sanitizedPayload.event_verification_status || null
     };
 
+    if (!require('./CatalogHygienePolicy').isInEventWindow(normalizedRecord)) {
+      this.metrics.events_rejected++;
+      this.logStage('EVENT_WINDOW', normalizedRecord.title, 'SKIPPED');
+      return { success: false, skipped: true, reason: 'OUTSIDE_WIB_EVENT_WINDOW' };
+    }
+
     // Stage 5: IDEMPOTENCY CHECK
     // Construct deterministic observation fingerprint
     const observation = new EventSourceObservation({

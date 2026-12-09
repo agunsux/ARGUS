@@ -262,7 +262,7 @@ class PostgresCatalogRepository extends CatalogRepository {
     }
 
     const preservedSqlList = hygiene.PRESERVED_TERMINAL_REASONS.map(s => `'${s}'`).join(', ');
-    const effectiveDateExpr = `COALESCE(start_date, (start_datetime AT TIME ZONE 'Asia/Jakarta')::date)`;
+    const effectiveDateExpr = `GREATEST(start_date, (start_datetime AT TIME ZONE 'Asia/Jakarta')::date, end_date, (end_datetime AT TIME ZONE 'Asia/Jakarta')::date)`;
     const wherePredicate = `
       WHERE ${effectiveDateExpr} < $1::date
         AND (
@@ -472,6 +472,9 @@ class PostgresCatalogRepository extends CatalogRepository {
     const metadataObj = {
       ...existingMeta,
       ...(eventData.metadata || {}),
+      ...Object.fromEntries(['currency', 'transfer_policy', 'resale_listing_enabled', 'pic_coverage_status',
+        'ticket_status', 'ticket_status_verified', 'hero_approved'].filter(key => eventData[key] !== undefined)
+        .map(key => [key, eventData[key]])),
       ...(nextStatus ? { status: nextStatus } : {}),
       ...(nextSourceUpdatedAt ? { source_updated_at: nextSourceUpdatedAt } : {}),
       artist: eventData.artist || (eventData.metadata && eventData.metadata.artist) || existingMeta.artist || null,
@@ -479,6 +482,9 @@ class PostgresCatalogRepository extends CatalogRepository {
         ? eventData.artists
         : (eventData.metadata && Array.isArray(eventData.metadata.artists) ? eventData.metadata.artists : (existingMeta.artists || (eventData.artist ? [eventData.artist] : []))),
       image_url: imageUrl,
+      image_origin_type: imageUrl && imageUrl === (eventData.image_url || eventData.metadata?.image_url)
+        ? (eventData.image_origin_type || eventData.metadata?.image_origin_type || null)
+        : (imageUrl && imageUrl === existingMeta.image_url ? existingMeta.image_origin_type || null : null),
       poster_url: imageUrl,
       event_image: imageUrl,
       thumbnail_url: preferredImg.thumbnail_url || imageUrl,
@@ -1163,6 +1169,7 @@ class PostgresCatalogRepository extends CatalogRepository {
       tier_enrichment_needed: Boolean(meta.tier_enrichment_needed || meta.price_status === 'PRICE_PARTIAL' || (!Array.isArray(meta.price_tiers) || meta.price_tiers.length === 0)),
       // Visual provenance attributes (Resolved & HTTP-verified)
       image_url: resolvedImgUrl,
+      currency: meta.currency || null,
       poster_url: resolvedImgUrl,
       event_image: resolvedImgUrl,
       thumbnail_url: resolvedImageProvenance.thumbnail_url || resolvedImgUrl,

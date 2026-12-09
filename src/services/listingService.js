@@ -274,11 +274,15 @@ class ListingService {
     }
 
     const hygiene = require('../discovery/CatalogHygienePolicy');
-    if (!hygiene.isEligibleForActiveResale(event)) {
+    if (!hygiene.isPublicWindowEvent(event)) {
       const err = new Error(`Event ${eventId} is not eligible for active resale`);
       err.code = 'EVENT_ALREADY_PASSED';
       err.status = 400;
       throw err;
+    }
+    const controls = require('../discovery/EventMerchandisingPolicy').controls(event);
+    if (!controls.resale_listing_enabled || (controls.transfer_policy === 'BELOW_FACE_VALUE_ONLY' && !(Number(price) < Number(faceValue)))) {
+      throw Object.assign(new Error('Event resale policy does not permit this listing'), { code: 'EVENT_RESALE_DISABLED', status: 400 });
     }
 
     // 2b. Validate Pilot Price Bounds & Markup Cap
@@ -1036,7 +1040,7 @@ class ListingService {
   /**
    * Get all active marketplace listings with event details
    */
-  static getActiveListings(eventId = null, now = new Date()) {
+  static getActiveListings(eventId = null, now = new Date(), { requireExplicitStock = false } = {}) {
     const { isPrelaunchListingMode } = require('../config/marketplaceMode');
     const isPrelaunch = isPrelaunchListingMode();
     const currentMs = (now instanceof Date ? now : new Date(now)).getTime();
@@ -1105,7 +1109,9 @@ class ListingService {
 
         const meta = (typeof listing.metadata === 'object' && listing.metadata) ? listing.metadata : {};
         const totalQty = parseInt(listing.total_quantity || meta.total_quantity || listing.quantity || 1, 10);
-        const availQty = parseInt(listing.available_quantity !== undefined ? listing.available_quantity : (meta.available_quantity !== undefined ? meta.available_quantity : totalQty), 10);
+        const explicitStock = listing.available_quantity ?? meta.available_quantity;
+        const availQty = requireExplicitStock ? explicitStock ?? null :
+          parseInt(listing.available_quantity !== undefined ? listing.available_quantity : (meta.available_quantity !== undefined ? meta.available_quantity : totalQty), 10);
         const soldQty = parseInt(listing.sold_quantity !== undefined ? listing.sold_quantity : (meta.sold_quantity || 0), 10);
         const fType = listing.fulfillment_type || meta.fulfillment_type || null;
         const pStatus = listing.pic_assistance_status || meta.pic_assistance_status || (picAssign ? 'CONFIRMED' : (fType === 'TIKUM_VENUE_PIC' ? 'REQUESTED_PENDING_ASSIGNMENT' : 'NONE'));
@@ -1121,6 +1127,7 @@ class ListingService {
           ticket_category: category,
           face_value: listing.face_value,
           price: listing.price,
+          currency: listing.currency ?? meta.currency ?? 'IDR', // Current marketplace listing write contract is IDR.
           quantity: totalQty,
           total_quantity: totalQty,
           available_quantity: availQty,

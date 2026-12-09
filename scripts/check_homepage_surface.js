@@ -16,16 +16,9 @@ const path = require('path');
 
 const HOME = path.join(__dirname, '..', 'public', 'index.html');
 
-const REQUIRED_IDS = ['heroFeature', 'searchInput', 'cityFilter', 'dateFilter', 'mainContent'];
-const REQUIRED_CLASSES = ['ln-hero-feature', 'ln-rail', 'ln-grid', 'poster-card', 'ln-attribution'];
-const REQUIRED_GLOBALS = [
-  'function renderAllSections',
-  'function renderPosterCard',
-  'function renderHeroFeature',
-  'function renderAttribution',
-  'function applyNavCategory',
-  'function fetchEvents'
-];
+const REQUIRED_IDS = ['store-search', 'searchInput', 'cityFilter', 'dateFilter', 'categoryFilter', 'sortFilter', 'spotlightGrid', 'catalogGrid', 'mainContent'];
+const REQUIRED_CLASSES = ['store-hero', 'store-filters', 'store-grid', 'store-closing'];
+const REQUIRED_CLIENT_HOOKS = ['function card', '/api/events/home-feed', "addEventListener('input'", "addEventListener('submit'", "addEventListener('change'"];
 
 function main() {
   const failures = [];
@@ -63,9 +56,15 @@ function main() {
   for (const cls of REQUIRED_CLASSES) {
     if (!html.includes(cls)) failures.push(`Missing required class "${cls}"`);
   }
-  for (const global of REQUIRED_GLOBALS) {
-    if (!html.includes(global)) failures.push(`Missing required renderer "${global}"`);
+  const client = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'storefront.js'), 'utf8');
+  for (const hook of REQUIRED_CLIENT_HOOKS) {
+    if (!client.includes(hook)) failures.push(`Missing required storefront hook "${hook}"`);
   }
+  for (const name of ['storefront.js', 'storefront-theme.js']) {
+    try { new Function(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', name), 'utf8')); }
+    catch (err) { failures.push(`${name}: ${err.message}`); }
+  }
+  if (/href=["']#["']|hero-deal-dock|marquee|onclick=/i.test(html)) failures.push('Retired or placeholder homepage control');
 
   // 3. Client-side trust gate must not re-implement the server gate.
   if (html.includes('is_verified) return false')) {
@@ -78,7 +77,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(`Homepage surface guard PASSED (${scripts.length} inline scripts parsed, ${REQUIRED_IDS.length + REQUIRED_CLASSES.length + REQUIRED_GLOBALS.length} hooks verified).`);
+  console.log(`Homepage surface guard PASSED (${scripts.length} inline scripts parsed, ${REQUIRED_IDS.length + REQUIRED_CLASSES.length + REQUIRED_CLIENT_HOOKS.length} hooks verified).`);
 }
 
 if (require.main === module) {

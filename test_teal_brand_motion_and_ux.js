@@ -74,30 +74,29 @@ console.log('[TEST 2] SeatGeek-Simple Top Navigation & Mobile Drawer...');
 
 const indexHtml = fs.readFileSync(path.join(__dirname, 'public/index.html'), 'utf8');
 
-// Header structure
-assert.ok(indexHtml.includes('id="appTopbar"'), 'index.html must contain #appTopbar');
-assert.ok(indexHtml.includes('tikum-brand-horizontal.svg'), 'index.html must use tikum-brand-horizontal.svg in topbar');
+// Header structure — the public homepage now ships the slim TicketSwap-style storefront navbar
+assert.ok(indexHtml.includes('class="store-nav"'), 'index.html must contain the storefront navbar');
+assert.ok(indexHtml.includes('/images/tikum-horizontal-light.svg'), 'index.html must use the TIKUM horizontal logo');
 
-// Max 4 primary center links
-const navLinksMatch = indexHtml.match(/<ul class="topbar-nav-links">([\s\S]*?)<\/ul>/i);
-assert.ok(navLinksMatch, 'index.html must have .topbar-nav-links in topbar');
-const navItems = (navLinksMatch[1].match(/<li[\s>]/g) || []).length;
-assert.ok(navItems <= 4, `SeatGeek topbar must have <= 4 center items, found ${navItems}`);
+// Right side: Cara Kerja, FAQ, theme toggle, sign-in, and ONE solid seller CTA
+assert.ok(indexHtml.includes('href="/cara-kerja"') && indexHtml.includes('href="/faq"'), 'Navbar must link Cara Kerja and FAQ');
+assert.ok(indexHtml.includes('class="theme-button"') && indexHtml.includes('data-store-theme'), 'Navbar must expose the theme toggle');
+assert.ok(indexHtml.includes('class="desktop-login"') && indexHtml.includes('href="/login"'), 'Navbar must expose sign-in');
+assert.ok(indexHtml.includes('btn-topbar-seller') === false, 'Legacy topbar seller button must be gone');
+assert.ok(indexHtml.includes('btn-topbar-deal') === false, 'Legacy topbar deal link must be gone');
 
-// Jual Tiket CTA
-assert.ok(indexHtml.includes('btn-topbar-seller'), 'Topbar must have prominent seller CTA');
-assert.ok(indexHtml.includes('/deal/create'), 'Topbar seller CTA must link to /deal/create');
+// Single seller CTA
+assert.ok(indexHtml.includes('class="store-cta"') && indexHtml.includes('href="/deal/create"'), 'Navbar must expose exactly one seller CTA to /deal/create');
 
 // Single ID|EN toggle (zero duplicate bug)
-assert.ok(indexHtml.includes('lang-toggle-btn') || indexHtml.includes('lang-switcher-pill'), 'Topbar must contain segmented ID|EN toggle');
 assert.strictEqual(indexHtml.includes('ID ID EN'), false, 'Topbar must not have duplicate ID ID EN bug');
 
-// Off-canvas mobile drawer (#appSidebar)
-assert.ok(indexHtml.includes('id="appSidebar"'), 'index.html must preserve #appSidebar for mobile drawer');
-assert.ok(indexHtml.includes('sidebar-legal-details'), 'index.html must contain legal details in drawer');
+// Mobile hamburger menu (no off-canvas sidebar shell on the public homepage)
+assert.ok(indexHtml.includes('class="mobile-menu"'), 'index.html must render the mobile hamburger menu');
+assert.ok(!indexHtml.includes('id="appSidebar"') && !indexHtml.includes('sidebar-legal-details'), 'Legacy app sidebar must be removed from the homepage');
 
-console.log('  ✓ SeatGeek 1-row header verified (<= 4 center links, prominent seller CTA, clean ID|EN).');
-console.log('  ✓ Slide-over drawer verified for mobile & secondary navigation.\n');
+console.log('  ✓ Slim storefront navbar verified (logo, Cara Kerja, FAQ, theme, sign-in, one seller CTA).');
+console.log('  ✓ Mobile hamburger menu verified; legacy app sidebar removed from the homepage.\n');
 
 // -----------------------------------------------------------------------------
 // TEST 3: Guest-First Browsing (Zero Forced Login on Public Catalog & Deal Hub)
@@ -126,6 +125,7 @@ function fetchPath(server, pathStr) {
 
 async function runGuestBrowsingTests() {
   const server = app.listen(0);
+  if (!server.listening) await new Promise(r => server.on('listening', r));
   try {
     const guestPaths = ['/', '/offers', '/deal', '/past-events', '/blog'];
     for (const p of guestPaths) {
@@ -144,35 +144,31 @@ async function runGuestBrowsingTests() {
 // -----------------------------------------------------------------------------
 console.log('[TEST 4] Zero-Redundancy Unified Grid, Two-Way Protection & Minimal Footer...');
 
-// Section 1: Editorial Hero
-assert.ok(indexHtml.includes('hero-teal-editorial') || indexHtml.includes('editorialHero'), 'Section 1 must be Deep Teal Editorial Hero');
-assert.ok(indexHtml.includes('id="searchInput"'), 'Section 1 must contain SeatGeek search bar #searchInput');
-assert.ok(indexHtml.includes('instant-deal-bar'), 'Section 1 must contain Instant Deal Link bar');
+// Section 1: Minimalist hero (headline + subheadline + search only)
+assert.ok(indexHtml.includes('id="heroTitle"') && indexHtml.includes('Jual Beli Tiket Tanpa Khawatir.'), 'Section 1 must be the TicketSwap-style hero headline');
+assert.ok(indexHtml.includes('id="searchInput"'), 'Section 1 must contain the working event search bar #searchInput');
+assert.ok(!indexHtml.includes('instant-deal-bar') && !indexHtml.includes('hero-deal-dock'), 'Section 1 must not duplicate a hero deal dock');
 
-// Section 2: Unified Discovery Grid
-assert.ok(indexHtml.includes('id="mainContent"'), 'Section 2 must contain #mainContent unified discovery grid');
-assert.ok(indexHtml.includes('id="cityFilter"'), 'Section 2 must contain #cityFilter');
-assert.ok(indexHtml.includes('id="dateFilter"'), 'Section 2 must contain #dateFilter');
+// Section 2: One-row filters + high-demand spotlight + unified discovery grid
+assert.ok(indexHtml.includes('class="store-filters"') && indexHtml.includes('id="cityFilter"'), 'Section 2 must contain the single-row filter bar');
+assert.ok(indexHtml.includes('id="dateFilter"') && indexHtml.includes('id="categoryFilter"') && indexHtml.includes('id="sortFilter"'), 'Section 2 must contain time, category, and sort filters');
+assert.ok(indexHtml.includes('id="spotlight"') && indexHtml.includes('Sedang Dicari / Sold Out'), 'Section 2 must contain the high-demand spotlight');
+assert.ok(indexHtml.includes('id="catalogGrid"'), 'Section 2 must contain the unified upcoming catalog grid');
 assert.ok(!indexHtml.includes('id="card-bts"'), 'Redundant hardcoded event spotlight cards must be removed');
+assert.ok(!indexHtml.includes('marquee'), 'Auto-running concert marquee must be removed');
 
-// Section 3: Two-Way Protection Bento
-assert.ok(indexHtml.includes('twoWayProtection') || indexHtml.includes('two-way-protection'), 'Section 3 Two-Way Protection section must exist');
-assert.ok(indexHtml.includes('founder-quote-glass') || indexHtml.includes('founderQuoteText'), 'Section 3 must contain Founder Origin Quote card');
-assert.ok(indexHtml.includes('bento-card-flow') || indexHtml.includes('bento-grid'), 'Section 3 must contain 2 balanced Bento cards');
+// Section 3: Session content intentionally moved to /cara-kerja
+for (const retired of ['twoWayProtection', 'two-way-protection', 'founder-quote-glass', 'flow-rail', 'pilot-fee-bar', 'featuredBlog']) {
+  assert.ok(!indexHtml.includes(retired), `Heavy homepage section must move to /cara-kerja: ${retired}`);
+}
 
-// Section 4: 5-Step Flow Rail & Fee Summary
-assert.ok(indexHtml.includes('howItWorks') || indexHtml.includes('flow-rail'), 'Section 4 5-step flow rail must exist');
-assert.ok(indexHtml.includes('pilot-fee-bar'), 'Section 4 must contain Upfront Pilot Fee transparency bar');
+// Section 4: Closing CTA + compact footer
+assert.ok(indexHtml.includes('class="store-closing"') && indexHtml.includes('Jual Tiket Sekarang'), 'Closing CTA must offer one seller action');
+assert.ok(indexHtml.includes('store-footer') && indexHtml.includes('PT Shinerva Prajna Tejas'), 'Compact footer must state the legal identity');
+assert.ok(!indexHtml.includes('footer-tier-1') && !indexHtml.includes('footer-tier-2'), 'Legacy 2-tier app footer must not be used on the homepage');
 
-// Section 5: Blog Strip & Minimal 2-Tier Footer
-assert.ok(indexHtml.includes('featuredBlog'), 'Section 5 must contain 3 blog preview cards');
-assert.ok(indexHtml.includes('closing-cta-card'), 'Section 5 must contain Deep Teal Closing CTA card');
-assert.ok(indexHtml.includes('footer-tier-1'), 'Footer must contain Tier 1');
-assert.ok(indexHtml.includes('footer-tier-2'), 'Footer must contain Tier 2');
-
-console.log('  ✓ 5 Sharp Flow Ninja sections verified (Editorial Hero, Unified Grid, Two-Way Protection, 5-Step Rail, Blog/Closing CTA).');
-console.log('  ✓ Redundant duplicate event rails eradicated into ONE unified discovery grid.');
-console.log('  ✓ Two-Way Protection narrative & authentic founder quote card verified.\n');
+console.log('  ✓ Minimalist hero, one-row filters, high-demand spotlight, and unified catalog verified.');
+console.log('  ✓ Heavy sessions moved off the homepage; closing CTA and compact footer verified.\n');
 
 // -----------------------------------------------------------------------------
 // TEST 5: TicketSwap-Simple Centered Wizard & Protection Strip on /deal/create

@@ -64,23 +64,25 @@ async function runLandingPageTests() {
     assert(homeHtml.includes('PT SHINERVA PRAJNA TEJAS'), 'JSON-LD must include PT SHINERVA PRAJNA TEJAS');
     pass('SEO tags, canonical link, OpenGraph, and Schema.org JSON-LD structured data verified');
 
-    // 3. Hero & Above-the-fold CTAs
-    assert(homeHtml.includes('id="verifiedConcertHero"'), 'Must contain hero section');
-    assert(homeHtml.includes('href="#upcoming"'), 'Must contain CTA to find tickets');
-    assert(homeHtml.includes('href="/create"'), 'Must contain CTA to sell tickets');
-    assert(homeHtml.includes('Cari Tiket Konser'), 'Must have clear Cari Tiket button');
-    assert(homeHtml.includes('Jual Tiket Anda'), 'Must have clear Jual Tiket button');
-    pass('Hero banner contains prominent above-the-fold Cari Tiket and Jual Tiket CTAs');
+    // 3. Minimalist Hero (exactly headline + subheadline + working search)
+    assert(homeHtml.includes('class="store-hero"'), 'Must contain the storefront hero section');
+    assert(homeHtml.includes('id="heroTitle"'), 'Hero must contain the headline');
+    assert(homeHtml.includes('Jual Beli Tiket Tanpa Khawatir.'), 'Hero must display the TicketSwap-style headline');
+    assert(homeHtml.includes('Harga wajar, terverifikasi, aman sampai masuk venue.'), 'Hero must display the one-line subheadline');
+    assert(homeHtml.includes('id="store-search"') && homeHtml.includes('id="searchInput"'), 'Hero must contain the live search form');
+    assert(homeHtml.includes('Cari konser, artis, venue, atau kota...'), 'Search input must keep the specified placeholder');
+    for (const retired of ['verifiedConcertHero', 'hero-deal-dock', 'Pencarian Cepat', 'marquee']) {
+      assert(!homeHtml.includes(retired), `Retired homepage control must not return: ${retired}`);
+    }
+    pass('Hero contains exactly the headline, subheadline, and working search bar with retired controls removed');
 
-    // 4. Featured Events & The 15th Efestaphoria (Celestix Reference)
-    assert(homeHtml.includes('id="card-efestaphoria"'), 'Must feature The 15th Efestaphoria card');
-    assert(homeHtml.includes('The 15th Efestaphoria'), 'Must display The 15th Efestaphoria title');
-    assert(homeHtml.includes('Surabaya Expo Center'), 'Venue must be Surabaya Expo Center');
-    assert(!homeHtml.includes('Grand City Convention and Exhibition') || !homeHtml.match(/Efestaphoria[\s\S]*?Grand City/i), 'Must NOT attribute Grand City to Efestaphoria');
-    assert(homeHtml.includes('BEM Fakultas Ekonomi dan Bisnis Universitas Airlangga'), 'Must name BEM FEB UNAIR as organizer');
-    assert(homeHtml.includes('https://www.celestix.id/event/the-15th-efestaphoria/539'), 'Must link directly to Celestix official ticket URL');
-    assert(homeHtml.includes('Zero Fake Inventory'), 'Must state Zero Fake Inventory guarantee');
-    pass('Featured event includes The 15th Efestaphoria with Celestix reference and Surabaya Expo Center venue');
+    // 4. High-Demand Spotlight & Dynamic Catalog Surface
+    assert(homeHtml.includes('id="spotlight"') && homeHtml.includes('id="spotlightGrid"'), 'Must contain the high-demand spotlight section');
+    assert(homeHtml.includes('Sedang Dicari / Sold Out'), 'Spotlight must be titled Sedang Dicari / Sold Out');
+    assert(homeHtml.includes('id="catalog"') && homeHtml.includes('id="catalogGrid"'), 'Must contain the upcoming catalog grid');
+    assert(homeHtml.includes('id="catalogStatus"'), 'Catalog must expose an honest loading/empty/error status');
+    assert(!homeHtml.includes('card-efestaphoria') && !homeHtml.includes('card-nassar'), 'Homepage cards must be rendered from the live feed, not hardcoded');
+    pass('High-demand spotlight and upcoming catalog render from the live feed without hardcoded cards');
 
     // 5. Event Discovery & Home Feed APIs
     const feedRes = await fetch(`${baseUrl}/api/events/home-feed`);
@@ -104,32 +106,40 @@ async function runLandingPageTests() {
     assert(detailHtml.includes('celestix.id'), 'Detail must reference Celestix ticketing');
     pass('Event detail page (/events/:slug) renders verified information');
 
-    // 7. Genuine Ticket Listings / Zero Fake Inventory Cues
-    assert(homeHtml.includes('Zero Fake Inventory'), 'Must enforce Zero Fake Inventory policy');
-    assert(homeHtml.includes('card-resale-empty-cue') || homeHtml.includes('Belum ada tiket resale'), 'Must display honest empty state when no resale listings exist');
-    pass('Zero fake inventory and genuine empty-state cues verified');
+    // 7. Genuine Ticket Listings / Zero Fabricated Inventory
+    const clientJs = await (await fetch(`${baseUrl}/js/storefront.js`)).text();
+    assert(clientJs.includes("const fallback = '/assets/storefront-fallback.svg'"), 'Cards must fall back to the bundled verified poster');
+    assert(!clientJs.includes('card-bts') && !clientJs.includes('hardcodedEvents'), 'Client must not inject fabricated inventory');
+    assert(homeHtml.includes('id="catalogStatus"') && homeHtml.includes('id="catalogRetry"'), 'Home must expose honest empty/error states with retry');
+    pass('Zero fabricated inventory: cards derive from the feed with a bundled fallback and honest states');
 
-    // 8. How TIKUM Works (Dual Buyer & Seller flows)
-    assert(homeHtml.includes('id="howItWorks"'), 'Must contain howItWorks section');
-    assert(homeHtml.includes('Untuk Pembeli'), 'Must contain buyer flow');
-    assert(homeHtml.includes('Untuk Penjual'), 'Must contain seller flow');
-    assert(homeHtml.includes('Pembayaran Terlindungi Platform') || homeHtml.includes('platform-held'), 'Must explain platform-held payment protection');
-    pass('How TIKUM Works dual-column flow for buyers and sellers verified');
+    // 8. How TIKUM Works moved to /cara-kerja
+    const howRes = await fetch(`${baseUrl}/cara-kerja`);
+    const howHtml = await howRes.text();
+    assert.strictEqual(howRes.status, 200, '/cara-kerja must return HTTP 200');
+    assert(!homeHtml.includes('id="howItWorks"'), 'Homepage must stay slim: the 5-step flow belongs on /cara-kerja');
+    assert(homeHtml.includes('href="/cara-kerja"'), 'Homepage navigation must link to Cara Kerja');
+    assert(/pembeli|buyer/i.test(howHtml) && /penjual|seller/i.test(howHtml), '/cara-kerja must explain buyer and seller flows');
+    pass('How TIKUM Works moved to /cara-kerja and remains reachable from the homepage');
 
-    // 9. Trust & Safety (PIC Venue, Trust Center, Comparison)
-    assert(homeHtml.includes('id="trustCenter"'), 'Must contain trustCenter section');
-    assert(homeHtml.includes('id="venuePic"'), 'Must contain venuePic section');
-    assert(homeHtml.includes('id="comparison"'), 'Must contain comparison table');
-    assert(homeHtml.includes('Turnstile Gate Assistance') || homeHtml.includes('turnstile'), 'Must explain gate turnstile assistance');
-    pass('Trust & Safety, Event PIC venue assistance, and comparison table verified');
+    // 9. Trust & Safety moved off the homepage
+    const faqRes = await fetch(`${baseUrl}/faq`);
+    assert.strictEqual(faqRes.status, 200, '/faq must return HTTP 200');
+    for (const retired of ['id="trustCenter"', 'id="venuePic"', 'id="comparison"']) {
+      assert(!homeHtml.includes(retired), `Heavy trust section must leave the homepage: ${retired}`);
+    }
+    assert(homeHtml.includes('href="/faq"'), 'Homepage must link to FAQ for trust and safety detail');
+    pass('Trust & Safety detail moved off the homepage while remaining reachable via FAQ');
 
-    // 10. Contact Channels & Mobile Responsiveness
-    assert(homeHtml.includes('support@tikum.app'), 'Must provide support email');
-    assert(homeHtml.includes('081299927378') || homeHtml.includes('6281299927378'), 'Must provide WhatsApp contact number');
-    assert(homeHtml.includes('PT SHINERVA PRAJNA TEJAS'), 'Must state legal operating company');
+    // 10. Compact Footer, Legal Identity & Mobile Navigation
+    assert(homeHtml.includes('PT Shinerva Prajna Tejas'), 'Footer must state the legal operating company');
+    for (const href of ['/cara-kerja', '/faq', '/deal', '/blog', '/terms', '/privacy']) {
+      assert(homeHtml.includes(`href="${href}"`), `Footer must link to ${href}`);
+    }
     assert(homeHtml.includes('name="viewport" content="width=device-width, initial-scale=1.0'), 'Must have responsive mobile viewport');
-    assert(homeHtml.includes('class="mobile-bottom-nav"'), 'Must have mobile bottom navigation bar');
-    pass('Contact channels (WhatsApp, email, legal entity) and mobile responsiveness verified');
+    assert(homeHtml.includes('class="mobile-menu"'), 'Must have the mobile hamburger menu');
+    assert(homeHtml.includes('data-store-theme') && homeHtml.includes('/js/storefront-theme.js'), 'Must expose the persistent theme toggle');
+    pass('Compact footer, legal identity, theme toggle, and mobile menu verified');
 
   } catch (err) {
     fail('Test suite execution error', err);

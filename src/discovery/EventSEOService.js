@@ -17,7 +17,11 @@ const { CanonicalFeeEngine } = require('../pricing/CanonicalFeeEngine');
 const { calculateDualTierFees } = require('../pricing/DualTierFeePolicy');
 const { PRICING_CONFIG } = require('../config/pricingConfig');
 const { PartnerService } = require('../services/partner/PartnerService');
-const { isPrelaunchListingMode, PRELAUNCH_NOTICE_TEXT } = require('../config/marketplaceMode');
+const { isPrelaunchListingMode, isPaymentGatewayFrozen, PRELAUNCH_NOTICE_TEXT } = require('../config/marketplaceMode');
+const { buildEventOffersJsonLd, canShowOffers, officialReferencePrice, listingCurrency, isPurchasableListing, positivePrice } = require('./EventOffersJsonLd');
+
+const countryCodes = { Indonesia: 'ID', Singapore: 'SG', Malaysia: 'MY', Thailand: 'TH', Philippines: 'PH', Vietnam: 'VN' };
+const formatPrice = (price, locale) => price.toLocaleString(locale === 'en' ? 'en-US' : 'id-ID', { maximumFractionDigits: 20 });
 
 class EventSEOService {
   /**
@@ -35,19 +39,22 @@ class EventSEOService {
       schemaType = 'TheaterEvent';
     }
 
-    const isHeroEvent = (event.id === 'ev-can-fd86cf7d' || (event.title && event.title.includes('Morgan Jay')));
-    const isPastOrConcluded = !isHeroEvent && !EventTemporalLifecycleEngine.isEventUpcoming(event);
+    const statuses = [event.status, event.lifecycle_status, event.metadata?.status].map(value => String(value || '').toUpperCase());
     let schemaStatus = 'https://schema.org/EventScheduled';
-    if (event.status === 'CANCELLED' || event.lifecycle_status === 'CANCELLED') {
+    if (statuses.some(status => ['CANCELLED', 'CANCELED', 'DIBATALKAN'].includes(status))) {
       schemaStatus = 'https://schema.org/EventCancelled';
-    } else if (event.status === 'POSTPONED' || event.lifecycle_status === 'POSTPONED') {
+    } else if (statuses.includes('POSTPONED')) {
       schemaStatus = 'https://schema.org/EventPostponed';
-    } else if (isPastOrConcluded) {
-      schemaStatus = 'https://schema.org/EventCompleted';
     }
 
-    const startDateIso = event.start_datetime || `${event.start_date || event.date}T19:00:00+07:00`;
-    const endDateIso = event.end_datetime || (event.end_date ? `${event.end_date}T23:00:00+07:00` : null);
+    const temporal = EventTemporalLifecycleEngine.computeTemporalAttributes(event);
+    const dateWithZone = value => value instanceof Date && Number.isFinite(+value) ? value.toISOString() :
+      typeof value === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(value) && Number.isFinite(Date.parse(value)) ? value : undefined;
+    const startDateIso = dateWithZone(event.start_datetime) || dateWithZone(event.event_start_at) ||
+      (event.start_time || event.time ? dateWithZone(temporal.event_start_at) : temporal.start_date);
+    const endDateIso = dateWithZone(event.end_datetime) || dateWithZone(event.event_end_at) ||
+      (event.end_time ? dateWithZone(temporal.event_end_at) : event.end_date);
+    const country = event.country_code || countryCodes[event.country] || (/^[A-Z]{2}$/.test(event.country || '') ? event.country : undefined);
 
     const schema = {
       '@context': 'https://schema.org',
@@ -59,68 +66,37 @@ class EventSEOService {
       'eventAttendanceMode': 'https://schema.org/OfflineEventAttendanceMode',
       'location': {
         '@type': 'Place',
-        'name': event.venue_name || 'Venue',
+        'name': event.venue_name || event.venue,
         'address': {
           '@type': 'PostalAddress',
-          'addressLocality': event.city || event.venue_city || 'Jakarta',
-          'addressRegion': event.province || 'DKI Jakarta',
-          'addressCountry': 'ID'
+          'streetAddress': event.venue_address || event.street_address || event.metadata?.venue_address,
+          'addressLocality': event.city || event.venue_city,
+          'addressRegion': event.province || event.region,
+          'postalCode': event.postal_code || event.metadata?.postal_code,
+          'addressCountry': country
         }
       },
       'organizer': {
         '@type': 'Organization',
-        'name': event.organizer_name || 'Promoter',
+        'name': event.organizer_name,
         'url': event.official_event_url || undefined
       }
     };
+    if (!event.organizer_name) delete schema.organizer;
+    const artists = (event.artists?.length && Array.isArray(event.artists) ? event.artists : [event.artist]).filter(name => typeof name === 'string' && name.trim());
+    if (artists.length) schema.performer = artists.map(name => ({ '@type': 'PerformingGroup', name }));
 
     if (endDateIso) {
       schema.endDate = endDateIso;
     }
 
-    if (event.event_image || event.poster_url) {
-      schema.image = [event.event_image || event.poster_url];
+    const image = event.event_image || event.poster_url || event.image_url;
+    if (typeof image === 'string' && (/^https?:\/\//i.test(image) || /^\/(?!\/)/.test(image))) {
+      try { schema.image = [new URL(image, 'https://tikum.app').href]; } catch (_) { /* invalid image URL */ }
     }
 
-    // Offers: Accurately distinguish official primary ticket from secondary resale
-    const offers = [];
-    if (!isPastOrConcluded) {
-      if (event.official_ticket_url) {
-        const isOfficialSoldOut = (
-          event.status === 'SOLD_OUT' ||
-          event.official_ticket_availability === 'SOLD_OUT' ||
-          event.primary_ticket_status === 'SOLD_OUT' ||
-          event.availability_status === 'SOLD_OUT' ||
-          (event.metadata && (event.metadata.official_ticket_availability === 'SOLD_OUT' || event.metadata.primary_ticket_status === 'SOLD_OUT'))
-        );
-        offers.push({
-          '@type': 'Offer',
-          'name': `Tiket Resmi (${event.official_ticketing_provider || 'Official Primary Provider'})`,
-          'url': event.official_ticket_url,
-          'availability': isOfficialSoldOut ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
-          'priceCurrency': 'IDR',
-          'validFrom': event.created_at || '2026-01-01'
-        });
-      }
-
-      // If Tikum verified resale listings exist, list them as secondary market offers (only in live mode)
-      if (activeListings && activeListings.length > 0 && !isPrelaunchListingMode()) {
-        const minPrice = Math.min(...activeListings.map(l => l.price));
-        offers.push({
-          '@type': 'AggregateOffer',
-          'name': 'Tikum Verified Resale Inventory',
-          'url': `https://tikum.app/events/${event.slug}`,
-          'priceCurrency': 'IDR',
-          'lowPrice': minPrice,
-          'offerCount': activeListings.length,
-          'availability': 'https://schema.org/InStock'
-        });
-      }
-    }
-
-    if (offers.length > 0) {
-      schema.offers = offers;
-    }
+    const offers = buildEventOffersJsonLd(event, activeListings);
+    if (offers) schema.offers = offers;
 
     return schema;
   }
@@ -133,8 +109,16 @@ class EventSEOService {
     const isHeroEvent = (event.id === 'ev-can-fd86cf7d' || (event.title && event.title.includes('Morgan Jay')));
     const isPastOrConcluded = !isHeroEvent && !EventTemporalLifecycleEngine.isEventUpcoming(event);
     const validRelated = (relatedEvents || []).filter(e => EventTemporalLifecycleEngine.isEventUpcoming(e));
-    const jsonLd = JSON.stringify(this.buildStructuredData(event, activeListings));
+    const schema = this.buildStructuredData(event, activeListings);
+    const jsonLd = JSON.stringify(schema).replace(/</g, '\\u003c');
+    const reference = canShowOffers(event) ? officialReferencePrice(event) : null;
+    const referenceHtml = reference ? `<p class="event-official-reference-price">
+      <strong>${isEn ? 'Verified official reference price' : 'Harga referensi resmi terverifikasi'}:</strong>
+      ${reference.currency} ${formatPrice(reference.low, locale)}${reference.high > reference.low ? ` – ${reference.currency} ${formatPrice(reference.high, locale)}` : ''}.
+      ${isEn ? 'This is not a TIKUM listing. Check the official provider for primary ticket availability.' : 'Ini bukan listing TIKUM. Cek ketersediaan tiket primer pada kanal resmi.'}
+    </p>` : '';
     const isPrelaunch = isPrelaunchListingMode();
+    const checkoutOpen = !isPrelaunch && !isPaymentGatewayFrozen() && canShowOffers(event);
     const hasActiveListings = Array.isArray(activeListings) && activeListings.length > 0;
     const hasEventPic = Boolean(
       event.has_venue_assist ||
@@ -153,7 +137,7 @@ class EventSEOService {
         ? `Informasi lengkap ${event.canonical_name} di ${event.venue_name}, ${event.city} tanggal ${event.start_date || event.date}. Cek ketersediaan tiket resmi dan perlindungan transfer tiket resale aman Tikum.`
         : `Cari informasi ${event.canonical_name} pada ${event.start_date || event.date} di ${event.venue_name}, ${event.city}. Cek detail jadwal, venue, dan status tiket dari sumber resmi.`
     );
-    const canonicalUrl = `https://tikum.app/events/${event.slug}`;
+    const canonicalUrl = `https://tikum.app/events/${encodeURIComponent(event.slug)}`;
 
     let robotsDirective = 'noindex, follow';
     if ((event.verification_status === 'VERIFIED' || event.verification_status === 'PRIMARY_SOURCE_VERIFIED') && event.is_verified && event.status !== 'CANCELLED' && event.status !== 'POSTPONED') {
@@ -255,7 +239,7 @@ class EventSEOService {
                 <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:10px; background:var(--palette-midnight-navy, #172333); padding:12px 14px; border-radius:8px; font-size:12px; border:1px solid rgba(203,213,225,0.18);">
                   <div>
                     <span style="color:#CBD5E1; display:block; margin-bottom:2px;">Harga Penjual</span>
-                    <strong style="font-size:13.5px; color:#FFFFFF;">Rp ${basePrice.toLocaleString('id-ID')}</strong>
+                    <strong style="font-size:13.5px; color:#FFFFFF;">${listingCurrency(l)} ${formatPrice(positivePrice(l.price) ?? basePrice, locale)}</strong>
                   </div>
                   <div>
                     <span style="color:#CBD5E1; display:block; margin-bottom:2px;">${feeDescLabel}</span>
@@ -273,9 +257,9 @@ class EventSEOService {
                     <i class="fa-solid fa-shield-halved"></i> ${picProtectionText}
                   </div>
                   <div class="listing-action-cta" data-listing-id="${l.id}" data-seller-id="${l.seller_id || ''}">
-                    <a href="/pay/${l.id}" class="btn btn-sm btn-primary" style="padding:10px 20px; font-weight:700; border-radius:8px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; background:#E36F45; color:#FFFFFF; border:none;">
+                    ${checkoutOpen && isPurchasableListing(l) ? `<a href="/pay/${encodeURIComponent(l.id)}" class="btn btn-sm btn-primary" style="padding:10px 20px; font-weight:700; border-radius:8px; text-decoration:none; display:inline-flex; align-items:center; gap:6px; background:#E36F45; color:#FFFFFF; border:none;">
                       <i class="fa-solid fa-ticket"></i> Beli / Checkout Aman
-                    </a>
+                    </a>` : `<span>${isEn ? 'Checkout unavailable' : 'Checkout belum tersedia'}</span>`}
                   </div>
                 </div>
               </div>`;
@@ -309,7 +293,7 @@ class EventSEOService {
               </div>
             </div>
           </div>
-          ` : `
+          ` : checkoutOpen ? `
           <div style="background:var(--color-surface-muted, #F8F9FA); border:1px solid var(--color-border-subtle, #E5E7EB); border-radius:10px; padding:14px 18px; max-width:520px; margin:0 auto 20px; text-align:left; font-size:13px; color:var(--color-text-secondary, #4B5563); display:flex; gap:12px; align-items:center;">
             <i class="fa-solid fa-cash-register" style="font-size:22px; color:var(--color-brand-primary, #B8472F); flex-shrink:0;"></i>
             <div style="flex:1;">
@@ -322,7 +306,7 @@ class EventSEOService {
               </div>
             </div>
           </div>
-          `}
+          ` : ''}
 
           <div class="demand-capture-box" style="background:var(--color-surface-muted, #F8F9FA); border:1px solid var(--color-border-subtle, #E5E7EB); border-radius:12px; padding:20px; max-width:520px; margin:0 auto; text-align:left;">
             <div style="text-align:center;">${demandBadgeHtml}</div>
@@ -457,19 +441,6 @@ class EventSEOService {
         ? `<span class="badge badge-danger" style="font-size:11px; background:#ef4444; color:#fff; padding:3px 8px; border-radius:6px;"><i class="fa-solid fa-circle-xmark"></i> ${isEn ? 'Official Tickets Sold Out' : 'Tiket Resmi Habis (Sold Out)'}</span>`
         : `<span class="badge badge-slate" style="font-size:11px; background:#475569; color:#fff; padding:3px 8px; border-radius:6px;"><i class="fa-solid fa-circle-question"></i> ${isEn ? 'Check Availability on Official Site' : 'Cek Ketersediaan di Situs Resmi'}</span>`;
 
-      let priceHtml = '';
-      if (event.min_price) {
-        const priceLabel = isSoldOut ? (isEn ? 'Official Release Price (Sold Out):' : 'Harga Rilis Resmi (Habis):') : (isEn ? 'Starting from' : 'Mulai dari');
-        const pricePrefix = isEn ? 'IDR ' : 'Rp ';
-        const priceLocale = isEn ? 'en-US' : 'id-ID';
-        priceHtml = `
-          <div style="font-size:13.5px; color:#38bdf8; font-weight:700; margin-top:4px;">
-            ${priceLabel} ${pricePrefix}${event.min_price.toLocaleString(priceLocale)}
-            ${event.max_price && event.max_price > event.min_price ? ` - ${pricePrefix}${event.max_price.toLocaleString(priceLocale)}` : ''}
-          </div>
-        `;
-      }
-
       officialTicketHtml = `
         <div class="official-ticket-box" style="margin-bottom:14px; border:1px solid #2563eb; background:#131d31; border-radius:12px; padding:18px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px;">
@@ -481,7 +452,6 @@ class EventSEOService {
                   ${availBadge}
                 </div>
                 <div class="text-muted" style="font-size:12.5px; color:#94a3b8;">${providerName}</div>
-                ${priceHtml}
               </div>
             </div>
             <div class="official-action">
@@ -530,7 +500,7 @@ class EventSEOService {
     }
 
     return `<!DOCTYPE html>
-<html lang="${locale}">
+<html lang="${locale}" data-theme="dark" data-storefront>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -554,7 +524,7 @@ class EventSEOService {
   ${(event.event_image || event.poster_url || event.image_url) ? `<meta name="twitter:image" content="${event.event_image || event.poster_url || event.image_url}">` : ''}
   
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  ${renderSharedHeadAssets()}
+  ${renderSharedHeadAssets({ storefrontTheme: true })}
   <link rel="stylesheet" href="/css/style.css">
   
   <script type="application/ld+json">
@@ -581,12 +551,15 @@ class EventSEOService {
     .related-card { background: var(--palette-surface, #24364D); border: 1px solid rgba(203,213,225,0.22); border-radius: 8px; padding: 16px; text-decoration: none; color: inherit; display: block; }
     .badge-row { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
   </style>
+  <link rel="stylesheet" href="/css/storefront.css">
+  <link rel="stylesheet" href="/css/storefront-event.css">
 </head>
-<body class="dark-mode">
+<body class="store-event">
 
   ${renderSharedHeader({ variant: HEADER_VARIANTS.MARKETPLACE, activeNav: 'events', locale })}
 
   <main class="event-seo-container">
+    <div class="event-theme-row"><button type="button" class="theme-button" data-store-theme aria-label="${isEn ? 'Light theme' : 'Tema terang'}"><span aria-hidden="true">☀</span></button></div>
     ${isPrelaunch ? `
     <div class="prelaunch-notice-banner" style="background:#fffbeb; border:1.5px solid #f59e0b; border-radius:10px; padding:16px 20px; margin-bottom:20px; display:flex; gap:14px; align-items:flex-start;">
       <i class="fa-solid fa-circle-info" style="font-size:22px; color:#d97706; margin-top:2px; flex-shrink:0;"></i>
@@ -641,12 +614,38 @@ class EventSEOService {
       </div>
 
       <p style="color: #cbd5e1; line-height: 1.6; margin-top: 16px;">${event.description}</p>
+
+      <!-- Supply-Demand Bridge & Social Share Bar -->
+      <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(203,213,225,0.2); display: flex; flex-direction: column; gap: 12px;">
+        ${!isPastOrConcluded && event.resale_listing_enabled === true ? `
+        <div style="background: rgba(21,54,91,0.72); border: 1px solid rgba(227,111,69,0.45); border-radius: 10px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div style="flex: 1; min-width: 220px;">
+            <div style="font-size: 13.5px; font-weight: 800; color: #FFFFFF;" data-i18n="share.supplyBannerTitle">${t('share.supplyBannerTitle', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>
+            <div style="font-size: 12px; color: #CBD5E1; margin-top: 2px;" data-i18n="share.supplyBannerDesc">${t('share.supplyBannerDesc', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>
+          </div>
+          <a href="/deal/create?event=${encodeURIComponent(event.event_id || event.id)}&amp;utm_source=event_page&amp;utm_medium=cta&amp;utm_campaign=supply_bridge" data-gtm-sell-cta="1" data-event-id="${event.event_id || event.id}" class="btn btn-sm btn-primary" style="background:#E36F45; color:#FFFFFF; border:none; padding:9px 16px; border-radius:8px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;">
+            <i class="fa-solid fa-plus-circle"></i> <span data-i18n="share.supplyBannerCta">${t('share.supplyBannerCta', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>
+          </a>
+        </div>` : ''}
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+          <button type="button" data-gtm-share="whatsapp" data-event-id="${event.event_id || event.id}" data-event-slug="${event.slug}" data-event-title="${String(event.canonical_name || '').replace(/"/g, '&quot;')}" style="background:#172333; color:#F3EBDD; border:1px solid rgba(203,213,225,0.28); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            <i class="fa-brands fa-whatsapp" style="color:#34D399;"></i> <span data-i18n="share.shareWa">${t('share.shareWa', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>
+          </button>
+          <button type="button" data-gtm-share="x" data-event-id="${event.event_id || event.id}" data-event-slug="${event.slug}" data-event-title="${String(event.canonical_name || '').replace(/"/g, '&quot;')}" style="background:#172333; color:#F3EBDD; border:1px solid rgba(203,213,225,0.28); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            <i class="fa-brands fa-x-twitter"></i> <span data-i18n="share.shareX">${t('share.shareX', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>
+          </button>
+          <button type="button" data-gtm-share="copy" data-event-id="${event.event_id || event.id}" data-event-slug="${event.slug}" data-event-title="${String(event.canonical_name || '').replace(/"/g, '&quot;')}" style="background:#172333; color:#CBD5E1; border:1px solid rgba(203,213,225,0.28); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+            <i class="fa-solid fa-link"></i> <span data-copy-label="1" data-i18n="share.copyLink">${t('share.copyLink', locale).replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span>
+          </button>
+        </div>
+      </div>
     </article>
 
     <!-- Section 1: Official Ticket Destination (Strictly Separated) -->
     <section>
       <h2 style="font-size: 18px; margin-bottom: 12px;"><i class="fa-solid fa-ticket"></i> <span data-i18n="events.officialTickets">Tiket Resmi (Kanal Pembelian Utama)</span></h2>
       ${officialTicketHtml}
+      ${referenceHtml}
     </section>
 
     <!-- Section 1b: Official source attribution (compliance policy §6.3) -->
@@ -703,6 +702,7 @@ class EventSEOService {
 
   ${renderFooterHtml(locale)}
 
+  <script src="/js/gtm-funnel.js"></script>
   ${renderSharedFooterScripts()}
 
   <script>
@@ -729,13 +729,25 @@ class EventSEOService {
       }
 
       try {
+        const attr = (window.TikumGtm && typeof window.TikumGtm.getAttribution === 'function') ? window.TikumGtm.getAttribution() : {};
         const res = await fetch('/api/discovery/demand', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ eventId, contact, qty, maxPrice, consent })
+          body: JSON.stringify({
+            eventId,
+            contact,
+            qty,
+            maxPrice,
+            consent,
+            utm_source: attr.utm_source || null,
+            utm_medium: attr.utm_medium || null,
+            utm_campaign: attr.utm_campaign || null,
+            referrer_path: attr.referrer_path || null
+          })
         });
         const data = await res.json();
         if (res.ok && data.success) {
+          if (window.TikumGtm) window.TikumGtm.track('WAITLIST_SUBMITTED', eventId, { channel: 'event_page_demand' });
           feedback.style.display = 'block';
           feedback.style.background = '#ecfdf5';
           feedback.style.border = '1px solid #a7f3d0';

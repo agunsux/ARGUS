@@ -170,6 +170,10 @@ class MarketplaceListingService {
     }
 
     // 6b. Evaluate H-7 / H-14 Operational Listing Window Policy
+    const controls = require('../../discovery/EventMerchandisingPolicy').controls(event);
+    if (!controls.resale_listing_enabled || (controls.transfer_policy === 'BELOW_FACE_VALUE_ONLY' && !(Number(price) < Number(ticket.face_value)))) {
+      throw Object.assign(new Error('Event resale policy does not permit this listing'), { code: 'EVENT_RESALE_DISABLED', status: 400 });
+    }
     const { ListingWindowPolicy } = require('../../policy/ListingWindowPolicy');
     const isPilotVerified = Boolean(bypassPilotBounds || event.is_pilot || event.pilot_approved);
     const windowEval = ListingWindowPolicy.evaluateListingWindow({
