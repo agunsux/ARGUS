@@ -16,8 +16,8 @@ const path = require('path');
 
 const HOME = path.join(__dirname, '..', 'public', 'index.html');
 
-const REQUIRED_IDS = ['store-search', 'searchInput', 'cityFilter', 'dateFilter', 'categoryFilter', 'sortFilter', 'spotlightGrid', 'catalogGrid', 'mainContent'];
-const REQUIRED_CLASSES = ['store-hero', 'store-filters', 'store-grid', 'store-closing'];
+const REQUIRED_IDS = ['store-search', 'searchInput', 'cityFilter', 'dateFilter', 'categoryFilter', 'sortFilter', 'spotlightGrid', 'catalogGrid', 'mainContent', 'tikus-hamburger-btn', 'tikus-left-sidebar', 'tikus-drawer-close'];
+const REQUIRED_CLASSES = ['store-hero', 'store-filters', 'store-grid', 'store-closing', 'store-drawer', 'store-drawer-panel', 'store-nav-item', 'store-drawer-backdrop'];
 const REQUIRED_CLIENT_HOOKS = ['function card', '/api/events/home-feed', "addEventListener('input'", "addEventListener('submit'", "addEventListener('change'"];
 
 function main() {
@@ -63,6 +63,14 @@ function main() {
   for (const name of ['storefront.js', 'storefront-theme.js']) {
     try { new Function(fs.readFileSync(path.join(__dirname, '..', 'public', 'js', name), 'utf8')); }
     catch (err) { failures.push(`${name}: ${err.message}`); }
+  }
+  // Validate drawer JS syntax
+  const drawerJs = path.join(__dirname, '..', 'public', 'js', 'storefront-drawer.js');
+  if (fs.existsSync(drawerJs)) {
+    try { new Function(fs.readFileSync(drawerJs, 'utf8')); }
+    catch (err) { failures.push(`storefront-drawer.js: ${err.message}`); }
+  } else {
+    failures.push('Missing required file: public/js/storefront-drawer.js');
   }
   if (/href=["']#["']|hero-deal-dock|marquee|onclick=/i.test(html)) failures.push('Retired or placeholder homepage control');
 
