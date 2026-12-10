@@ -1,0 +1,20 @@
+.store-event .event-seo-container{width:min(100%,1000px);padding:16px;overflow-wrap:anywhere}
+.store-event .event-theme-row{display:flex;justify-content:flex-end;margin-bottom:12px}
+.store-event .event-hero,.store-event .resale-card,.store-event .demand-capture-box{background:var(--bg-surface);border-color:var(--border-subtle);color:var(--text-primary)}
+/* Legacy dark panels keep their dark surface in both themes so their hardcoded light text stays readable. */
+.store-event .related-card,.store-event .card{color:#F2F0EC}
+.store-event .related-card .text-muted{color:#CBD5E1!important}
+.store-event .resale-card.zero-inventory{background:#FFFFFF!important;border-color:rgba(17,24,39,.12)!important}
+.store-event .resale-card.zero-inventory>h3,.store-event .resale-card.zero-inventory>p{color:#111827!important}
+[data-theme=light] .store-event .event-hero>p{color:var(--text-muted)!important}
+[data-theme=light] .store-event .event-seo-container>nav :is(a,span){color:var(--text-muted)!important}
+[data-theme=light] .store-event .section-subtitle{color:var(--text-muted)!important}
+.store-event .event-meta-strip,.store-event .event-poster figcaption{color:var(--text-muted)}
+.store-event .event-seo-container a,.store-event .event-seo-container button,.store-event .event-seo-container input:not([type=checkbox]),.store-event .event-seo-container select{min-height:44px;min-width:44px;max-width:100%}
+.store-event .event-seo-container a{display:inline-flex;align-items:center;white-space:normal!important}
+.store-event .event-seo-container .related-card{display:block}
+.store-event .event-seo-container .demand-form input:not([type=checkbox]),.store-event .demand-form select{background:var(--bg-elevated)!important;color:var(--text-primary)!important;font-size:16px!important;min-width:0}
+.store-event .demand-form label:has(input[type=checkbox]){min-height:44px}
+.store-event .tikum-mobile-toggle,.store-event .tikum-header button,.store-event .tikum-header a{min-height:44px;min-width:44px}
+[data-theme=light] .store-event .event-hero h1,[data-theme=light] .store-event .resale-card :is(h2,h3,p),[data-theme=light] .store-event .official-ticket-box :is(h2,h3,p){color:var(--text-primary)!important}
+@media(max-width:600px){.store-event .event-hero,.store-event .resale-card,.store-event .official-ticket-box{padding:16px}.store-event .badge-row,.store-event .listing-pill{flex-wrap:wrap}.store-event .related-grid{grid-template-columns:minmax(0,1fr)}}

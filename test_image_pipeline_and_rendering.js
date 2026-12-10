@@ -484,11 +484,11 @@ async function main() {
   // TEST 11: Frontend card renders <img> when image_url is valid and swaps to fallback on onerror
   // ---------------------------------------------------------------------------
   await runTest(11, 'Frontend card renders <img> with alt, lazy loading, and onerror fallback swap when image_url is valid', async () => {
-    const indexHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
-    assert.ok(indexHtml.includes('function renderPosterMedia('), 'public/index.html must define renderPosterMedia');
-    assert.ok(indexHtml.includes('loading="lazy"'), 'renderPosterMedia must include loading="lazy"');
-    assert.ok(indexHtml.includes('decoding="async"'), 'renderPosterMedia must include decoding="async"');
-    assert.ok(indexHtml.includes('onerror="this.style.display=\'none\''), 'renderPosterMedia must attach an onerror handler to swap to fallback without broken icon');
+    const client = fs.readFileSync(path.join(__dirname, 'public', 'js', 'storefront.js'), 'utf8');
+    assert.ok(client.includes('function card('), 'public/js/storefront.js must define the card renderer');
+    assert.ok(client.includes("img.loading = 'lazy'"), 'Card media must lazy-load');
+    assert.ok(client.includes("img.decoding = 'async'"), 'Card media must decode asynchronously');
+    assert.ok(client.includes("img.addEventListener('error'") && client.includes('storefront-fallback.svg'), 'Card media must swap to the bundled fallback on error');
 
     const eventsSsr = await request('/events');
     assert.strictEqual(eventsSsr.status, 200);
@@ -500,10 +500,11 @@ async function main() {
   // TEST 12: Frontend card renders clean branded fallback when image_url is null/broken
   // ---------------------------------------------------------------------------
   await runTest(12, 'Frontend card renders clean branded fallback with category, date, and city when image_url is null/broken', async () => {
-    const indexHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
-    assert.ok(indexHtml.includes('poster-fallback-wrap'), 'public/index.html must include .poster-fallback-wrap container');
-    assert.ok(indexHtml.includes('poster-fallback-meta'), 'public/index.html fallback must display category/city/date metadata');
-    assert.ok(indexHtml.includes('poster-fallback-verified'), 'public/index.html fallback must display honest provenance status');
+    const client = fs.readFileSync(path.join(__dirname, 'public', 'js', 'storefront.js'), 'utf8');
+    const fallbackSvg = fs.readFileSync(path.join(__dirname, 'public', 'assets', 'storefront-fallback.svg'), 'utf8');
+    assert.ok(client.includes("const fallback = '/assets/storefront-fallback.svg'"), 'storefront.js must reference the bundled branded fallback');
+    assert.ok(fallbackSvg.includes('<svg'), 'storefront fallback asset must be a valid SVG');
+    assert.ok(client.includes("node('h3'") && client.includes('copy.details'), 'Card must render the title and an honest status when no price exists');
 
     const eventsSsr = await request('/events');
     assert.strictEqual(eventsSsr.status, 200);
@@ -565,30 +566,25 @@ async function main() {
   // TEST 15: Root homepage (GET /) renders Verified Concert Hero (King Nassar + YE Live in Jakarta),
   //          canonical https://tikum.app/, poster assets, fallback attributes, and /hero compatibility
   // ---------------------------------------------------------------------------
-  await runTest(15, 'Root homepage (GET /) renders Verified Concert Hero cards (King Nassar + YE Live in Jakarta), posters, fallbacks, canonical URL, and /hero route compatibility', async () => {
+  await runTest(15, 'Root homepage (GET /) renders the minimal storefront shell with canonical URL, hero search, live grids, and fallback, while /hero stays compatible', async () => {
     const [rootRes, heroRes, posterRes, heroApiRes] = await Promise.all([
       request('/'),
       request('/hero'),
       request('/assets/posters/king-nassar-lost-in-the-jungle-2026.jpg'),
       request('/api/discovery/hero-concerts')
     ]);
+    const client = fs.readFileSync(path.join(__dirname, 'public', 'js', 'storefront.js'), 'utf8');
 
     assert.strictEqual(rootRes.status, 200, 'GET / must return HTTP 200');
     assert.ok(rootRes.raw.includes('<link rel="canonical" href="https://tikum.app/">'), 'GET / must have canonical URL https://tikum.app/');
-    assert.ok(rootRes.raw.includes('id="verifiedConcertHero"'), 'GET / must include #verifiedConcertHero spotlight section');
-    assert.ok(rootRes.raw.includes('id="card-nassar"'), 'GET / must include #card-nassar card');
-    assert.ok(rootRes.raw.includes('King Nassar: Lost In The Jungle'), 'GET / must display King Nassar: Lost In The Jungle');
-    assert.ok(rootRes.raw.includes('Boss Creator &amp; VINDES Present'), 'GET / must display Boss Creator & VINDES organizer context');
-    assert.ok(rootRes.raw.includes('Sabtu, 7 November 2026'), 'GET / must display Sabtu, 7 November 2026');
-    assert.ok(rootRes.raw.includes('Istora Senayan Jakarta'), 'GET / must display Istora Senayan Jakarta');
-    assert.ok(rootRes.raw.includes('/assets/posters/king-nassar-lost-in-the-jungle-2026.jpg'), 'GET / must reference King Nassar official poster');
-    assert.ok(rootRes.raw.includes('/assets/placeholder-nassar.svg'), 'GET / must include King Nassar fallback SVG attribute');
-    assert.ok(rootRes.raw.includes("this.src='/assets/placeholder-event.svg'"), 'GET / must include onerror image fallback handler');
-    assert.ok(rootRes.raw.includes('id="card-ye"'), 'GET / must include #card-ye card');
-    assert.ok(rootRes.raw.includes('YE Live in Jakarta'), 'GET / must display YE Live in Jakarta');
-    assert.ok(rootRes.raw.includes('Sabtu, 24 Oktober 2026'), 'GET / must display Sabtu, 24 Oktober 2026');
-    assert.ok(rootRes.raw.includes('Gelora Bung Karno'), 'GET / must display Gelora Bung Karno');
-    assert.ok(rootRes.raw.includes('0 Tiket (Belum Ada)'), 'GET / must state 0 Tiket (Belum Ada) resale inventory truthfully');
+    assert.ok(rootRes.raw.includes('data-storefront'), 'GET / must declare the storefront surface');
+    assert.ok(rootRes.raw.includes('class="store-hero"') && rootRes.raw.includes('id="heroTitle"'), 'GET / must render the minimalist hero');
+    assert.ok(rootRes.raw.includes('id="searchInput"'), 'GET / must render the working hero search');
+    assert.ok(rootRes.raw.includes('id="spotlight"') && rootRes.raw.includes('id="catalogGrid"'), 'GET / must render spotlight and catalog grids');
+    assert.ok(rootRes.raw.includes('/js/storefront-theme.js'), 'GET / must load the persistent theme bootstrap before paint');
+    assert.ok(client.includes('/assets/storefront-fallback.svg'), 'GET / client must use the bundled branded fallback');
+    assert.ok(!rootRes.raw.includes('id="verifiedConcertHero"'), 'GET / must not resurrect the retired hardcoded hero');
+    assert.ok(!rootRes.raw.includes('id="card-nassar"') && !rootRes.raw.includes('id="card-ye"'), 'GET / cards must be rendered from the live feed');
 
     assert.strictEqual(heroRes.status, 200, 'GET /hero must continue returning HTTP 200');
     assert.ok(heroRes.raw.includes('King Nassar: Lost In The Jungle'), 'GET /hero must still include King Nassar');

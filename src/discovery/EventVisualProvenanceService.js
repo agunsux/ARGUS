@@ -39,6 +39,7 @@
 const crypto = require('crypto');
 const { sourceRegistry, TRUST_LEVELS } = require('./SourceRegistry');
 const { EventNormalizationService } = require('./EventNormalizationService');
+const { imageCandidates, posterUrl, posterOrigin } = require('./OfficialPosterPolicy');
 
 const IMAGE_SOURCE_TIERS = {
   OFFICIAL_EVENT: 0,
@@ -274,16 +275,16 @@ class EventVisualProvenanceService {
     const city = xmlEscape(rawCity);
     const category = xmlEscape(rawCategory);
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="100%" height="100%" style="background:#0f172a; font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="100%" height="100%" style="font-family:system-ui,sans-serif">
+  <style>svg{--paper:#161920;--panel:#30272b;--ink:#f3f0ea;--accent:#e69b81;--muted:#cfc3bd;--rule:#6f524d}@media(prefers-color-scheme:light){svg{--paper:#f3f0ea;--panel:#eaddd1;--ink:#28232a;--accent:#934b38;--muted:#564943;--rule:#ab796b}}.event-ink{fill:var(--ink)}.event-muted{fill:var(--muted)}.event-accent{fill:var(--accent)}</style>
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1e293b"/>
-      <stop offset="50%" stop-color="#0f172a"/>
-      <stop offset="100%" stop-color="#020617"/>
+      <stop offset="0%" stop-color="var(--panel)"/>
+      <stop offset="100%" stop-color="var(--paper)"/>
     </linearGradient>
     <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#0284c7"/>
+      <stop offset="0%" stop-color="#a4523e"/>
+      <stop offset="100%" stop-color="#803e30"/>
     </linearGradient>
   </defs>
   <rect width="600" height="800" fill="url(#bg)"/>
@@ -293,23 +294,23 @@ class EventVisualProvenanceService {
     <text x="55" y="21" fill="#ffffff" font-size="12" font-weight="700" text-anchor="middle" letter-spacing="1.2">${category}</text>
   </g>
   <g transform="translate(50, 170)">
-    <text x="0" y="0" fill="#f8fafc" font-size="32" font-weight="800" letter-spacing="-0.6">${line1}</text>
-    ${line2 ? `<text x="0" y="42" fill="#f8fafc" font-size="28" font-weight="800" letter-spacing="-0.6">${line2}</text>` : ''}
-    ${artist ? `<text x="0" y="${line2 ? 88 : 46}" fill="#94a3b8" font-size="20" font-weight="600">${artist}</text>` : ''}
+    <text x="0" y="0" class="event-ink" font-size="32" font-weight="800" letter-spacing="-0.6">${line1}</text>
+    ${line2 ? `<text x="0" y="42" class="event-ink" font-size="28" font-weight="800" letter-spacing="-0.6">${line2}</text>` : ''}
+    ${artist ? `<text x="0" y="${line2 ? 88 : 46}" class="event-muted" font-size="20" font-weight="600">${artist}</text>` : ''}
   </g>
   <g transform="translate(50, 560)">
     <rect width="500" height="1" fill="#334155"/>
     <g transform="translate(0, 35)">
       <circle cx="12" cy="12" r="12" fill="#1e293b"/>
-      <text x="36" y="18" fill="#38bdf8" font-size="16" font-weight="700">${date}</text>
+      <text x="36" y="18" class="event-accent" font-size="16" font-weight="700">${date}</text>
     </g>
     <g transform="translate(0, 75)">
       <circle cx="12" cy="12" r="12" fill="#1e293b"/>
-      <text x="36" y="18" fill="#cbd5e1" font-size="15" font-weight="600">${venue}, ${city}</text>
+      <text x="36" y="18" class="event-muted" font-size="15" font-weight="600">${venue}, ${city}</text>
     </g>
   </g>
   <g transform="translate(300, 735)">
-    <text x="0" y="0" fill="#64748b" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1.5">TIKUM VERIFIED · TERVERIFIKASI SUMBER RESMI</text>
+    <text x="0" y="0" class="event-muted" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1.5">TIKUM · POSTER PENGGANTI</text>
   </g>
 </svg>`;
   }
@@ -1118,7 +1119,8 @@ class EventVisualProvenanceService {
     const reg = this.getVerifiedProvenanceRegistry();
     const eventId = event.id || event.event_id || null;
     const sourceEventId = event.source_event_id || meta.source_event_id || (Array.isArray(event.sources) && event.sources[0]?.source_event_id) || null;
-    const rawImgUrl = event.image_url || event.poster_url || event.banner_url || meta.image_url || meta.poster_url || null;
+    const candidates = [...imageCandidates(event), ...imageCandidates(meta)];
+    const rawImgUrl = candidates.find(u => posterUrl(u)) || candidates[0] || null;
     const candidateUrls = [
       event.official_ticket_url,
       event.official_event_url,
@@ -1129,6 +1131,13 @@ class EventVisualProvenanceService {
       ...(Array.isArray(event.sources) ? event.sources.flatMap(s => [s.source_url, s.official_ticket_url]) : [])
     ].filter(Boolean);
     const hasOfficialLink = candidateUrls.length > 0;
+
+    // A URL-bound observation supersedes stale committed image snapshots.
+    if (event.is_verified === true && meta.image_verified === true && meta.image_verified_by === 'TIKUM_POSTER_BACKFILL_V1' &&
+        Number.isFinite(Date.parse(meta.image_verified_at)) && meta.image_origin_type &&
+        posterOrigin(posterUrl(meta.image_url), meta.image_source_type, meta.image_source_url) === meta.image_origin_type) {
+      return { ...this.extractImageFields(meta), image_url: meta.image_url, image_origin_type: meta.image_origin_type, image_verified: true };
+    }
 
     // 1. Check verified provenance registry by canonical event ID, source_event_id, or official/ticket URL
     let verifiedEntry = (eventId && reg.verified_by_event_id && reg.verified_by_event_id[eventId]) ||
@@ -1162,7 +1171,7 @@ class EventVisualProvenanceService {
         image_source_url: verifiedEntry.image_source_url || event.official_event_url || event.official_ticket_url || event.source_url || null,
         image_source_type: verifiedEntry.image_source_type || 'OFFICIAL_TICKETING',
         image_verified: true,
-        image_verified_at: verifiedEntry.image_verified_at || event.verified_at || new Date().toISOString(),
+        image_verified_at: verifiedEntry.image_verified_at || null,
         image_status: verifiedEntry.image_status || 'VERIFIED_AUTHORIZED_SELLER',
         image_credit: verifiedEntry.image_credit || 'Official Source',
         image_attribution: verifiedEntry.image_credit || 'Official Source',
@@ -1240,7 +1249,7 @@ class EventVisualProvenanceService {
         image_source_url: event.image_source_url || meta.image_source_url || event.official_event_url || event.official_ticket_url || event.source_url || null,
         image_source_type: srcType,
         image_verified: event.is_verified !== false,
-        image_verified_at: event.image_verified_at || meta.image_verified_at || event.verified_at || new Date().toISOString(),
+        image_verified_at: event.image_verified_at || meta.image_verified_at || null,
         image_status: resolvedStatus,
         image_credit: event.image_credit || meta.image_credit || event.image_attribution || 'Official Source',
         image_attribution: event.image_attribution || meta.image_attribution || event.image_credit || meta.image_credit || 'Official Source',

@@ -648,6 +648,10 @@ class InMemoryMoneyRepository extends MoneyRepository {
     return this.disputes.get(orderId) || null;
   }
 
+  async getDisputeById(id) {
+    return Array.from(this.disputes.values()).find(d => d.id === id || d.dispute_id === id) || null;
+  }
+
   async listDisputesByBuyerId(buyerId) {
     return Array.from(this.disputes.values())
       .filter(d => d.buyer_id === buyerId)

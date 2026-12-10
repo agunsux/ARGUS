@@ -58,15 +58,17 @@ class PostgresUserRepository extends UserRepository {
         let cleanConnStr = this.connectionString.trim();
         if (cleanConnStr.startsWith('"') && cleanConnStr.endsWith('"')) cleanConnStr = cleanConnStr.slice(1, -1);
         if (cleanConnStr.startsWith("'") && cleanConnStr.endsWith("'")) cleanConnStr = cleanConnStr.slice(1, -1);
+        let allowPlaintext = false;
         try {
           const u = new URL(cleanConnStr);
+          allowPlaintext = u.hostname === 'isolated-db' && u.searchParams.get('sslmode') === 'disable';
           u.searchParams.delete('channel_binding');
           u.searchParams.delete('sslmode');
           cleanConnStr = u.toString();
         } catch (_) {}
 
         const isLocalhost = cleanConnStr.includes('localhost') || cleanConnStr.includes('127.0.0.1');
-        const ssl = isLocalhost ? false : { rejectUnauthorized: false };
+        const ssl = isLocalhost || allowPlaintext ? false : { rejectUnauthorized: false };
 
         this.pool = new Pool({
           connectionString: cleanConnStr,
@@ -74,6 +76,9 @@ class PostgresUserRepository extends UserRepository {
           max: 10,
           idleTimeoutMillis: process.env.NODE_ENV === 'test' ? 500 : 30000,
           connectionTimeoutMillis: 10000
+        });
+        this.pool.on('error', (err) => {
+          console.warn('[UserRepository] Unexpected idle client error:', err && (err.code || err.message) ? (err.code || err.message) : 'UNKNOWN');
         });
 
         // Test connection

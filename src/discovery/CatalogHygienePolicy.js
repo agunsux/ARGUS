@@ -56,7 +56,29 @@ function canTransitionStatus(currentStatus, nextStatus, { allowAdminOverride = f
 const wibDateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' });
 
 function getTodayWibIso(now = new Date()) {
-  return wibDateFormatter.format(now);
+  const parts = Object.fromEntries(wibDateFormatter.formatToParts(now).map(p => [p.type, p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+const MAX_HORIZON_DAYS = 120;
+function eventWindow(todayWib = getTodayWibIso()) {
+  const configured = Number(process.env.MIN_EVENT_LEAD_DAYS);
+  const lead = Number.isInteger(configured) && configured >= 7 && configured <= MAX_HORIZON_DAYS ? configured : 7;
+  const shift = days => new Date(Date.parse(`${todayWib}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+  return { from: shift(lead), through: shift(MAX_HORIZON_DAYS) };
+}
+
+function isInEventWindow(event, todayWib = getTodayWibIso()) {
+  const date = getEffectiveEventDateWib(event);
+  if (!date) return false;
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== date) return false;
+  const { from, through } = eventWindow(todayWib);
+  return date >= from && date <= through;
+}
+
+function isPublicWindowEvent(event, todayWib = getTodayWibIso()) {
+  return isEligibleForActiveResale(event, todayWib) && isInEventWindow(event, todayWib) && event.public_visibility !== false;
 }
 
 function getEffectiveEventDateWib(event) {
@@ -71,7 +93,7 @@ function getEffectiveEventDateWib(event) {
     if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) {
       const parsed = new Date(raw);
       if (!Number.isNaN(parsed.getTime())) return getTodayWibIso(parsed);
-      return raw.slice(0, 10);
+      return null;
     }
   }
   if (event.start_datetime) {
@@ -194,8 +216,8 @@ function isEligibleForActiveResale(event, todayWib = getTodayWibIso()) {
   const statuses = [e.status, e.lifecycle_status, e.archive_status, e.metadata?.status].filter(Boolean).map(s => String(s).toUpperCase());
   if (statuses.some(s => EXCLUDED.has(s))) return false;
   if (!statuses.some(s => ACTIVE.has(s))) return false;
-  const date = String(e.start_date || e.event_date || e.date || e.start_datetime || '').slice(0, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= todayWib;
+  const date = getEffectiveEventDateWib(e);
+  return Boolean(date && date >= todayWib);
 }
 
 function deduplicateEvents(events) {
@@ -224,6 +246,9 @@ module.exports = {
   CANONICAL_DATE_OVERRIDES,
   SUPPRESSED_FALLBACK_IDS,
   getTodayWibIso,
+  eventWindow,
+  isInEventWindow,
+  isPublicWindowEvent,
   getEffectiveEventDateWib,
   resolvePreservedTerminalReason,
   applyPastArchiveFieldsToRecord,

@@ -158,7 +158,7 @@ function renderTrustLayout({ lang = 'id', title, description, canonicalPath, h1,
 // -------------------------------------------------------------
 // 1. /how-it-works
 // -------------------------------------------------------------
-router.get('/how-it-works', (req, res) => {
+router.get(['/how-it-works', '/cara-kerja'], (req, res) => {
   const lang = resolveRequestLang(req);
   const copy = getTrustCopy('howItWorks', lang);
 

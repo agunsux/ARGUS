@@ -898,7 +898,7 @@
 
     let eventsList = [];
     const urlParams = new URLSearchParams(window.location.search);
-    const preselectedEventId = urlParams.get('eventId');
+    const preselectedEventId = urlParams.get('event') || urlParams.get('eventId');
     const autoOpenNewEvent = urlParams.get('action') === 'newEvent';
 
     function renderEventsSelectOptions() {
@@ -924,7 +924,7 @@
         const seen = new Set();
         eventsList = (data.events || []).filter(ev => {
           const key = ev && (ev.id || ev.event_id);
-          if (!key || seen.has(key)) return false;
+          if (!key || seen.has(key) || ev.resale_listing_enabled !== true) return false;
           seen.add(key);
           return true;
         });
@@ -932,7 +932,12 @@
         renderEventsSelectOptions();
 
         if (preselectedEventId) {
-          select.value = preselectedEventId;
+          const matchedEv = eventsList.find(ev =>
+            ev.id === preselectedEventId ||
+            ev.event_id === preselectedEventId ||
+            ev.slug === preselectedEventId
+          );
+          select.value = matchedEv ? matchedEv.id : preselectedEventId;
           handleEventSelected();
         }
 
@@ -1168,7 +1173,7 @@
       if (!draft) return;
 
       let restored = false;
-      if (draft.eventId && document.getElementById('eventSelect')) {
+      if (!preselectedEventId && draft.eventId && document.getElementById('eventSelect')) {
         document.getElementById('eventSelect').value = draft.eventId;
         handleEventSelected();
         restored = true;
@@ -1533,6 +1538,12 @@
           throw new Error(data.message || data.error || _t('create.newEventErrFail', 'Gagal membuat event baru'));
         }
 
+        if (data.event.resale_listing_enabled !== true) {
+          document.getElementById('newEventForm').reset();
+          errEl.textContent = _t('create.eventPendingTransferReview', 'Event diajukan. Listing baru tersedia setelah kebijakan transfer diverifikasi.');
+          errEl.style.display = 'block';
+          return;
+        }
         eventsList.unshift(data.event);
         const select = document.getElementById('eventSelect');
         const opt = document.createElement('option');

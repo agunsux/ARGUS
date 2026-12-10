@@ -16,12 +16,12 @@ const HEADER_VARIANTS = {
 };
 
 function renderSharedHeadAssets(options = {}) {
-  const { includeI18n = false } = options;
+  const { includeI18n = false, storefrontTheme = false } = options;
   return `<meta name="theme-color" content="#172333">
   <link rel="icon" type="image/svg+xml" href="/images/tikum-brand-symbol.svg">
   <link rel="stylesheet" href="/css/tikum-tokens.css">
   <link rel="stylesheet" href="/css/header-shared.css">
-  <script src="/js/theme.js"></script>${includeI18n ? '\n  <script src="/js/i18n.js"></script>' : ''}`;
+  <script src="/js/${storefrontTheme ? 'storefront-theme' : 'theme'}.js"></script>${includeI18n ? '\n  <script src="/js/i18n.js"></script>' : ''}`;
 }
 
 function renderSharedFooterScripts(options = {}) {
@@ -218,7 +218,8 @@ function renderSharedHeader(options = {}) {
     links = null,
     homeHref = '/',
     showAuthLink = false,
-    drawerId = 'tikumSsrDrawer'
+    drawerId = 'tikumSsrDrawer',
+    storefrontDrawer = false
   } = options;
 
   const lang = normalizeLocale(locale);
@@ -255,28 +256,13 @@ function renderSharedHeader(options = {}) {
     ? `<span style="font-size:12px; color:var(--palette-warm-sand, #F3EBDD); font-weight:700; margin-left:6px;">ARGUS Trust Engine</span>`
     : '';
 
-  return `
-  <header class="${headerClass}" data-header-variant="${variant}">
-    <div class="header-container">
-      <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-        <button type="button" class="tikum-mobile-toggle" aria-controls="${drawerId}" aria-expanded="false" aria-label="${labels.menu}">
-          <i class="fa-solid fa-bars" aria-hidden="true"></i>
-        </button>
-        <a href="${homeHref}" class="brand">
-          ${renderLogoSlot(variant)}
-          <div class="brand-title">Tikum</div>
-        </a>
-        ${adminPillHtml}
-      </div>
-      <nav class="main-nav" aria-label="Main navigation">
-        ${desktopLinksHtml}
-      </nav>
-      <div class="nav-controls" style="display:inline-flex; align-items:center; gap:8px;">
-        ${authBtnHtml}
-        <button id="${langBtnId}" type="button" class="lang-toggle-btn tikum-lang-btn" aria-label="Select Language">${lang.toUpperCase()}</button>
-      </div>
-    </div>
-  </header>
+  // Storefront surfaces hand navigation to the shared Left Sidebar Drawer
+  // (markup rendered by the page) instead of the legacy header drawer.
+  const mobileToggleHtml = storefrontDrawer
+    ? `<button type="button" id="tikum-hamburger-btn" class="store-hamburger" aria-controls="tikum-left-sidebar" aria-expanded="false" aria-label="${labels.menu}"><span aria-hidden="true">☰</span></button>`
+    : `<button type="button" class="tikum-mobile-toggle" aria-controls="${drawerId}" aria-expanded="false" aria-label="${labels.menu}"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>`;
+
+  const mobileDrawerHtml = storefrontDrawer ? '' : `
   <div id="${drawerId}" class="tikum-mobile-drawer" aria-label="Mobile Navigation">
     <div class="tikum-mobile-drawer__backdrop"></div>
     <div class="tikum-mobile-drawer__panel">
@@ -293,6 +279,27 @@ function renderSharedHeader(options = {}) {
       </div>
     </div>
   </div>`;
+
+  return `
+  <header class="${headerClass}" data-header-variant="${variant}">
+    <div class="header-container">
+      <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+        ${mobileToggleHtml}
+        <a href="${homeHref}" class="brand">
+          ${renderLogoSlot(variant)}
+          <div class="brand-title">Tikum</div>
+        </a>
+        ${adminPillHtml}
+      </div>
+      <nav class="main-nav" aria-label="Main navigation">
+        ${desktopLinksHtml}
+      </nav>
+      <div class="nav-controls" style="display:inline-flex; align-items:center; gap:8px;">
+        ${authBtnHtml}
+        <button id="${langBtnId}" type="button" class="lang-toggle-btn tikum-lang-btn" aria-label="Select Language">${lang.toUpperCase()}</button>
+      </div>
+    </div>
+  </header>${mobileDrawerHtml}`;
 }
 
 function renderSharedPublicHeader(options = {}) {

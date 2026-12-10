@@ -92,7 +92,8 @@ assert.ok(headerSharedCss.includes('object-fit: contain'), 'header-shared.css mu
 // 1.5 Logo usage across all 5 core routes
 for (const route of CORE_ROUTES) {
   const html = fs.readFileSync(path.join(__dirname, route.file), 'utf8');
-  assert.ok(html.includes('tikum-brand-horizontal.svg'), `${route.file} must render tikum-brand-horizontal.svg in header/footer`);
+  const expectedLogo = route.path === '/' ? 'tikum-horizontal-light.svg' : 'tikum-brand-horizontal.svg';
+  assert.ok(html.includes(expectedLogo), `${route.file} must render ${expectedLogo} in header/footer`);
   assert.ok(!html.includes('/assets/tikum-mark-2color.svg'), `${route.file} must not use legacy mark`);
 }
 
@@ -154,10 +155,14 @@ console.log('[TEST 4] Two-Way Protection Bento & TicketSwap Seller Wizard...');
 const indexHtml = fs.readFileSync(path.join(__dirname, 'public/index.html'), 'utf8');
 const createHtml = fs.readFileSync(path.join(__dirname, 'public/create.html'), 'utf8');
 
-// Bento equal columns & founder quote
-assert.ok(indexHtml.includes('two-way-protection-section') || indexHtml.includes('twoWayProtection'), 'Two-way protection section must exist on homepage');
-assert.ok(indexHtml.includes('founder-quote-glass'), 'Authentic founder quote glass card must exist on homepage');
-assert.ok(indexHtml.includes('bento-grid-2col'), '2-column Bento grid must exist');
+// The public homepage deliberately dropped the Two-Way Protection bento and founder quote
+// when it moved to the ultra-light TicketSwap-style storefront; those sessions live on
+// /cara-kerja. The seller wizard on /deal/create is unchanged.
+for (const retired of ['two-way-protection-section', 'twoWayProtection', 'founder-quote-glass', 'bento-grid-2col']) {
+  assert.ok(!indexHtml.includes(retired), `Homepage must not reintroduce the retired heavy session: ${retired}`);
+}
+assert.ok(indexHtml.includes('class="store-closing"'), 'Homepage must end with the single closing seller CTA');
+assert.ok(indexHtml.includes('class="store-hero"') && indexHtml.includes('id="searchInput"'), 'Homepage must keep the minimalist hero with working search');
 
 // TicketSwap /deal/create centered workspace
 assert.ok(createHtml.includes('wizard-workspace-ticketswap') || createHtml.includes('max-width: 740px'), '/deal/create must have centered 740px workspace');
@@ -353,7 +358,11 @@ for (const claim of bannedClaims) {
 for (const route of CORE_ROUTES) {
   const html = fs.readFileSync(path.join(__dirname, route.file), 'utf8');
   assert.ok(!html.includes('ID ID EN'), `${route.file} contains duplicate ID ID EN bug`);
-  assert.ok(html.includes('PT SHINERVA PRAJNA TEJAS'), `${route.file} must include corporate legal entity in footer`);
+  if (route.path === '/') {
+    assert.ok(/PT Shinerva Prajna Tejas/i.test(html), `${route.file} must include corporate legal entity in footer`);
+  } else {
+    assert.ok(html.includes('PT SHINERVA PRAJNA TEJAS'), `${route.file} must include corporate legal entity in footer`);
+  }
   assert.ok(html.includes('Pasirluyu'), `${route.file} must include Bandung office address`);
 }
 
@@ -379,10 +388,18 @@ assert.ok(authHeaderCss.includes('#15365B') || authHeaderCss.includes('transpare
 assert.ok(authHeaderCss.includes('#F3EBDD'), '.btn-auth-header must use Warm Sand text color #F3EBDD');
 assert.ok(!authHeaderCss.includes('background: #E36F45') && !authHeaderCss.includes('background-color: #E36F45'), '.btn-auth-header must NOT be solid terracotta');
 
-// 9.3 Subtle Deal Room lookup link with icon
+// 9.3 Subtle Deal Room lookup link with icon (legacy app shell pages)
 assert.ok(styleCss.includes('.btn-topbar-deal'), 'style.css must define .btn-topbar-deal');
 for (const route of CORE_ROUTES) {
   const html = fs.readFileSync(path.join(__dirname, route.file), 'utf8');
+  if (route.path === '/') {
+    // Storefront navbar: one solid seller CTA, sign-in, theme toggle, mobile menu, no topbar deal pill.
+    assert.ok(html.includes('class="store-cta"'), 'index.html must keep the single solid seller CTA');
+    assert.ok(html.includes('data-store-theme'), 'index.html must keep the theme toggle');
+    assert.ok(html.includes('id="tikum-hamburger-btn"') && html.includes('id="tikum-left-sidebar"'), 'index.html must keep the mobile left sidebar drawer');
+    assert.ok(!html.includes('class="btn-topbar-deal"'), 'index.html must not restore the legacy topbar deal pill');
+    continue;
+  }
   assert.ok(html.includes('class="btn-topbar-deal"'), `${route.file} must have .btn-topbar-deal subtle link in header`);
   assert.ok(html.includes('data-i18n="nav.dealRoomLookup"'), `${route.file} must have data-i18n="nav.dealRoomLookup"`);
   assert.ok(html.includes('data-i18n="nav.cities"'), `${route.file} must have data-i18n="nav.cities" on Cities link`);
@@ -394,27 +411,22 @@ console.log('  ✓ .btn-auth-header converted to refined Teal Outline Ghost Pill
 console.log('  ✓ nav.dealRoomLookup, nav.cities, and nav.signIn active on all headers.\n');
 
 // -----------------------------------------------------------------------------
-// [TEST 10] Agency-Grade Hero Deal Dock & Search Box Submit Button
+// [TEST 10] Storefront Hero Search & Retired Deal Dock
 // -----------------------------------------------------------------------------
-console.log('[TEST 10] Agency-Grade Hero Deal Dock & Event Search Submit Button...');
+console.log('[TEST 10] Storefront Hero Search & Retired Hero Deal Dock...');
 
-// 10.1 Search box submit button
-assert.ok(styleCss.includes('.seatgeek-search-submit-btn'), 'style.css must define .seatgeek-search-submit-btn');
-assert.ok(indexHtml.includes('seatgeek-search-submit-btn'), 'Homepage search box must include internal submit button');
+// 10.1 Working hero search with an explicit submit control
+assert.ok(indexHtml.includes('id="store-search"') && indexHtml.includes('id="searchInput"'), 'Homepage must render the hero search form');
+assert.ok(indexHtml.includes('type="submit"'), 'Homepage search must include an explicit submit button');
+assert.ok(indexHtml.includes('Cari konser, artis, venue, atau kota...'), 'Homepage search placeholder must match the spec');
 
-// 10.2 Deal Dock structure & copy
-assert.ok(styleCss.includes('.hero-deal-dock'), 'style.css must style .hero-deal-dock');
-assert.ok(styleCss.includes('.hero-deal-form'), 'style.css must style .hero-deal-form');
-assert.ok(styleCss.includes('.hero-deal-submit-btn'), 'style.css must style .hero-deal-submit-btn');
+// 10.2 The hero deal dock was intentionally retired; social deals live on /deal
+assert.ok(!indexHtml.includes('hero-deal-dock'), 'Homepage must not restore the retired hero deal dock');
+assert.ok(!indexHtml.includes('handleHeroDealSubmit'), 'Homepage must not keep dead hero deal submit code');
+assert.ok(indexHtml.includes('href="/deal"'), 'Homepage footer must still link to the social deal hub');
 
-assert.ok(indexHtml.includes('hero-deal-dock'), 'index.html must render hero-deal-dock');
-assert.ok(!indexHtml.includes('⚡ Already agreed'), 'Homepage must eliminate ⚡ emoji and legacy plain text');
-assert.ok(indexHtml.includes('TikTok') && indexHtml.includes('IG'), 'Homepage deal dock caption must reference TikTok and IG');
-assert.ok(indexHtml.includes('handleHeroDealSubmit'), 'Deal dock form must handle submit with extraction logic');
-
-console.log('  ✓ Search box equipped with sharp internal submit pill button.');
-console.log('  ✓ Deal-Link Dock renders translucent Teal-Glass container with Warm Cream submit pill.');
-console.log('  ✓ Deal Dock caption references X, TikTok, IG, and FB with zero awkward emojis.\n');
+console.log('  ✓ Hero search bar verified with an explicit submit control.');
+console.log('  ✓ Retired hero deal dock removed; social deals remain reachable at /deal.\n');
 
 // -----------------------------------------------------------------------------
 // [TEST 11] Client i18n Leak Guard Across All Public HTML Files

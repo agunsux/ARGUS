@@ -399,13 +399,13 @@ router.get('/events/:slug', (req, res, next) => {
     }
 
     // STRICT RP 500.000 PRICE INVARIANT: Events with lowest price < 500k cannot be accessed via public direct URL
-    const isPriceDisqualified = event.price_status === 'EXCLUDED_PRICE_TOO_LOW' || (CuratedCatalogPolicy.evaluateOfficialPriceQualification(event).status === 'EXCLUDED_PRICE_TOO_LOW');
+    const isPriceDisqualified = !isPast && !CuratedCatalogPolicy.evaluateOfficialPriceQualification(event).qualified;
     if (isPriceDisqualified) {
       return res.status(404).send(`<!DOCTYPE html>
         <html><head><title>Event Tidak Memenuhi Kriteria — Tikum</title></head>
         <body style="font-family:sans-serif; background:#0f172a; color:#fff; text-align:center; padding:50px;">
           <h2>Event Tidak Tersedia di Katalog Publik</h2>
-          <p>Event ini memiliki nilai tiket resmi di bawah batas minimum katalog Tikum (Rp 500.000) atau telah diarsipkan.</p>
+          <p>Harga tiket resmi event ini belum memenuhi kriteria katalog Tikum.</p>
           <a href="/events" style="color:#38bdf8;">Kembali ke Katalog Event</a>
         </body></html>`);
     }
@@ -418,12 +418,16 @@ router.get('/events/:slug', (req, res, next) => {
     event = EventDeduplicationService.mergeCanonicalPair(event, dupMatch.canonicalEvent);
   }
   const resolvedDetailImg = EventVisualProvenanceService.resolveCatalogEventImageProvenance(event, event.metadata || {});
-  event = { ...event, ...resolvedDetailImg };
+  event = { ...event, ...resolvedDetailImg, ...catalogPresentation(event) };
 
-  // Active resale listings attached to this canonical event
-  const listings = getActiveResaleListings(event.event_id);
+  // Do not advertise inventory if the authoritative listing filters cannot run.
+  let listings = [];
+  if (event.resale_listing_enabled) {
+    try { listings = ListingService.getActiveListings(event.event_id, now, { requireExplicitStock: true }); } catch (_) { /* fail closed */ }
+  }
   const related = canonicalRegistry.getAllEvents().filter(e => {
     if (e.city !== event.city || e.event_id === event.event_id) return false;
+    if (!publicCatalogEvent(e, require('./CatalogHygienePolicy').getTodayWibIso(now))) return false;
     if (!showAllOrPast) {
       if (!EventTemporalLifecycleEngine.isEventUpcoming(e, now)) return false;
       if (e.is_verified !== true || e.public_visibility === false || !['VERIFIED', 'PRIMARY_SOURCE_VERIFIED', 'PARTIALLY_VERIFIED'].includes(e.verification_status)) return false;
@@ -440,6 +444,30 @@ router.get('/events/:slug', (req, res, next) => {
  * Helper to deduplicate public upcoming events and resolve verified image provenance consistently
  * across GET /events, GET /api/discovery/events, and GET /api/events/home-feed.
  */
+const merchandising = require('./EventMerchandisingPolicy');
+
+function publicEventClock(req) {
+  const raw = process.env.NODE_ENV === 'test' && (req.query.now || req.headers['x-simulate-clock'] || process.env.SIMULATE_NOW);
+  const date = raw ? new Date(raw) : new Date();
+  return Number.isFinite(+date) ? date : new Date();
+}
+
+function publicCatalogEvent(event, todayWib, includePast = false) {
+  const hygiene = require('./CatalogHygienePolicy');
+  const date = hygiene.getEffectiveEventDateWib(event);
+  if (includePast && date && date < todayWib) return true;
+  return hygiene.isPublicWindowEvent(event, todayWib) && CuratedCatalogPolicy.evaluateOfficialPriceQualification(event).qualified;
+}
+
+function catalogPresentation(event, todayWib) {
+  const image = EventVisualProvenanceService.resolveCatalogEventImageProvenance(event, event.metadata || {});
+  const poster = merchandising.posterFields(image, event);
+  const fallback = poster.image_origin_type === 'SVG_FALLBACK';
+  return { ...merchandising.controls(event, todayWib), ...poster, poster_url: poster.image_url, banner_url: poster.image_url,
+    event_image: poster.image_url, thumbnail_url: poster.image_url, image_verified: !fallback,
+    is_fallback_image: fallback };
+}
+
 function deduplicateAndEnrichPublicEvents(events) {
   const dedupedPublicEvents = [];
   for (const rawCandidate of events) {
@@ -452,8 +480,8 @@ function deduplicateAndEnrichPublicEvents(events) {
     const existId = existing ? (existing.id || existing.event_id) : null;
     const candVenue = String(candidate.venue_name || candidate.venue || '').trim().toLowerCase();
     const existVenue = existing ? String(existing.venue_name || existing.venue || '').trim().toLowerCase() : '';
-    const candSession = String(candidate.start_datetime || '').trim();
-    const existSession = existing ? String(existing.start_datetime || '').trim() : '';
+    const candSession = String(candidate.start_datetime || candidate.start_date || candidate.date || '').trim();
+    const existSession = existing ? String(existing.start_datetime || existing.start_date || existing.date || '').trim() : '';
     const isDistinctVenueOrSession = Boolean(
       existing && candId && existId && candId !== existId && (
         (candVenue && existVenue && candVenue !== existVenue) ||
@@ -487,14 +515,12 @@ router.get('/events', (req, res) => {
   const activeRegionFilter = (!rawRegionFilter || rawRegionFilter === 'ALL') ? 'ALL' : rawRegionFilter;
 
   // Edge Cache: Absorb high-frequency crawls and bot traffic while preserving fresh updates
-  res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+  res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Vary', 'Cookie, Accept-Language');
 
   let allEvents = canonicalRegistry.getAllEvents().filter(e => !require('./CatalogSafety').isUnverifiedLead(e));
   const showAllOrPast = include_past === 'true' || scope === 'all';
-  const now = (req.query?.now || req.headers?.['x-simulate-clock'] || (process.env.NODE_ENV === 'test' && process.env.SIMULATE_NOW))
-    ? new Date(req.query?.now || req.headers?.['x-simulate-clock'] || process.env.SIMULATE_NOW)
-    : new Date();
+  const now = publicEventClock(req);
 
   // If canonicalRegistry is empty (e.g. serverless Vercel memory), fallback to verified eventPolicyRegistry
   if (allEvents.length === 0) {
@@ -531,9 +557,8 @@ router.get('/events', (req, res) => {
     }));
   }
 
-  if (!showAllOrPast) {
-    allEvents = hygiene.deduplicateEvents(allEvents.filter(event => hygiene.isEligibleForActiveResale(event, hygiene.getTodayWibIso(now))));
-  }
+  allEvents = hygiene.deduplicateEvents(allEvents.filter(event => publicCatalogEvent(event, hygiene.getTodayWibIso(now), showAllOrPast)))
+    .map(event => ({ ...event, ...catalogPresentation(event, hygiene.getTodayWibIso(now)) }));
 
   const searchTerm = (q || req.query.search || '').trim();
   if (searchTerm) {
@@ -636,12 +661,6 @@ router.get('/events', (req, res) => {
       const hasProvenance = Boolean(e.source_url && e.evidence_hash && e.verified_at);
       if (!isVerified || !hasProvenance) return false;
 
-      // STRICT RP 500.000 PRICE FILTER: Events with lowest price < 500k are EXCLUDED from public catalog
-      if (e.price_status === 'EXCLUDED_PRICE_TOO_LOW') return false;
-      const priceEval = CuratedCatalogPolicy.evaluateOfficialPriceQualification(e);
-      if (priceEval && priceEval.status === 'EXCLUDED_PRICE_TOO_LOW') return false;
-      if (e.price_status === 'PENDING_VERIFICATION') return false;
-
       return true;
     });
     allEvents = deduplicateAndEnrichPublicEvents(allEvents);
@@ -690,7 +709,7 @@ router.get('/events', (req, res) => {
   }
 
   const itemsHtml = allEvents.map(e => {
-    const activeListings = getActiveResaleListings(e.event_id);
+    const activeListings = e.resale_listing_enabled ? getActiveResaleListings(e.event_id) : [];
     const { minBasePrice: minPrice, minAllInPrice, minFulfillmentType } = resolveCheapestAllInListing(activeListings);
     const hasVerifiedImg = Boolean(e.image_url && e.is_fallback_image !== true && e.image_status !== 'FALLBACK' && e.image_status !== 'BROKEN');
     const altText = `${e.canonical_name} — ${e.venue_name}, ${e.city}`.replace(/"/g, '&quot;');
@@ -751,6 +770,16 @@ router.get('/events', (req, res) => {
             </div>
           </div>
           ${activeListings.length === 0 ? `<button type="button" class="btn btn-sm btn-waitlist-trigger" data-waitlist-event-id="${safeEventIdAttr}" data-waitlist-event-title="${safeTitleAttr}" onclick="openDiscoveryWaitlistModal(this.dataset.waitlistEventId, this.dataset.waitlistEventTitle)" style="width:100%; background:#15365B; color:#F3EBDD; border:1px solid rgba(227,111,69,0.55); border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;"><i class="fa-solid fa-bell" style="color:#E36F45;"></i> <span data-i18n="waitlist.cardCta">${esc(t('waitlist.cardCta', locale))}</span></button>` : ''}
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+            ${e.resale_listing_enabled ? `<a href="/deal/create?event=${encodeURIComponent(e.event_id || e.id || '')}&amp;utm_source=events_catalog&amp;utm_medium=cta&amp;utm_campaign=supply_bridge" data-gtm-sell-cta="1" data-event-id="${safeEventIdAttr}" style="font-size:11.5px; font-weight:700; color:#F3EBDD; text-decoration:none; display:inline-flex; align-items:center; gap:5px; padding:5px 9px; border-radius:7px; background:#172333; border:1px solid rgba(227,111,69,0.4);">
+              <i class="fa-solid fa-plus-circle" style="color:#E36F45;"></i> <span data-i18n="share.supplyBannerCta">${esc(t('share.supplyBannerCta', locale))}</span>
+            </a>` : ''}
+            <div style="display:inline-flex; gap:5px; align-items:center;">
+              <button type="button" data-gtm-share="whatsapp" data-event-id="${safeEventIdAttr}" data-event-slug="${esc(e.slug || '')}" data-event-title="${safeTitleAttr}" aria-label="Share WhatsApp" title="WhatsApp" style="background:#172333; color:#34D399; border:1px solid rgba(203,213,225,0.22); border-radius:7px; padding:5px 9px; font-size:12px; cursor:pointer;"><i class="fa-brands fa-whatsapp"></i></button>
+              <button type="button" data-gtm-share="x" data-event-id="${safeEventIdAttr}" data-event-slug="${esc(e.slug || '')}" data-event-title="${safeTitleAttr}" aria-label="Share X" title="X" style="background:#172333; color:#CBD5E1; border:1px solid rgba(203,213,225,0.22); border-radius:7px; padding:5px 9px; font-size:12px; cursor:pointer;"><i class="fa-brands fa-x-twitter"></i></button>
+              <button type="button" data-gtm-share="copy" data-event-id="${safeEventIdAttr}" data-event-slug="${esc(e.slug || '')}" data-event-title="${safeTitleAttr}" aria-label="Copy link" title="Copy link" style="background:#172333; color:#CBD5E1; border:1px solid rgba(203,213,225,0.22); border-radius:7px; padding:5px 9px; font-size:12px; cursor:pointer;"><i class="fa-solid fa-link"></i></button>
+            </div>
+          </div>
         </div>
       </div>
     `;
@@ -969,6 +998,7 @@ router.get('/events', (req, res) => {
     </div>
   </div>
   <script src="/js/pic-coverage.js"></script>
+  <script src="/js/gtm-funnel.js"></script>
   <script>
     function openDiscoveryWaitlistModal(eventId, eventTitle) {
       var modal = document.getElementById('discoveryWaitlistModal');
@@ -980,6 +1010,7 @@ router.get('/events', (req, res) => {
       document.getElementById('discoveryWaitlistForm').style.display = 'block';
       document.getElementById('dwSubmitBtn').disabled = false;
       modal.style.display = 'flex';
+      if (window.TikumGtm) window.TikumGtm.track('WAITLIST_OPENED', eventId || null, { source_surface: 'events_catalog' });
     }
     function closeDiscoveryWaitlistModal() {
       var modal = document.getElementById('discoveryWaitlistModal');
@@ -998,13 +1029,18 @@ router.get('/events', (req, res) => {
         var qty = parseInt(document.getElementById('dwQty').value, 10) || 1;
         var seat = document.getElementById('dwSeat').value.trim();
         var budgetRaw = document.getElementById('dwBudget').value.trim();
+        var attr = (window.TikumGtm && typeof window.TikumGtm.getAttribution === 'function') ? window.TikumGtm.getAttribution() : {};
         var payload = {
           event_id: eventId,
           contact_whatsapp: whatsapp,
           quantity: qty,
           seat_preference: seat || null,
           max_budget_idr: budgetRaw ? Number(budgetRaw) : null,
-          locale: (window.TikumI18n && window.TikumI18n.getLang) ? window.TikumI18n.getLang() : '${esc(locale)}'
+          locale: (window.TikumI18n && window.TikumI18n.getLang) ? window.TikumI18n.getLang() : '${esc(locale)}',
+          utm_source: attr.utm_source || null,
+          utm_medium: attr.utm_medium || null,
+          utm_campaign: attr.utm_campaign || null,
+          referrer_path: attr.referrer_path || null
         };
         var res = await fetch('/api/mvp/waitlist', {
           method: 'POST',
@@ -1015,6 +1051,7 @@ router.get('/events', (req, res) => {
         if (!res.ok || !data.ok) {
           throw new Error(data.error || 'Gagal mendaftar waitlist.');
         }
+        if (window.TikumGtm) window.TikumGtm.track('WAITLIST_SUBMITTED', eventId || null, { source_surface: 'events_catalog' });
         var waMsg = 'Halo TIKUM, saya sudah mendaftar waitlist (' + (data.waitlistId || '') + ') untuk event: ' + eventTitle;
         document.getElementById('dwWaFollowup').href = 'https://wa.me/6281299927378?text=' + encodeURIComponent(waMsg);
         document.getElementById('discoveryWaitlistForm').style.display = 'none';
@@ -1264,12 +1301,9 @@ function handleGetEvents(req, res) {
   const hygiene = require('./CatalogHygienePolicy');
   let allEvents = canonicalRegistry.getAllEvents().filter(e => !require('./CatalogSafety').isUnverifiedLead(e));
   const showAllOrPast = include_past === 'true' || scope === 'all' || req.query.include_archived === 'true';
-  const now = (req.query.now || req.headers['x-simulate-clock'] || process.env.SIMULATE_NOW)
-    ? new Date(req.query.now || req.headers['x-simulate-clock'] || process.env.SIMULATE_NOW)
-    : new Date();
-  if (!showAllOrPast) {
-    allEvents = hygiene.deduplicateEvents(allEvents.filter(e => hygiene.isEligibleForActiveResale(e, hygiene.getTodayWibIso(now))));
-  }
+  const now = publicEventClock(req);
+  const todayWib = hygiene.getTodayWibIso(now);
+  allEvents = hygiene.deduplicateEvents(allEvents.filter(e => publicCatalogEvent(e, todayWib, showAllOrPast)));
 
   const searchTerm = (q || req.query.search || req.query.query || '').trim();
 
@@ -1375,12 +1409,6 @@ function handleGetEvents(req, res) {
       if (!isVerified || !hasProvenance) return false;
 
       // STRICT RP 500.000 PRICE FILTER: Events with lowest price < 500k are EXCLUDED unless explicitly requested
-      if (req.query.include_all_prices !== 'true') {
-        if (e.price_status === 'EXCLUDED_PRICE_TOO_LOW') return false;
-        const priceEval = CuratedCatalogPolicy.evaluateOfficialPriceQualification(e);
-        if (priceEval && priceEval.status === 'EXCLUDED_PRICE_TOO_LOW') return false;
-      }
-
       if (status && status.trim()) {
         const qStatus = status.toUpperCase();
         if (qStatus !== 'UPCOMING' && qStatus !== 'ON_SALE' && evStatus !== qStatus && evLifecycle !== qStatus) return false;
@@ -1425,8 +1453,8 @@ function handleGetEvents(req, res) {
         dist = CityRegistry.haversineDistanceKm(userLat, userLng, eLat, eLng);
       }
     }
-    const activeListings = getActiveResaleListings(e.event_id);
-    const { calculateDualTierFees } = require('../pricing/DualTierFeePolicy');
+    const presentation = catalogPresentation(e, todayWib);
+    const activeListings = presentation.resale_listing_enabled ? getActiveResaleListings(e.event_id) : [];
     const { PRICING_CONFIG } = require('../config/pricingConfig');
     let bestAllIn = null;
     for (const al of activeListings) {
@@ -1454,8 +1482,9 @@ function handleGetEvents(req, res) {
       price_min: activeListings.length > 0 ? Math.min(...activeListings.map(l => l.price)) : (e.min_price || null),
       price_max: activeListings.length > 0 ? Math.max(...activeListings.map(l => l.price)) : (e.max_price || null),
       demand_score: e.popularity_score || 0,
-      ticketing_status: e.status === 'SOLD_OUT' ? 'SOLD_OUT' : (e.official_ticket_url ? 'ON_SALE' : 'UPCOMING'),
-      official_ticket_status: e.status === 'SOLD_OUT' ? 'SOLD_OUT' : (e.official_ticket_url ? 'ON_SALE' : (e.ticket_status || 'UPCOMING')),
+      ...presentation,
+      ticketing_status: presentation.ticket_status || 'UNKNOWN',
+      official_ticket_status: presentation.ticket_status || 'UNKNOWN',
       start_time: e.start_time || (e.event_start_at ? e.event_start_at.split('T')[1]?.substring(0, 5) : null),
       end_time: e.end_time || (e.event_end_at ? e.event_end_at.split('T')[1]?.substring(0, 5) : null)
     };
@@ -1540,7 +1569,7 @@ router.get('/api/discovery/event-policy-registry', (req, res) => {
  * Returns events qualified for secondary listing & escrow protection (min price >= 300k IDR).
  */
 router.get('/api/discovery/events-qualified', (req, res) => {
-  const minPrice = parseInt(req.query.min_price || '300000', 10);
+  const minPrice = Math.max(300000, parseInt(req.query.min_price, 10) || 300000);
   const includePast = req.query.include_past === 'true' || req.query.status === 'PAST';
   let events = eventPolicyRegistry.getQualifiedEvents({
     ...req.query,
@@ -1549,6 +1578,10 @@ router.get('/api/discovery/events-qualified', (req, res) => {
     includePast
   });
   events = events.filter(e => !require('./CatalogSafety').isUnverifiedLead(e));
+  const hygiene = require('./CatalogHygienePolicy');
+  const todayWib = hygiene.getTodayWibIso(publicEventClock(req));
+  events = events.filter(e => hygiene.isInEventWindow(e, todayWib) ||
+    (includePast && hygiene.getEffectiveEventDateWib(e) && hygiene.getEffectiveEventDateWib(e) < todayWib));
   if (!includePast) {
     events = EventLifecycleService.filterActiveEvents(events, req.query.now);
   }
@@ -1578,25 +1611,9 @@ router.get('/api/discovery/past-events', (req, res) => {
 });
 
 /**
- * POST /api/cron/archive-past-events
- * Weekly / on-demand lifecycle archival of concluded events. Protected by CRON_SECRET.
+ * Retired legacy archive entry point. Scheduled and operator runs use the durable GET route.
  */
-router.post('/api/cron/archive-past-events', requireCronBearer, (req, res) => {
-  try {
-    const result = EventLifecycleService.archiveExpiredEvents({
-      now: req.query.now || req.body?.now,
-      force: req.query.force === 'true' || req.body?.force === true
-    });
-    res.json(result);
-  } catch (err) {
-    console.error('archive-past-events cron error:', err);
-    res.status(err.code === 'EROFS' ? 200 : 500).json({
-      success: false,
-      error: err.message,
-      code: err.code || 'CRON_ARCHIVE_ERROR'
-    });
-  }
-});
+router.post('/api/cron/archive-past-events', requireCronBearer, (req, res) => res.set('Allow', 'GET').sendStatus(405));
 
 /**
  * POST /api/cron/scan-primary-events
@@ -1780,6 +1797,11 @@ function handleGetArchivedEvents(req, res) {
   // Ensure resale and buying are flagged as disabled for historical integrity
   const enrichedArchived = archived.map(e => ({
     ...e,
+    ...catalogPresentation(e),
+    resale_listing_enabled: false,
+    hero_page: false,
+    hero_candidate: false,
+    routing_bucket: 'STANDARD_CATALOG',
     is_past: true,
     resale_available: false,
     resale_inventory_count: 0,
@@ -1787,11 +1809,15 @@ function handleGetArchivedEvents(req, res) {
     lifecycle_status: (e.status || e.lifecycle_status || '').toUpperCase() === 'CANCELLED' ? 'CANCELLED' : 'PAST'
   }));
 
-  res.json({
-    success: true,
-    total: enrichedArchived.length,
-    events: enrichedArchived
-  });
+  const total = enrichedArchived.length;
+  if (req.query.page !== undefined || req.query.limit !== undefined) {
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 24));
+    const total_pages = Math.ceil(total / limit);
+    const page = Math.max(1, Math.min(total_pages || 1, parseInt(req.query.page, 10) || 1));
+    return res.json({ success: true, total, page, limit, total_pages,
+      events: enrichedArchived.slice((page - 1) * limit, page * limit) });
+  }
+  res.json({ success: true, total, events: enrichedArchived });
 }
 
 router.get('/api/events/archived', handleGetArchivedEvents);
@@ -1815,12 +1841,9 @@ router.get('/api/events/home-feed', (req, res) => {
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
 
-  const now = (req.query.now || req.headers['x-simulate-clock'] || process.env.SIMULATE_NOW)
-    ? new Date(req.query.now || req.headers['x-simulate-clock'] || process.env.SIMULATE_NOW)
-    : new Date();
+  const now = publicEventClock(req);
 
   // Evaluate temporal and freshness transitions for all canonical events
-  require('./CatalogHygienePolicy').preserveTerminalStates([canonicalRegistry, state.events], () => canonicalRegistry.refreshFreshness(now));
 
   const { city, lat, lng, country, region, category } = req.query;
 
@@ -1829,7 +1852,7 @@ router.get('/api/events/home-feed', (req, res) => {
   const todayWib = hygiene.getTodayWibIso(now);
   let allEvents = canonicalRegistry.getAllEvents().filter(e => {
     if (require('./CatalogSafety').isUnverifiedLead(e)) return false;
-    if (!hygiene.isEligibleForActiveResale(e, todayWib)) return false;
+    if (!publicCatalogEvent(e, todayWib)) return false;
     const evStatus = (e.status || '').toUpperCase();
     const evLifecycle = (e.lifecycle_status || '').toUpperCase();
     if (evStatus === 'CANCELLED' || evStatus === 'DIBATALKAN' || evLifecycle === 'CANCELLED') return false;
@@ -1839,9 +1862,6 @@ router.get('/api/events/home-feed', (req, res) => {
     if (e.archive_status === 'ARCHIVED' || e.archive_status === 'ARCHIVED_WITH_OPEN_OPERATIONS') return false;
     if (EventTemporalLifecycleEngine.isEventArchived(e, now)) return false;
     if (e.homepage_visibility === false) return false;
-    if (e.price_status === 'EXCLUDED_PRICE_TOO_LOW') return false;
-    const priceEval = CuratedCatalogPolicy.evaluateOfficialPriceQualification(e);
-    if (priceEval && priceEval.status === 'EXCLUDED_PRICE_TOO_LOW') return false;
 
     // Defense-in-depth: query-time archive check (now >= event_end_at + 1 hour)
     const temporal = EventTemporalLifecycleEngine.computeTemporalAttributes(e);
@@ -1902,6 +1922,8 @@ router.get('/api/events/home-feed', (req, res) => {
     }));
   }
 
+  allEvents = allEvents.filter(e => publicCatalogEvent(e, todayWib));
+
   // Region / Country filter if supplied
   const feedRegionParam = (region || country || '').trim();
   if (feedRegionParam && feedRegionParam.toUpperCase() !== 'ALL') {
@@ -1920,8 +1942,10 @@ router.get('/api/events/home-feed', (req, res) => {
 
   // Section 13 Canonical Formatting Helper
   function formatSection13(e) {
+    const reference = require('./EventOffersJsonLd').officialReferencePrice(e);
     const temporal = EventTemporalLifecycleEngine.computeTemporalAttributes(e);
-    const activeListings = getActiveResaleListings(e.event_id || e.id);
+    const presentation = catalogPresentation(e, todayWib);
+    const activeListings = presentation.resale_listing_enabled ? getActiveResaleListings(e.event_id || e.id) : [];
     const resolvedImg = EventVisualProvenanceService.resolveCatalogEventImageProvenance(e, e.metadata || {});
 
     // Image Verification Gate check for homepage display
@@ -1995,8 +2019,14 @@ router.get('/api/events/home-feed', (req, res) => {
       price_min: activeListings.length > 0 ? Math.min(...activeListings.map(l => l.price)) : (e.min_price || null),
       price_max: activeListings.length > 0 ? Math.max(...activeListings.map(l => l.price)) : (e.max_price || null),
       demand_score: e.popularity_score || 0,
-      ticketing_status: e.status === 'SOLD_OUT' ? 'SOLD_OUT' : (e.official_ticket_url ? 'ON_SALE' : 'UPCOMING'),
-      official_ticket_status: e.status === 'SOLD_OUT' ? 'SOLD_OUT' : (e.official_ticket_url ? 'ON_SALE' : (e.ticket_status || 'UPCOMING')),
+      catalog_date_wib: hygiene.getEffectiveEventDateWib(e),
+      storefront_reference_price: reference ? {
+        amount: reference.low, currency: reference.currency,
+        sort_idr: CuratedCatalogPolicy.getComparablePriceIdr(reference.low, reference.currency)
+      } : null,
+      ...presentation,
+      ticketing_status: presentation.ticket_status || 'UNKNOWN',
+      official_ticket_status: presentation.ticket_status || 'UNKNOWN',
       start_time: e.start_time || (temporal.event_start_at ? temporal.event_start_at.split('T')[1]?.substring(0, 5) : null),
       end_time: e.end_time || (temporal.event_end_at ? temporal.event_end_at.split('T')[1]?.substring(0, 5) : null)
     };
@@ -2086,7 +2116,7 @@ router.get('/api/events/home-feed', (req, res) => {
   let heroConcerts = [];
   try {
     const { HeroSelectionService } = require('./HeroSelectionService');
-    const heroSelection = HeroSelectionService.selectHeroConcerts(now);
+    const heroSelection = HeroSelectionService.selectHeroConcerts(now, allEvents);
     heroConcerts = heroSelection.heroes || [];
   } catch (_) {
     heroConcerts = [];
@@ -2096,6 +2126,7 @@ router.get('/api/events/home-feed', (req, res) => {
     success: true,
     generated_at: now.toISOString(),
     timezone: 'Asia/Jakarta',
+    event_window: hygiene.eventWindow(todayWib),
     counts: {
       upcoming: upcomingPool.length,
       today: todayPool.length,
@@ -2112,6 +2143,8 @@ router.get('/api/events/home-feed', (req, res) => {
       countries: cityRegistry.getAllCountries ? cityRegistry.getAllCountries() : []
     },
     sections: {
+      hero: heroConcerts[0] || null,
+      below_market_deals: [],
       hero_concerts: heroConcerts,
       heroes: heroConcerts,
       upcoming: upcomingPool,
@@ -2180,9 +2213,9 @@ router.get('/api/discovery/events/:slugOrId', (req, res) => {
     }
 
     // STRICT RP 500.000 PRICE INVARIANT: Events with lowest price < 500k cannot be accessed via public direct API
-    const isPriceDisqualified = event.price_status === 'EXCLUDED_PRICE_TOO_LOW' || (CuratedCatalogPolicy.evaluateOfficialPriceQualification(event).status === 'EXCLUDED_PRICE_TOO_LOW');
+    const isPriceDisqualified = !isPast && !CuratedCatalogPolicy.evaluateOfficialPriceQualification(event).qualified;
     if (isPriceDisqualified) {
-      return res.status(404).json({ error: 'Event is not eligible for public discovery (minimum ticket price below Rp 500.000)', code: 'PRICE_DISQUALIFIED' });
+      return res.status(404).json({ error: 'Event does not meet the official price qualification', code: 'PRICE_DISQUALIFIED' });
     }
   }
 
@@ -2195,7 +2228,8 @@ router.get('/api/discovery/events/:slugOrId', (req, res) => {
   event = { ...event, ...EventVisualProvenanceService.resolveCatalogEventImageProvenance(event, event.metadata || {}) };
 
   const isPastOrConcluded = !EventTemporalLifecycleEngine.isEventUpcoming(event, now);
-  const activeListings = isPastOrConcluded ? [] : getActiveResaleListings(event.event_id);
+  event = { ...event, ...catalogPresentation(event) };
+  const activeListings = isPastOrConcluded || !event.resale_listing_enabled ? [] : getActiveResaleListings(event.event_id);
   const demands = demandCapture.getDemandForEvent(event.event_id);
 
   res.json({
@@ -2241,7 +2275,7 @@ function e_hasProvenance(event) {
  */
 router.post('/api/discovery/demand', async (req, res) => {
   try {
-    const { eventId, contact, contactInfo, qty, maxPrice, maxBudget, consent, targetCategory } = req.body || {};
+    const { eventId, contact, contactInfo, qty, maxPrice, maxBudget, consent, targetCategory, utm_source, utm_medium, utm_campaign, referrer_path } = req.body || {};
     const targetEventId = eventId;
     if (!targetEventId) {
       return res.status(400).json({ error: 'eventId is required', code: 'EVENT_ID_REQUIRED' });
@@ -2255,6 +2289,7 @@ router.post('/api/discovery/demand', async (req, res) => {
 
     const clientIp = req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : req.socket?.remoteAddress;
     const userAgent = req.headers['user-agent'];
+    const { sanitizeWaitlistAttribution } = require('../storage/GtmFunnelRepository');
 
     const result = await demandCapture.registerInterestAsync({
       eventId: event.event_id || event.id,
@@ -2264,7 +2299,10 @@ router.post('/api/discovery/demand', async (req, res) => {
       consent: consent !== undefined ? consent : true,
       clientIp,
       userAgent,
-      metadata: { target_category: targetCategory || 'ANY' }
+      metadata: {
+        target_category: targetCategory || 'ANY',
+        ...sanitizeWaitlistAttribution({ utm_source, utm_medium, utm_campaign, referrer_path })
+      }
     });
 
     res.status(201).json({
@@ -3676,9 +3714,8 @@ router.get('/api/discovery/audit/source-to-database', async (req, res) => {
  */
 router.get('/api/discovery/hero-concerts', async (req, res) => {
   try {
-    const asOfDate = (req.query.now || req.headers['x-simulate-clock'] || process.env.SIMULATE_NOW)
-      ? new Date(req.query.now || req.headers['x-simulate-clock'] || process.env.SIMULATE_NOW)
-      : new Date();
+    res.set('Cache-Control', 'no-store');
+    const asOfDate = publicEventClock(req);
 
     const { HeroSelectionService } = require('./HeroSelectionService');
     const heroSelection = HeroSelectionService.selectHeroConcerts(asOfDate);

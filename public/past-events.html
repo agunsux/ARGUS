@@ -475,6 +475,11 @@
       <p>Memuat arsip event resmi...</p>
     </div>
   </main>
+  <nav id="archivePagination" aria-label="Halaman arsip / Archive pages" hidden style="text-align:center; margin:20px auto;">
+    <button type="button" id="archivePrevious" class="filter-select" style="min-width:44px;min-height:44px" aria-label="Sebelumnya / Previous">←</button>
+    <span id="archivePageStatus" role="status"></span>
+    <button type="button" id="archiveNext" class="filter-select" style="min-width:44px;min-height:44px" aria-label="Berikutnya / Next">→</button>
+  </nav>
 
   <!-- Minimalist 2-Tier Footer (Eliminating 17-link stack) -->
       <footer id="appFooter" class="app-footer site-footer">
@@ -566,7 +571,13 @@
       }[m]));
     }
 
-    async function loadArchivedEvents() {
+    let archivePage = 1;
+    let archiveRequest = 0;
+    async function loadArchivedEvents(page = 1) {
+      if (typeof page !== 'number') page = 1;
+      const request = ++archiveRequest;
+      const pagination = document.getElementById('archivePagination');
+      pagination.hidden = true;
       const grid = document.getElementById('archivedGrid');
       const q = (document.getElementById('searchPastInput').value || '').trim();
       const category = document.getElementById('categoryFilter').value;
@@ -574,7 +585,7 @@
       const year = document.getElementById('yearFilter').value;
       const status = document.getElementById('statusFilter').value;
 
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ page: String(page), limit: '24' });
       if (q) params.set('q', q);
       if (category) params.set('category', category);
       if (city) params.set('city', city);
@@ -585,6 +596,13 @@
         const res = await fetch(`/api/events/archived?${params.toString()}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        if (request !== archiveRequest) return;
+        archivePage = data.page || 1;
+        const lastPage = data.total_pages || 1;
+        pagination.hidden = lastPage <= 1;
+        document.getElementById('archivePrevious').disabled = archivePage <= 1;
+        document.getElementById('archiveNext').disabled = archivePage >= lastPage;
+        document.getElementById('archivePageStatus').textContent = `${archivePage} / ${lastPage}`;
         const events = data.events || [];
         const isEn = window.TikumI18n && window.TikumI18n.getLang() === 'en';
 
@@ -615,7 +633,7 @@
           return `
             <article class="archive-card">
               <div class="card-thumb">
-                <img src="${img}" alt="${title}" loading="lazy" onerror="this.onerror=null; this.src='/assets/placeholder-event.svg';">
+                <img src="${escapeHtml(img)}" alt="${title}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='/assets/placeholder-event.svg';">
                 <span class="${badgeClass}">${badgeText}</span>
               </div>
               <div class="card-body">
@@ -627,13 +645,13 @@
                 </div>
                 <div class="card-actions">
                   <a href="/events/${slug}" class="btn-detail">${isEn ? 'History Details →' : 'Detail Histori →'}</a>
-                  <button type="button" class="btn-closed" disabled>${isEn ? 'Purchases Closed' : 'Pembelian Ditutup'}</button>
                 </div>
               </div>
             </article>
           `;
         }).join('');
       } catch (err) {
+        if (request !== archiveRequest) return;
         console.error('Failed loading archived events:', err);
         grid.innerHTML = `
           <div class="empty-state">
@@ -646,6 +664,8 @@
     }
 
     document.addEventListener('DOMContentLoaded', loadArchivedEvents);
+    document.getElementById('archivePrevious').addEventListener('click', () => loadArchivedEvents(archivePage - 1));
+    document.getElementById('archiveNext').addEventListener('click', () => loadArchivedEvents(archivePage + 1));
   </script>
 
   <script>

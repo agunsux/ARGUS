@@ -14,6 +14,7 @@ function getMasterKey() {
     }
     return Buffer.from('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef', 'hex');
   }
+  if (!/^[a-f0-9]{64}$/i.test(envKey)) throw Object.assign(new Error('Invalid evidence key configuration'), { code: 'ENCRYPTION_KEY_NOT_CONFIGURED' });
   return Buffer.from(envKey, 'hex');
 }
 
@@ -26,6 +27,12 @@ class EvidenceStorageService {
    * Output format: IV (12 bytes) + AuthTag (16 bytes) + EncryptedData
    */
   static encryptAndStore(fileBuffer, destPath) {
+    const payload = this.encrypt(fileBuffer);
+    fs.writeFileSync(destPath, payload);
+    return { storedPath: destPath, sizeEncrypted: payload.length };
+  }
+
+  static encrypt(fileBuffer) {
     const masterKey = getMasterKey();
     const iv = crypto.randomBytes(12);
     const cipher = crypto.createCipheriv('aes-256-gcm', masterKey, iv);
@@ -34,13 +41,7 @@ class EvidenceStorageService {
     const tag = cipher.getAuthTag();
 
     // Combined payload
-    const payload = Buffer.concat([iv, tag, encrypted]);
-    fs.writeFileSync(destPath, payload);
-
-    return {
-      storedPath: destPath,
-      sizeEncrypted: payload.length
-    };
+    return Buffer.concat([iv, tag, encrypted]);
   }
 
   /**
@@ -51,7 +52,10 @@ class EvidenceStorageService {
       throw new Error('Encrypted file not found on disk');
     }
 
-    const payload = fs.readFileSync(filePath);
+    return this.decrypt(fs.readFileSync(filePath));
+  }
+
+  static decrypt(payload) {
     if (payload.length < 28) {
       throw new Error('Corrupted or invalid encrypted payload');
     }
@@ -86,7 +90,7 @@ class EvidenceStorageService {
    * Verifies signed token and checks UU PDP access control rules
    */
   static verifySignedToken(tokenString) {
-    if (!tokenString || !tokenString.includes('.')) {
+    if (typeof tokenString !== 'string' || tokenString.length > 2048 || !/^[A-Za-z0-9_-]+\.[a-f0-9]{64}$/.test(tokenString)) {
       const err = new Error('Invalid or missing signed evidence token');
       err.code = 'EVIDENCE_ACCESS_DENIED';
       throw err;

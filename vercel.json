@@ -38,20 +38,12 @@
       "schedule": "0 12 * * *"
     },
     {
-      "path": "/api/discovery/lifecycle/cron",
-      "schedule": "0 17 * * *"
-    },
-    {
       "path": "/api/content/scheduler/cron",
       "schedule": "0 2 * * *"
     },
     {
       "path": "/api/cron/catalog-refresh",
       "schedule": "0 18 * * *"
-    },
-    {
-      "path": "/api/cron/archive-past-events",
-      "schedule": "5 17 * * *"
     },
     {
       "path": "/api/cron/publish-scheduled-blogs",

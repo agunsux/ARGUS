@@ -10,6 +10,16 @@ const { assertTestDatabaseIsolation } = require('./testIsolation');
 
 const poolCache = new Map();
 
+function hasDisabledSslMode(connectionString) {
+  if (!connectionString || typeof connectionString !== 'string') return false;
+  try {
+    const parsed = new URL(connectionString.trim());
+    return (parsed.searchParams.get('sslmode') || '').toLowerCase() === 'disable';
+  } catch (_) {
+    return false;
+  }
+}
+
 function normalizeConnectionString(connectionString) {
   if (!connectionString || typeof connectionString !== 'string') return null;
   let cleanConnStr = connectionString.trim();
@@ -20,7 +30,9 @@ function normalizeConnectionString(connectionString) {
   try {
     const parsed = new URL(cleanConnStr);
     parsed.searchParams.delete('channel_binding');
-    parsed.searchParams.delete('sslmode');
+    if ((parsed.searchParams.get('sslmode') || '').toLowerCase() !== 'disable') {
+      parsed.searchParams.delete('sslmode');
+    }
     cleanConnStr = parsed.toString();
   } catch (_) {}
   return cleanConnStr;
@@ -45,8 +57,11 @@ async function applyTransactionSchema(client, schema) {
 function createConfiguredPool(connectionString, options = {}) {
   const cleanConnStr = normalizeConnectionString(connectionString);
   if (!cleanConnStr) return null;
+  const sslDisabled = hasDisabledSslMode(cleanConnStr);
   const isLocalhost = cleanConnStr.includes('localhost') || cleanConnStr.includes('127.0.0.1');
-  const ssl = options.ssl !== undefined ? options.ssl : (isLocalhost ? undefined : { rejectUnauthorized: false });
+  const ssl = options.ssl !== undefined
+    ? options.ssl
+    : (sslDisabled ? false : (isLocalhost ? undefined : { rejectUnauthorized: false }));
 
   const pool = new Pool({
     connectionString: cleanConnStr,
@@ -57,7 +72,7 @@ function createConfiguredPool(connectionString, options = {}) {
   });
 
   pool.on('error', (err) => {
-    console.warn('[SharedPool] Unexpected idle client error:', err.message);
+    console.warn('[SharedPool] Unexpected idle client error:', err && (err.code || err.message) ? (err.code || err.message) : 'UNKNOWN');
   });
 
   return pool;
@@ -93,6 +108,7 @@ module.exports = {
   normalizeConnectionString,
   sanitizeSchemaName,
   applyTransactionSchema,
+  createConfiguredPool,
   getSharedPool,
   ensureIsolatedSharedPool,
   closeAllSharedPools

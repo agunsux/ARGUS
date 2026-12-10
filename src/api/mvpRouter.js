@@ -1,8 +1,5 @@
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
 
 const { state, recordAuditLog, verifyPassword } = require('../database');
@@ -11,28 +8,11 @@ const { EscrowService, ESCROW_STATUS, ORDER_STATUS } = require('../services/escr
 const { EventPicService } = require('../services/eventPicService');
 const { DisputeService, DISPUTE_STATUS, DISPUTE_OUTCOME } = require('../services/disputeService');
 const { SettlementService } = require('../services/settlementService');
-const { createEvidenceBundle } = require('../verification/evidence');
+const { createEvidenceBundle, getEvidenceBundle } = require('../verification/evidence');
+const { uploadEvidence, readStoredFile, MIME } = require('../verification/privateEvidence');
 const { emailService } = require('../services/emailService');
 const { EventTemporalLifecycleEngine, LIFECYCLE_STATUS } = require('../discovery/EventTemporalLifecycleEngine');
 
-// Multer for evidence uploads
-const uploadsDir = process.env.VERCEL
-  ? '/tmp/uploads'
-  : path.resolve(__dirname, '../../uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, uploadsDir);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-  }
-});
-const upload = multer({ storage: storage });
 
 // =============================================================================
 // PILOT AUTH HELPERS (Phase 2: no silent defaults, ownership enforced)
@@ -44,6 +24,7 @@ const { EvidenceStorageService } = require('../verification/evidenceStorage');
 const { RETENTION_CONFIG, purgeExpiredEvidence } = require('../config/retention');
 const { SessionStore } = require('../services/sessionStore');
 const { isAdminRole } = require('../middleware/auth');
+const { isAdminIdentity } = require('../config/adminIdentity');
 const isPicRole = (r) => ['pic', 'venue_pic'].includes((r || '').toLowerCase());
 
 // =============================================================================
@@ -1456,8 +1437,8 @@ async function handleCreateSellerListing(req, res) {
   }
 }
 
-router.post('/seller/listing', upload.any(), handleCreateSellerListing);
-router.post('/listings', upload.any(), handleCreateSellerListing);
+router.post('/seller/listing', uploadEvidence, handleCreateSellerListing);
+router.post('/listings', uploadEvidence, handleCreateSellerListing);
 
 // =============================================================================
 // PRE-LAUNCH TICKET WAITLIST DEMAND CAPTURE (PUBLIC, RATE-LIMITED)
@@ -1618,7 +1599,8 @@ router.post('/waitlist', async (req, res) => {
  * PUT /api/mvp/seller/listings/:id
  * PATCH /api/mvp/seller/listings/:id
  */
-router.all(['/seller/listings/:id', '/seller/listing/:id'], upload.any(), async (req, res, next) => {
+router.all(['/seller/listings/:id', '/seller/listing/:id'], (req, res, next) =>
+  ['PUT', 'PATCH'].includes(req.method) ? uploadEvidence(req, res, next) : next(), async (req, res, next) => {
   if (req.method !== 'PUT' && req.method !== 'PATCH') return next();
   try {
     let authenticatedUserId = resolveAuth(req);
@@ -2407,7 +2389,7 @@ router.post('/pic/confirm-handoff', requirePicOperationalWindow, async (req, res
  * Mandatory photo evidence (buyer + ticket at gate)
  * POST /api/mvp/pic/confirm-entry
  */
-router.post('/pic/confirm-entry', upload.any(), requirePicOperationalWindow, async (req, res) => {
+router.post('/pic/confirm-entry', uploadEvidence, requirePicOperationalWindow, async (req, res) => {
   try {
     const picUserId = getCallerId(req, req.body?.picUserId);
     const { orderId, code, gate, notes } = req.body;
@@ -2417,20 +2399,10 @@ router.post('/pic/confirm-entry', upload.any(), requirePicOperationalWindow, asy
 
     let evidenceBundleId = req.body.evidenceBundleId || null;
     if (req.files && req.files.length > 0) {
-      const encryptedFiles = [];
-      for (const file of req.files) {
-        const fileBuffer = fs.readFileSync(file.path);
-        const encPath = file.path + '.enc';
-        EvidenceStorageService.encryptAndStore(fileBuffer, encPath);
-        encryptedFiles.push({
-          originalname: file.originalname,
-          mimetype: file.mimetype,
-          size: file.size,
-          path: encPath,
-          encrypted: true
-        });
-      }
-      const bundle = await createEvidenceBundle(`gate-${orderId}`, picUserId, encryptedFiles);
+      const order = state.orders.find(item => item.id === orderId);
+      if (req.user.id !== picUserId || !isPicRole(req.user.role) || !order ||
+          !EventPicService.isPicActiveForEvent(picUserId, order.event_id).active) return res.sendStatus(403);
+      const bundle = await createEvidenceBundle(`gate-${orderId}`, picUserId, req.files);
       evidenceBundleId = bundle.id;
     } else if (!evidenceBundleId && !req.body.photoFile) {
       return res.status(400).json({
@@ -2475,7 +2447,7 @@ router.post('/pic/prepare-entry', (req, res) => {
  * Mandatory photo evidence blocking
  * POST /api/mvp/pic/verify-ticket
  */
-router.post('/pic/verify-ticket', upload.any(), requirePicOperationalWindow, async (req, res) => {
+router.post('/pic/verify-ticket', uploadEvidence, requirePicOperationalWindow, async (req, res) => {
   try {
     const { picUserId, orderId, notes } = req.body;
     if (!picUserId || !orderId) {
@@ -2484,20 +2456,10 @@ router.post('/pic/verify-ticket', upload.any(), requirePicOperationalWindow, asy
 
     let evidenceBundleId = req.body.evidenceBundleId || null;
     if (req.files && req.files.length > 0) {
-      const encryptedFiles = [];
-      for (const file of req.files) {
-        const fileBuffer = fs.readFileSync(file.path);
-        const encPath = file.path + '.enc';
-        EvidenceStorageService.encryptAndStore(fileBuffer, encPath);
-        encryptedFiles.push({
-          originalname: file.originalname,
-          mimetype: file.mimetype,
-          size: file.size,
-          path: encPath,
-          encrypted: true
-        });
-      }
-      const bundle = await createEvidenceBundle(`ticket-${orderId}`, picUserId, encryptedFiles);
+      const order = state.orders.find(item => item.id === orderId);
+      if (req.user.id !== picUserId || !isPicRole(req.user.role) || !order ||
+          !EventPicService.isPicActiveForEvent(picUserId, order.event_id).active) return res.sendStatus(403);
+      const bundle = await createEvidenceBundle(`ticket-${orderId}`, picUserId, req.files);
       evidenceBundleId = bundle.id;
     }
 
@@ -2562,7 +2524,7 @@ router.post('/pic/operational-stage', async (req, res) => {
  * PIC submits dispute field investigation and evidence
  * POST /api/mvp/pic/dispute-evidence
  */
-router.post('/pic/dispute-evidence', upload.any(), async (req, res) => {
+router.post('/pic/dispute-evidence', uploadEvidence, async (req, res) => {
   try {
     const { disputeId, picUserId, notes, gateStatus } = req.body;
     if (!disputeId || !picUserId) {
@@ -2571,6 +2533,10 @@ router.post('/pic/dispute-evidence', upload.any(), async (req, res) => {
 
     let evidenceBundleId = null;
     if (req.files && req.files.length > 0) {
+      const dispute = state.disputes.find(item => item.id === disputeId);
+      const order = dispute && state.orders.find(item => item.id === dispute.order_id);
+      if (req.user.id !== picUserId || !isPicRole(req.user.role) || !order ||
+          !EventPicService.isPicActiveForEvent(picUserId, order.event_id).active) return res.sendStatus(403);
       const bundle = await createEvidenceBundle(`dispute-${disputeId}`, picUserId, req.files);
       evidenceBundleId = bundle.id;
     }
@@ -3164,7 +3130,42 @@ router.post('/admin/events/:id/cancel', async (req, res) => {
  * Generate signed short-lived URL for PII evidence
  * POST /api/mvp/evidence/signed-url
  */
-router.post('/evidence/signed-url', (req, res) => {
+async function canReadEvidence(req, bundle, requestedOrderId) {
+  if (!bundle || bundle.anonymized || !req.user || String(req.user.status).toUpperCase() !== 'ACTIVE') return false;
+  if (req.adminAuthenticated === true && isAdminIdentity(req.user)) return true;
+  const { ticket_id: subject, uploader_id: uploader } = bundle;
+  const orderMatch = /^(?:gate|ticket)-(.+)$/.exec(subject);
+  const disputeMatch = /^dispute-(.+)$/.exec(subject);
+  const { getMoneyRepository, getMarketplaceRepository } = require('../storage');
+  // Older ticket IDs can also start with `ticket-`. Prefer a real ticket record
+  // over interpreting that prefix as the legacy PIC upload convention.
+  if (!disputeMatch && !subject.startsWith('temp-') && !subject.startsWith('gate-')) {
+    const ticket = await getMarketplaceRepository().getTicketById(subject) || state.tickets.find(t => t.id === subject);
+    if (ticket) return !requestedOrderId && String(req.user.role).toLowerCase() === 'seller' &&
+      uploader === req.user.id && ticket.current_owner_id === req.user.id;
+  }
+  const money = getMoneyRepository();
+  const orderId = orderMatch?.[1] || (disputeMatch && (await money.getDisputeById(disputeMatch[1]))?.order_id);
+  if (!orderId) return !requestedOrderId && !orderMatch && !disputeMatch && /^temp-/.test(subject) &&
+    String(req.user.role).toLowerCase() === 'seller' && uploader === req.user.id;
+  if (requestedOrderId && requestedOrderId !== orderId) return false;
+  const order = await money.getOrderById(orderId);
+  if (!order) return false;
+  const role = String(req.user.role).toLowerCase();
+  if (role === 'buyer') return order.buyer_id === req.user.id;
+  if (role === 'seller') return order.seller_id === req.user.id;
+  const eventId = order.canonical_event_id || order.event_id;
+  if (!isPicRole(role) || !eventId) return false;
+  const assignments = await getMarketplaceRepository().listPicAssignments({ eventId, picUserId: req.user.id, status: 'ACTIVE' });
+  const now = Date.now();
+  return assignments.some(assignment => {
+    const day = Date.parse(assignment.event_date);
+    return assignment.event_id === eventId && assignment.pic_user_id === req.user.id &&
+      assignment.status === 'ACTIVE' && Number.isFinite(day) && Math.abs(now - day) <= 2 * 86400000;
+  });
+}
+
+router.post('/evidence/signed-url', async (req, res) => {
   try {
     const requesterId = getCallerId(req, req.body?.requesterId);
     if (!requesterId || !req.user) {
@@ -3172,34 +3173,30 @@ router.post('/evidence/signed-url', (req, res) => {
     }
 
     const { evidenceId, orderId } = req.body;
-    if (!evidenceId || !orderId) {
-      return res.status(400).json({ error: 'evidenceId and orderId required', code: 'VALIDATION_ERROR' });
+    if (typeof evidenceId !== 'string' || !/^[a-z0-9-]{1,80}$/i.test(evidenceId) ||
+        (orderId !== undefined && (typeof orderId !== 'string' || !/^[a-z0-9_-]{1,100}$/i.test(orderId)))) {
+      return res.status(400).json({ error: 'Invalid evidenceId or orderId', code: 'VALIDATION_ERROR' });
     }
 
-    const permission = EvidenceStorageService.checkAccessPermission({
-      requesterId,
-      requesterRole: req.user.role,
-      orderId
-    });
-
-    if (!permission.allowed) {
-      return res.status(403).json({ error: permission.reason, code: 'EVIDENCE_ACCESS_DENIED' });
+    const bundle = await getEvidenceBundle(evidenceId);
+    if (!await canReadEvidence(req, bundle, orderId)) {
+      return res.status(403).json({ code: 'EVIDENCE_ACCESS_DENIED' });
     }
 
     const signed = EvidenceStorageService.generateSignedToken({
       evidenceId,
       userId: requesterId,
       role: req.user.role,
-      orderId
+      orderId: orderId || '-'
     });
 
-    res.json({
+    res.set('Cache-Control', 'no-store').json({
       success: true,
       signedUrl: `/api/mvp/evidence/${evidenceId}/file?token=${signed.token}`,
       expiresAt: signed.expiresAt
     });
   } catch (err) {
-    res.status(mapRouterError(err)).json({ error: err.message, code: err.code });
+    res.status(503).json({ code: 'EVIDENCE_UNAVAILABLE' });
   }
 });
 
@@ -3207,60 +3204,46 @@ router.post('/evidence/signed-url', (req, res) => {
  * Serve decrypted PII evidence with access logging (UU PDP compliance)
  * GET /api/mvp/evidence/:id/file
  */
-router.get('/evidence/:id/file', async (req, res) => {
+router.get(['/evidence/:id/file', '/evidence/:id/file/:index'], async (req, res) => {
   try {
+    res.set('Cache-Control', 'private, no-store');
+    if (!req.user) return res.status(401).json({ code: 'AUTH_REQUIRED' });
     const { token } = req.query;
-    if (!token) {
-      return res.status(401).json({ error: 'Signed token required', code: 'AUTH_REQUIRED' });
+    let orderId;
+    if (token !== undefined) {
+      const verified = EvidenceStorageService.verifySignedToken(token);
+      if (verified.evidenceId !== req.params.id || verified.userId !== req.user.id || verified.role !== req.user.role) {
+        return res.status(403).json({ code: 'EVIDENCE_ACCESS_DENIED' });
+      }
+      orderId = verified.orderId === '-' ? undefined : verified.orderId;
     }
-
-    const verified = EvidenceStorageService.verifySignedToken(token);
-    if (verified.evidenceId !== req.params.id) {
-      return res.status(403).json({ error: 'Token does not match requested evidence', code: 'EVIDENCE_ACCESS_DENIED' });
-    }
-
-    const permission = EvidenceStorageService.checkAccessPermission({
-      requesterId: verified.userId,
-      requesterRole: verified.role,
-      orderId: verified.orderId
-    });
-
-    if (!permission.allowed) {
-      return res.status(403).json({ error: permission.reason, code: 'EVIDENCE_ACCESS_DENIED' });
+    const bundle = await getEvidenceBundle(req.params.id);
+    if (!await canReadEvidence(req, bundle, orderId)) {
+      return res.status(403).json({ code: 'EVIDENCE_ACCESS_DENIED' });
     }
 
     // Log access to PII evidence under UU PDP
     await EvidenceStorageService.logEvidenceAccess({
       evidenceId: req.params.id,
-      orderId: verified.orderId,
-      accessedBy: verified.userId,
-      role: verified.role,
+      orderId: orderId || null,
+      accessedBy: req.user.id,
+      role: req.user.role,
       accessPurpose: 'INSPECTION_UNDER_UU_PDP',
       ip: req.ip || req.socket?.remoteAddress || '127.0.0.1'
     });
 
-    const bundle = state.evidence_bundles.find(b => b.id === req.params.id);
-    if (!bundle) {
-      return res.status(404).json({ error: 'Evidence bundle not found', code: 'NOT_FOUND' });
-    }
-
     const files = JSON.parse(bundle.files_json);
-    if (!files || files.length === 0) {
-      return res.status(404).json({ error: 'No files in evidence bundle', code: 'NOT_FOUND' });
-    }
-
-    const targetFile = files[0];
-    if (targetFile.encrypted) {
-      const decrypted = EvidenceStorageService.decryptFile(targetFile.path);
-      res.setHeader('Content-Type', targetFile.mimetype || 'image/jpeg');
-      return res.send(decrypted);
-    } else if (fs.existsSync(targetFile.path)) {
-      return res.sendFile(path.resolve(targetFile.path));
-    } else {
-      return res.status(404).json({ error: 'Evidence file not on disk', code: 'NOT_FOUND' });
-    }
+    const index = req.params.index || '0';
+    if (!/^[0-4]$/.test(index) || !files?.[index]) return res.sendStatus(404);
+    const targetFile = files[index];
+    const stored = await readStoredFile(targetFile);
+    const bytes = targetFile.encrypted ? EvidenceStorageService.decrypt(stored) : stored;
+    const type = Object.values(MIME).includes(targetFile.mimetype) ? targetFile.mimetype : 'application/octet-stream';
+    return res.set({ 'Content-Type': type, 'Content-Disposition': 'attachment', 'X-Content-Type-Options': 'nosniff' }).send(bytes);
   } catch (err) {
-    res.status(mapRouterError(err, 403)).json({ error: err.message, code: err.code || 'EVIDENCE_ACCESS_DENIED' });
+    const status = err.status === 404 ? 404 : err.code === 'EVIDENCE_ACCESS_DENIED' ? 403 : 503;
+    res.status(status).json({ code: status === 403 ? 'EVIDENCE_ACCESS_DENIED' :
+      status === 404 ? 'EVIDENCE_FILE_NOT_FOUND' : 'EVIDENCE_UNAVAILABLE' });
   }
 });
 

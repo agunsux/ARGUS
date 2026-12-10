@@ -1,0 +1,33 @@
+# Compose v2.24.4+; invoke only with the explicit isolated project name.
+services:
+  web:
+    env_file: !reset []
+    environment:
+      DATABASE_URL: postgresql://smoke:synthetic-local-only@isolated-db:5432/smoke?sslmode=disable
+      TARGET_DATABASE_URL: ""
+      ARGUS_REAL_SOURCE_SEED: "false"
+      ENABLE_DEMO_SEEDING: "false"
+    networks: [smoke-internal]
+    depends_on:
+      isolated-db:
+        condition: service_healthy
+  nginx:
+    ports: !override
+      - "127.0.0.1:18080:8080"
+    networks: [default, smoke-internal]
+  isolated-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: smoke
+      POSTGRES_USER: smoke
+      POSTGRES_PASSWORD: synthetic-local-only
+    tmpfs: [/var/lib/postgresql/data]
+    networks: [smoke-internal]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "smoke", "-d", "smoke"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+networks:
+  smoke-internal:
+    internal: true

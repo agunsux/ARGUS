@@ -100,7 +100,9 @@ class InMemoryCatalogRepository extends CatalogRepository {
     const candidates = [];
 
     for (const row of this.events.values()) {
-      const effectiveDate = hygiene.getEffectiveEventDateWib(row);
+      const effectiveDate = [hygiene.getEffectiveEventDateWib(row),
+        hygiene.getEffectiveEventDateWib({ start_date: row.end_date }),
+        hygiene.getEffectiveEventDateWib({ start_datetime: row.end_datetime })].filter(Boolean).sort().at(-1);
       if (!effectiveDate || effectiveDate >= todayWib) continue;
 
       const archiveUpper = String(row.archive_status || '').toUpperCase();

@@ -1,4 +1,6 @@
 'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
 const express = require('express');
 const { getBlogStore, CATEGORIES, slugPattern } = require('./store');
 const { words } = require('./GeoSeoScorer');
@@ -119,14 +121,32 @@ async function checkFeeds(store) {
     try { return [path, feeds[path].build(posts) ? 200 : 503]; } catch (_) { return [path, 503]; }
   }));
 }
+const STATIC_SITEMAP_PATH = path.resolve(__dirname, '../../scripts/sitemap-snapshot.xml');
+function readStaticSitemapSnapshot(snapshotPath = STATIC_SITEMAP_PATH) {
+  try {
+    if (fs.existsSync(snapshotPath)) {
+      const xmlText = fs.readFileSync(snapshotPath, 'utf8');
+      if (xmlText && xmlText.includes('<urlset')) return xmlText;
+    }
+  } catch (_) {}
+  return feeds['/sitemap.xml'].build(legacyArticles());
+}
 function createPublicRouter(store = getBlogStore()) {
   const router = express.Router();
   const page = (req, res, next, fn) => Promise.resolve().then(fn).catch(err => {
     if (!res.headersSent) return res.status(503).type('text/plain').send('Layanan blog sementara tidak tersedia.');
     next(err);
   });
-  for (const [path, feed] of Object.entries(feeds)) router.get(path === '/blog/rss.xml' ? [path, '/blog/feed.xml'] : path, (req, res, next) => page(req, res, next, async () => {
-    res.set('Cache-Control', 'no-store').type(feed.type).send(feed.build(path === '/robots.txt' ? null : await allPublic(store)));
+  for (const [routePath, feed] of Object.entries(feeds)) router.get(routePath === '/blog/rss.xml' ? [routePath, '/blog/feed.xml'] : routePath, (req, res, next) => page(req, res, next, async () => {
+    if (routePath === '/sitemap.xml') {
+      try {
+        return res.set('Cache-Control', 'no-store').type(feed.type).send(feed.build(await allPublic(store)));
+      } catch (err) {
+        console.warn('[blogRouter] /sitemap.xml falling back to static snapshot:', err && (err.code || err.message) ? (err.code || err.message) : 'UNKNOWN');
+        return res.set('Cache-Control', 'no-store').type(feed.type).send(readStaticSitemapSnapshot());
+      }
+    }
+    res.set('Cache-Control', 'no-store').type(feed.type).send(feed.build(routePath === '/robots.txt' ? null : await allPublic(store)));
   }));
   router.get(['/blog', '/guides'], (req, res, next) => page(req, res, next, async () => {
     const lang = resolveRequestLocale(req);

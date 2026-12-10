@@ -16,11 +16,10 @@
  */
 
 const crypto = require('crypto');
-const path = require('path');
-const fs = require('fs');
+const hygiene = require('./CatalogHygienePolicy');
 
 const { canonicalRegistry } = require('./CanonicalEventRegistry');
-const { EventTemporalLifecycleEngine, LIFECYCLE_STATUS } = require('./EventTemporalLifecycleEngine');
+const { EventTemporalLifecycleEngine } = require('./EventTemporalLifecycleEngine');
 const { HeroSelectionService, MIN_QUALIFYING_PRICE } = require('./HeroSelectionService');
 const { CuratedCatalogPolicy, OFFICIAL_MIN_TICKET_PRICE } = require('./CuratedCatalogPolicy');
 const { EventChangeTrackingService } = require('./EventChangeTrackingService');
@@ -29,7 +28,6 @@ const { LoketAdapter } = require('./adapters/LoketAdapter');
 const { GoersAdapter } = require('./adapters/GoersAdapter');
 const { EventIngestionPipeline } = require('./EventIngestionPipeline');
 const { OfficialSourceSnapshotStore } = require('./OfficialSourceSnapshotStore');
-const { TechnicalSEOService } = require('../seo/TechnicalSEOService');
 const { isUnverifiedLead, checkCatalogBatch, normalizeProviderKey } = require('./CatalogSafety');
 
 class DailyCatalogRefreshService {
@@ -38,7 +36,6 @@ class DailyCatalogRefreshService {
     this.goersAdapter = options.goersAdapter || new GoersAdapter();
     this.ingestionPipeline = options.ingestionPipeline || new EventIngestionPipeline();
     this.minQualifyingPrice = options.minQualifyingPrice || OFFICIAL_MIN_TICKET_PRICE;
-    this.discoveryWindowDays = options.discoveryWindowDays || 90;
 
     this._isSyncRunning = false;
     this.lastRun = null;
@@ -92,15 +89,8 @@ class DailyCatalogRefreshService {
     // 1. Authoritative Clock (Asia/Jakarta)
     const asOfInput = options.asOfDate || process.env.SIMULATE_NOW || new Date();
     const now = (asOfInput instanceof Date) ? asOfInput : new Date(asOfInput);
-    const wibDate = date => new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit'
-    }).format(date);
-    const asOfDateStr = wibDate(now);
-
-    const windowStartDate = new Date(now);
-    const windowEndDate = new Date(now.getTime() + this.discoveryWindowDays * 24 * 60 * 60 * 1000);
-    const windowStartStr = wibDate(windowStartDate);
-    const windowEndStr = wibDate(windowEndDate);
+    const asOfDateStr = hygiene.getTodayWibIso(now);
+    const { from: windowStartStr, through: windowEndStr } = hygiene.eventWindow(asOfDateStr);
 
     const telemetry = {
       run_id: runId,
@@ -137,32 +127,6 @@ class DailyCatalogRefreshService {
       const allEvents = canonicalRegistry.getAllEvents();
       telemetry.events_evaluated = allEvents.length;
 
-      const archivePastEvents = () => { for (const ev of allEvents) {
-        const isPast = !EventTemporalLifecycleEngine.isEventUpcoming(ev, now);
-        const prevStatus = ev.status;
-        const prevArchiveStatus = ev.archive_status;
-
-        if (isPast) {
-          telemetry.events_expired++;
-          if (!options.dryRun) {
-            ev.status = 'COMPLETED';
-            ev.lifecycle_status = LIFECYCLE_STATUS.COMPLETED;
-            ev.archive_status = 'ARCHIVED';
-            ev.archived_at = ev.archived_at || now.toISOString();
-            ev.homepage_visibility = false;
-            ev.public_upcoming = false;
-            // Public visibility for past detail pages is retained with completed banner
-          }
-          telemetry.audit_log.push({
-            event_id: ev.id || ev.event_id,
-            slug: ev.slug,
-            action: 'EXPIRE_AND_ARCHIVE',
-            reason: `Event end date has concluded relative to ${asOfDateStr}`,
-            previous_status: prevStatus,
-            new_status: 'COMPLETED'
-          });
-        }
-      } };
 
       // -----------------------------------------------------------------------
       // STEP 2: DISCOVERY SOURCE 1 — LOKET.COM (API + SNAPSHOT)
@@ -199,7 +163,6 @@ class DailyCatalogRefreshService {
         this.runHistory.unshift(telemetry);
         return telemetry;
       }
-      archivePastEvents();
 
       // Filter and qualify Loket events
       for (const item of rawLoketEvents) {
@@ -208,7 +171,7 @@ class DailyCatalogRefreshService {
         if (!itemDate) continue;
 
         // Date window check: [now, now + 90 days]
-        if (itemDate < windowStartStr || itemDate > windowEndStr) {
+        if (!hygiene.isInEventWindow(item, asOfDateStr)) {
           continue;
         }
 
@@ -338,20 +301,7 @@ class DailyCatalogRefreshService {
         selection_score: h.selection_score
       }));
 
-      // -----------------------------------------------------------------------
-      // STEP 5: SITEMAP XML REFRESH
-      // -----------------------------------------------------------------------
-      try {
-        const sitemapXml = TechnicalSEOService.generateSitemapXml();
-        const sitemapPath = path.resolve(__dirname, '../../public/sitemap.xml');
-        if (fs.existsSync(path.dirname(sitemapPath))) {
-          fs.writeFileSync(sitemapPath, sitemapXml, 'utf8');
-          telemetry.sitemap_refreshed = true;
-        }
-      } catch (seoErr) {
-        telemetry.sitemap_refreshed = false;
-        telemetry.sitemap_error = seoErr.message;
-      }
+      // The sitemap is generated by its HTTP route, never written here.
 
       // Finalize run
       telemetry.status = 'SUCCESS';

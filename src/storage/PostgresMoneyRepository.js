@@ -89,6 +89,9 @@ class PostgresMoneyRepository extends MoneyRepository {
           idleTimeoutMillis: process.env.NODE_ENV === 'test' ? 500 : 10000,
           connectionTimeoutMillis: 10000
         });
+        this.pool.on('error', (err) => {
+          console.warn('[MoneyRepository] Unexpected idle client error:', err && (err.code || err.message) ? (err.code || err.message) : 'UNKNOWN');
+        });
 
         await this.pool.query('SELECT NOW()');
         await assertTestDatabaseIsolation(this.pool);
@@ -1349,6 +1352,18 @@ class PostgresMoneyRepository extends MoneyRepository {
     }
     const res = await this.query('SELECT * FROM financial_disputes WHERE order_id = $1', [orderId]);
     return res.rows[0] || null;
+  }
+
+  async getDisputeById(id) {
+    await this.ensureInitialized();
+    if (this.degraded) {
+      if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
+        throw new Error('[MoneyRepository] Production database is degraded / unavailable.');
+      }
+      return this.fallbackRepo.getDisputeById(id);
+    }
+    const res = await this.query('SELECT * FROM financial_disputes WHERE id = $1 OR dispute_id = $1', [id]);
+    return res.rows.length === 1 ? res.rows[0] : null;
   }
 
   async listDisputesByBuyerId(buyerId) {

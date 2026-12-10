@@ -1,8 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
+const { uploadEvidence } = require('../verification/privateEvidence');
 const { v4: uuidv4 } = require('uuid');
 
 const { db, get, all, run } = require('../database');
@@ -12,26 +10,6 @@ const { explainDecision } = require('./explain');
 const { validateSettlement } = require('../settlement/escrow');
 const { requireAdminApiKey } = require('../middleware/adminApiKeyAuth');
 const { enforceNoTransactions } = require('../config/marketplaceMode');
-
-// Configure multer storage
-const uploadsDir = process.env.VERCEL
-  ? '/tmp/uploads'
-  : path.resolve(__dirname, '../../uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, uploadsDir);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-  }
-});
-
-const upload = multer({ storage: storage });
 
 /**
  * Endpoint 1: Public ticket verification lookup (Replays events)
@@ -75,9 +53,10 @@ router.get('/ticket/:id/verify', async (req, res) => {
  * Endpoint 2: Submit ticket & upload evidence bundle
  * POST /api/tickets/submit
  */
-router.post('/tickets/submit', enforceNoTransactions, upload.any(), async (req, res) => {
+router.post('/tickets/submit', enforceNoTransactions, uploadEvidence, async (req, res) => {
   try {
     const { ticketId, eventId, sellerId, seatInfo, price } = req.body;
+    if (req.files?.length && req.user.id !== sellerId) return res.sendStatus(403);
     
     if (!ticketId || !eventId || !sellerId || !seatInfo || !price) {
       return res.status(400).json({ error: 'Missing required ticket fields' });

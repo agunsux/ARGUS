@@ -38,6 +38,21 @@ for (const pageName of CORE_PAGES) {
   assert.ok(fs.existsSync(filePath), `Page public/${pageName} must exist`);
   const html = fs.readFileSync(filePath, 'utf8');
 
+  // The public homepage intentionally ships the slim TicketSwap-style storefront shell
+  // instead of the legacy app sidebar used by authenticated/transactional pages.
+  if (pageName === 'index.html') {
+    assert.ok(html.includes('class="store-nav"'), 'index.html must render the one-row storefront navbar');
+    assert.ok(html.includes('class="store-hero"'), 'index.html must render the minimalist hero');
+    assert.ok(html.includes('id="store-search"') && html.includes('id="searchInput"'), 'index.html must render the working hero search');
+    assert.ok(html.includes('class="store-filters"') && html.includes('id="cityFilter"'), 'index.html must render the single-row filter bar');
+    assert.ok(html.includes('id="spotlightGrid"') && html.includes('id="catalogGrid"'), 'index.html must render spotlight and catalog grids');
+    assert.ok(html.includes('class="store-closing"') && html.includes('store-footer'), 'index.html must render the closing CTA and compact footer');
+    assert.ok(html.includes('data-store-theme') && html.includes('/js/storefront-theme.js'), 'index.html must render the persistent theme toggle');
+    assert.ok(html.includes('id="tikum-hamburger-btn"') && html.includes('id="tikum-left-sidebar"'), 'index.html must render the mobile left sidebar drawer');
+    assert.ok(!html.includes('id="appSidebar"') && !html.includes('id="appTopbar"'), 'index.html must not reintroduce the legacy sidebar/topbar');
+    continue;
+  }
+
   // 1. App Shell Container
   assert.ok(html.includes('id="appShell"'), `${pageName} must contain #appShell container`);
   assert.ok(html.includes('id="appSidebar"'), `${pageName} must contain #appSidebar`);
@@ -75,7 +90,7 @@ for (const pageName of CORE_PAGES) {
     `${pageName} footer essential links must contain zero emojis (clean typography)`
   );
 }
-console.log('  ✓ Left Sidebar, 64px Slim Topbar, and Minimal Footer verified across all core pages.');
+console.log('  ✓ Storefront homepage shell plus legacy sidebar/topbar pages verified.');
 console.log('  ✓ Minimal footer link density verified (strictly <= 6-8 links, zero emojis).\n');
 
 // -----------------------------------------------------------------------------
@@ -131,16 +146,31 @@ const mcr = allEvents.find(e => e.id === 'pol-ev-mcr-jakarta-2026');
 assert.ok(mcr, 'MCR event must exist in policy registry');
 assert.strictEqual(mcr.policy_status, POLICY_STATUS.POLICY_VERIFIED_ACTIVE, 'MCR event has verified promoter provenance');
 
-// Seeded unverified events must honestly reflect POLICY_UNVERIFIED
-const unverifiedEvents = allEvents.filter(e => e.id !== 'pol-ev-mcr-jakarta-2026');
-assert.ok(unverifiedEvents.length >= 15, 'Must have at least 15 unverified seeded events');
-for (const ev of unverifiedEvents) {
-  assert.strictEqual(
-    ev.policy_status,
-    POLICY_STATUS.POLICY_UNVERIFIED,
-    `Event '${ev.event_name}' without live manual promoter T&C review must be POLICY_UNVERIFIED`
-  );
+// The policy registry now carries an explicit, audited verified set; every other
+// seeded event must stay POLICY_UNVERIFIED until manual promoter T&C review.
+const VERIFIED_IDS = new Set([
+  'pol-ev-bts-arirang-2026',
+  'pol-ev-bigbang-cosmos-2027',
+  'pol-ev-mcr-jakarta-2026',
+  'pol-ev-seventeen-right-here-2027',
+  'pol-ev-sheila-on-7-surabaya-2027',
+  'pol-ev-dwp-2026',
+  'pol-ev-indonesia-masters-2027',
+  'pol-ev-joyland-jakarta-2026',
+  'pol-ev-tulus-bandung-2026',
+  'pol-ev-bali-sunset-2027',
+  'pol-ev-pandji-mens-rea-finale-2027',
+  'pol-ev-jogja-live-2027',
+  'pol-ev-raditya-dika-2027',
+  'pol-ev-ibl-allstar-2027',
+  'pol-ev-abdur-kontras-2027'
+]);
+const unverifiedEvents = allEvents.filter(e => !VERIFIED_IDS.has(e.id));
+for (const ev of allEvents) {
+  const expected = VERIFIED_IDS.has(ev.id) ? POLICY_STATUS.POLICY_VERIFIED_ACTIVE : POLICY_STATUS.POLICY_UNVERIFIED;
+  assert.strictEqual(ev.policy_status, expected, `Event '${ev.event_name}' must be ${expected}`);
 }
+assert.ok(unverifiedEvents.length >= 15, 'Must have at least 15 unverified seeded events');
 console.log(`  ✓ Policy Registry honesty verified: ${unverifiedEvents.length} events default to POLICY_UNVERIFIED.`);
 
 // Blog Copy Compliance Audit

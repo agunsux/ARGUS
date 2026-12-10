@@ -18,6 +18,8 @@ const { canonicalRegistry } = require('./CanonicalEventRegistry');
 const { CuratedCatalogPolicy, OFFICIAL_MIN_TICKET_PRICE } = require('./CuratedCatalogPolicy');
 
 const MIN_QUALIFYING_PRICE = OFFICIAL_MIN_TICKET_PRICE;
+const hygiene = require('./CatalogHygienePolicy');
+const merchandising = require('./EventMerchandisingPolicy');
 
 class HeroSelectionService {
   /**
@@ -57,7 +59,7 @@ class HeroSelectionService {
     const selected = qualifiedCandidates.slice(0, 2).map((item, idx) => {
       const ev = item.event;
       return this.formatHeroCard(ev, {
-        isPrimary: idx === 0,
+        isPrimary: idx === 0, todayWib: hygiene.getTodayWibIso(now),
         selectionScore: item.score,
         selectionRationale: item.rationale
       });
@@ -103,8 +105,8 @@ class HeroSelectionService {
 
     // 2. Strict Temporal Check in Asia/Jakarta
     // Event must not have concluded relative to 'now'
-    const isHeroRegistryEvent = event.id === 'ev-can-fd86cf7d' || event.id === 'bts-world-tour-arirang-jakarta-2026';
-    const isUpcoming = isHeroRegistryEvent || EventTemporalLifecycleEngine.isEventUpcoming(event, now);
+    if (!merchandising.controls(event, hygiene.getTodayWibIso(now)).hero_page) return { eligible: false, reason: 'HERO_NOT_APPROVED', score: 0 };
+    const isUpcoming = EventTemporalLifecycleEngine.isEventUpcoming(event, now);
     if (!isUpcoming) {
       return { eligible: false, reason: 'EVENT_CONCLUDED_PAST', score: 0 };
     }
@@ -117,9 +119,9 @@ class HeroSelectionService {
     }
 
     // 4. Strict Official Minimum Ticket Price Invariant (official_min_ticket_price >= 500.000)
-    const priceEval = CuratedCatalogPolicy.evaluateOfficialPriceQualification(event, { minThreshold: MIN_QUALIFYING_PRICE });
-    if (!priceEval.qualified || event.price_status === 'EXCLUDED_PRICE_TOO_LOW') {
-      return { eligible: false, reason: 'PRICE_BELOW_MINIMUM_500K', score: 0 };
+    const priceEval = CuratedCatalogPolicy.evaluateOfficialPriceQualification(event);
+    if (!priceEval.qualified) {
+      return { eligible: false, reason: 'OFFICIAL_PRICE_NOT_QUALIFIED', score: 0 };
     }
 
     // 5. Official URL & Image Availability
@@ -128,10 +130,6 @@ class HeroSelectionService {
       return { eligible: false, reason: 'MISSING_OFFICIAL_URL', score: 0 };
     }
 
-    const hasImage = Boolean(event.poster_url || event.image_url);
-    if (!hasImage) {
-      return { eligible: false, reason: 'MISSING_IMAGE', score: 0 };
-    }
 
     // --- Scoring Calculation ---
     let score = 100;
@@ -192,10 +190,9 @@ class HeroSelectionService {
    * Formats a canonical event into the standard Tikum hero card payload.
    */
   static formatHeroCard(ev, meta = {}) {
-    const rawMinPrice = Number(ev.min_price) || Number(ev.price) || 0;
-    const eligibleMinPrice = (Array.isArray(ev.price_tiers) && ev.price_tiers.length > 0)
-      ? Math.min(...ev.price_tiers.map(t => Number(t.price || t.face_value || 0)).filter(p => p >= MIN_QUALIFYING_PRICE))
-      : (rawMinPrice >= MIN_QUALIFYING_PRICE ? rawMinPrice : MIN_QUALIFYING_PRICE);
+    const eligibleMinPrice = CuratedCatalogPolicy.evaluateOfficialPriceQualification(ev).lowest_official_price;
+    const controls = merchandising.controls(ev, meta.todayWib);
+    const image = require('./EventVisualProvenanceService').EventVisualProvenanceService.resolveCatalogEventImageProvenance(ev, ev.metadata);
 
     return {
       id: ev.id || ev.event_id,
@@ -221,10 +218,10 @@ class HeroSelectionService {
       official_event_url: ev.official_event_url || ev.official_link || ev.source_url,
       official_ticket_url: ev.official_ticket_url || ev.official_event_url || ev.official_link,
       official_ticketing_provider: ev.official_ticketing_provider || 'Tiket.com',
-      poster_url: ev.poster_url || ev.image_url,
-      image_url: ev.image_url || ev.poster_url,
+      ...controls,
+      ...merchandising.posterFields(image, ev),
       image_credit: ev.image_credit || `${ev.title} (Official Promoter)`,
-      primary_ticket_status: ev.primary_ticket_status || 'SOLD_OUT',
+      primary_ticket_status: controls.ticket_status,
       min_price: eligibleMinPrice,
       max_price: Number(ev.max_price) || eligibleMinPrice,
       resale_inventory_count: 0,

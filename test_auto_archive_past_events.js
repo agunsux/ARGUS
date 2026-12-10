@@ -371,13 +371,16 @@ function httpReq(port, method, reqPath, { headers = {}, body = null } = {}) {
 }
 
 (async () => {
-  await check('vercel.json registers /api/cron/archive-past-events on "5 17 * * *" (00:05 WIB) while preserving existing crons', () => {
+  await check('GitHub Actions owns the 00:05 WIB archive; legacy Vercel archives are unscheduled', () => {
     const raw = fs.readFileSync(path.resolve(__dirname, 'vercel.json'), 'utf8');
     const cfg = JSON.parse(raw);
     assert(Array.isArray(cfg.crons), 'vercel.json crons must be an array');
-    const entry = cfg.crons.find(c => c.path === '/api/cron/archive-past-events');
-    assert(entry, 'Missing /api/cron/archive-past-events in vercel.json');
-    assert.strictEqual(entry.schedule, '5 17 * * *');
+    const archivePaths = new Set(['/api/cron/archive-past-events', '/api/discovery/lifecycle/cron', '/api/cron/lifecycle']);
+    assert(!cfg.crons.some(c => archivePaths.has(c.path)), 'Vercel must not schedule an archive');
+    const workflow = fs.readFileSync(path.resolve(__dirname, '.github/workflows/tikum-automation.yml'), 'utf8');
+    assert.match(workflow, /schedule:\s*\n\s*- cron: '5 17 \* \* \*'/);
+    assert.match(workflow, /secrets\.CRON_SECRET/);
+    assert.match(workflow, /https:\/\/tikum\.app\/api\/cron\/archive-past-events/);
     assert(cfg.crons.some(c => c.path === '/api/cron/catalog-refresh'), 'Existing catalog-refresh cron preserved');
   });
 

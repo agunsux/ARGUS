@@ -5,6 +5,9 @@ const trustApi = require('./public/trust_api');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const { proxyHops } = require('./config/reverseProxy');
+const { createReadiness } = require('./observability/readiness');
+app.set('trust proxy', proxyHops());
 
 // Admin CSV promoter import accepts larger JSON payloads (CSV up to 2 MB).
 // Scoped parser must run BEFORE the default 100kb json parser so it wins.
@@ -35,9 +38,12 @@ const { egressTrackerMiddleware } = require('./middleware/egressTracker');
 app.use(egressTrackerMiddleware);
 
 // Initialize DB
-const dbPromise = initializeDatabase().catch(err => {
-  console.error('Failed to initialize database:', err);
+const dbPromise = initializeDatabase().then(() => true).catch(err => {
+  console.error('Failed to initialize database:', err.code || 'INITIALIZATION_FAILED');
+  return false;
 });
+app.get('/api/health', createReadiness({ initialized: dbPromise }));
+app.use('/uploads', (req, res) => res.sendStatus(404));
 
 // Ensure database tables are created before handling any request
 app.use(async (req, res, next) => {
@@ -82,12 +88,6 @@ app.post('/api/mvp/auth/login', (req, res, next) => {
 // Cookie-authenticated admin mutations outside the /api/admin namespace also need CSRF protection.
 app.use((req, res, next) => req.adminAuthenticated ? adminOrigin(req, res, next) : next());
 
-// Serve uploads folder statically for evidence check debugging
-const uploadsDir = process.env.VERCEL
-  ? '/tmp/uploads'
-  : path.resolve(__dirname, '../uploads');
-app.use('/uploads', express.static(uploadsDir));
-
 // Canonical Host Enforcement: Redirect legacy public Vercel hostnames to https://tikum.app
 const LEGACY_PUBLIC_HOSTS = new Set([
   'argus-trust-infrastructure.vercel.app',
@@ -96,7 +96,7 @@ const LEGACY_PUBLIC_HOSTS = new Set([
 ]);
 
 app.use((req, res, next) => {
-  const rawHost = req.headers['x-forwarded-host'] || req.headers.host || '';
+  const rawHost = req.hostname || '';
   const host = rawHost.split(':')[0].toLowerCase();
   if (LEGACY_PUBLIC_HOSTS.has(host)) {
     const targetUrl = `https://tikum.app${req.originalUrl || req.url || '/'}`;
@@ -111,6 +111,12 @@ app.use(require('./blog/blogRouter').createPublicRouter());
 // Institutional and static file delivery
 const publicDir = path.resolve(__dirname, '../public');
 const sendFileOpts = { dotfiles: 'allow' };
+
+// Scope the image policy to the public storefront, not account/payment routes.
+app.get(['/', '/index.html', '/events', '/events/:slug'], (req, res, next) => {
+  res.setHeader('Content-Security-Policy', "img-src 'self' data: https:");
+  next();
+});
 
 function wantsHtml(req) {
   const accept = req.headers.accept || '';
@@ -382,31 +388,12 @@ app.use((err, req, res, next) => {
 
 // Start listener only when running standalone locally
 if (require.main === module && !process.env.VERCEL) {
-  const { startOfferExpiryJob } = require('./jobs/offerExpiryJob');
-  const { startPublishingSchedulerJob } = require('./content/PublishingScheduler');
-  const { EventTemporalLifecycleEngine } = require('./discovery/EventTemporalLifecycleEngine');
-  startOfferExpiryJob();
-  startPublishingSchedulerJob();
-  dbPromise.then(async () => {
-    try {
-      const { canonicalRegistry } = require('./discovery/CanonicalEventRegistry');
-      await canonicalRegistry.hydrateFromRepository().catch(() => {});
-      await EventTemporalLifecycleEngine.reconcileAllEvents();
-      // Periodic temporal lifecycle reconciliation (every 10 minutes)
-      setInterval(() => {
-        EventTemporalLifecycleEngine.reconcileAllEvents().catch(err => {
-          console.error('[EventTemporalLifecycleEngine] Periodic reconciliation error:', err);
-        });
-      }, 10 * 60 * 1000).unref();
-    } catch (e) {
-      console.error('Initial event lifecycle reconciliation error:', e);
-    }
-    app.listen(PORT, () => {
-      console.log(`==================================================`);
-      console.log(`  ARGUS Trust Infrastructure running on port ${PORT}`);
-      console.log(`  Database loaded: src/database.js`);
-      console.log(`==================================================`);
-    });
+  const { startInternalScheduler } = require('./jobs/internalScheduler');
+  app.listen(PORT, process.env.BIND_HOST || '127.0.0.1', () => {
+    console.log(`ARGUS Trust Infrastructure listening on port ${PORT}`);
+  });
+  dbPromise.then(ready => ready && startInternalScheduler()).catch(() => {
+    console.error('[Scheduler] Startup failed');
   });
 }
 

@@ -46,18 +46,31 @@ const SOURCE_CAPABILITIES = {
   }
 };
 
-const OFFICIAL_MIN_TICKET_PRICE = 500000;
+const OFFICIAL_MIN_TICKET_PRICE = 300000;
 
 const CURRENCY_MIN_THRESHOLDS = {
-  IDR: 500000,
-  SGD: 40,
-  MYR: 150,
-  THB: 1000,
-  PHP: 1000,
-  VND: 100000
+  IDR: OFFICIAL_MIN_TICKET_PRICE
 };
 
+function biThreshold(currency) {
+  if (!['SGD', 'MYR', 'THB', 'PHP'].includes(currency)) return null;
+  try {
+    const snapshot = JSON.parse(process.env.TIKUM_BI_FX_JSON || '{}');
+    const { buy, sell, unit } = snapshot.rates?.[currency] || {};
+    const age = Date.parse(require('./CatalogHygienePolicy').getTodayWibIso()) - Date.parse(snapshot.date);
+    if (!(age >= 0 && age <= 4 * 86400000) || ![buy, sell, unit].every(n => Number.isFinite(n) && n > 0) || sell < buy) return null;
+    return OFFICIAL_MIN_TICKET_PRICE / ((buy + sell) / (2 * unit));
+  } catch (_) { return null; }
+}
+
 class CuratedCatalogPolicy {
+  static getComparablePriceIdr(amount, currency) {
+    if (!Number.isFinite(amount) || amount <= 0) return null;
+    if (currency === 'IDR') return amount;
+    const threshold = biThreshold(currency);
+    return threshold ? amount * (OFFICIAL_MIN_TICKET_PRICE / threshold) : null;
+  }
+
   static get OFFICIAL_MIN_TICKET_PRICE() {
     return OFFICIAL_MIN_TICKET_PRICE;
   }
@@ -98,7 +111,11 @@ class CuratedCatalogPolicy {
     const currency = (eventData.currency || eventData.currency_code || (eventData.country === 'Singapore' ? 'SGD' : eventData.country === 'Malaysia' ? 'MYR' : eventData.country === 'Thailand' ? 'THB' : eventData.country === 'Philippines' ? 'PHP' : eventData.country === 'Vietnam' ? 'VND' : 'IDR')).toUpperCase();
     const minThreshold = typeof options.minThreshold === 'number'
       ? options.minThreshold
-      : (CURRENCY_MIN_THRESHOLDS[currency] || OFFICIAL_MIN_TICKET_PRICE);
+      : (CURRENCY_MIN_THRESHOLDS[currency] || biThreshold(currency));
+    if (minThreshold === null) return {
+      qualified: false, meets_threshold: false, status: 'PENDING_VERIFICATION',
+      lowest_official_price: null, highest_official_price: null, reason: 'BI_FX_REQUIRED'
+    };
 
     let lowestOfficialPrice = null;
     let highestOfficialPrice = null;
