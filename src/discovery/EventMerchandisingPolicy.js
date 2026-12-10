@@ -14,7 +14,8 @@ function controls(event, todayWib) {
   const resale = data.resale_listing_enabled === true && transfer !== null && transfer !== 'NON_TRANSFERABLE_ID_LOCK' &&
     hygiene.isPublicWindowEvent(event, todayWib);
   const soldOut = ticket === 'SOLD_OUT' || ticket === 'PARTIAL_SOLD_OUT_HIGH_DEMAND';
-  const approvedHero = resale && soldOut && data.ticket_status_verified === true &&
+  const heroEligible = transfer !== 'BELOW_FACE_VALUE_ONLY' && transfer !== 'NON_TRANSFERABLE_ID_LOCK';
+  const approvedHero = heroEligible && resale && soldOut && data.ticket_status_verified === true &&
     data.hero_approved === true && pic === 'ACTIVE_JAKARTA';
   return {
     transfer_policy: transfer,
@@ -22,8 +23,8 @@ function controls(event, todayWib) {
     ticket_status: ticket,
     resale_listing_enabled: resale,
     hero_page: approvedHero,
-    hero_candidate: soldOut && data.ticket_status_verified === true && hygiene.isPublicWindowEvent(event, todayWib) &&
-      transfer !== 'NON_TRANSFERABLE_ID_LOCK',
+    hero_candidate: heroEligible && hygiene.isPublicWindowEvent(event, todayWib) &&
+      (data.hero_candidate === true || (data.hero_candidate !== false && soldOut)),
     routing_bucket: approvedHero ? 'HERO_PAGE' : 'STANDARD_CATALOG'
   };
 }

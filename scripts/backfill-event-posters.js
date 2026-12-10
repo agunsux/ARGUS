@@ -166,11 +166,20 @@ function snapshotEntry(row, url, fields) {
     previous_image_metadata:Object.fromEntries(keys.filter(key => Object.hasOwn(row.metadata || {},key)).map(key => [key,row.metadata[key]])) };
 }
 
+function parseScope(args) {
+  const [mode, scope] = args;
+  const ids = scope?.startsWith('--ids=') ? scope.slice(6).split(',') : [];
+  if (args.length !== 2 || !['--dry-run', '--apply'].includes(mode) || !ids.length || ids.length > 100 ||
+      ids.some(id => !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 64) || new Set(ids).size !== ids.length) {
+    throw new Error('REQUIRE_MODE_AND_EXPLICIT_IMPORT_IDS');
+  }
+  return { apply: mode === '--apply', ids };
+}
+
 async function main(args) {
-  if (args.length > 1 || args.some(a => !['--dry-run','--apply'].includes(a))) throw new Error('USE_--dry-run_OR_--apply');
-  const apply = args[0] === '--apply';
+  const { apply, ids } = parseScope(args);
   const snapshotPath = process.env.TIKUM_POSTER_SNAPSHOT_PATH;
-  const directOnly = process.env.TIKUM_POSTER_DIRECT_ONLY === 'true';
+  const directOnly = true; // Scoped catalog rollout is direct-HTTPS only, never a mirror upload.
   const exclude = new Set((process.env.TIKUM_POSTER_SKIP_SLUGS || '').split(',').map(s => s.trim()).filter(Boolean));
   if (snapshotPath && !directOnly) throw new Error('SNAPSHOT_REQUIRES_DIRECT_ONLY');
   const pool = createConfiguredPool(process.env.DATABASE_URL, { max:1 });
@@ -181,13 +190,16 @@ async function main(args) {
   const mirrorReady = Boolean(!directOnly && cfg && key && process.env.TIKUM_POSTER_OFF_VPS === 'true');
   const client = await pool.connect().catch(async err => { await pool.end(); throw err; });
   try {
-    const { rows } = await client.query(`SELECT id, slug, is_verified, official_event_url, official_ticket_url, metadata FROM canonical_events WHERE true ${active} ORDER BY id`);
+    const { rows } = await client.query(`SELECT id, slug, is_verified, poster_verification_status, official_event_url, official_ticket_url, metadata
+      FROM canonical_events WHERE id = ANY($1::text[]) AND metadata ? 'verified_import_fingerprint' ${active} ORDER BY id`, [ids]);
+    if (rows.length !== ids.length) throw new Error('IMPORT_IDS_MISSING_OR_INELIGIBLE');
     const plan = []; let blocking = false;
     const counts = {};
     for (const row of rows) {
       let result;
       try {
-        result = exclude.has(row.slug) ? { status:'SKIP_MANUAL_REVIEW' }
+        result = row.metadata?.image_verified === true || /^(?:VERIFIED|PRIMARY_SOURCE_VERIFIED)$/i.test(row.poster_verification_status || '')
+          ? { status:'KEEP_VERIFIED' } : exclude.has(row.slug) ? { status:'SKIP_MANUAL_REVIEW' }
           : row.is_verified ? await findPoster(row) : { status:'SKIP_UNVERIFIED_EVENT' };
       }
       catch (err) { result = { status:`CHECK_ERROR_${/^[A-Z0-9_]+$/.test(err.code || '') ? err.code : 'UNEXPECTED'}` }; }
@@ -240,4 +252,4 @@ if (require.main === module) main(process.argv.slice(2)).catch(err => {
   const safe = /^[A-Z0-9_-]+$/.test(err.code || err.message || '') ? (err.code || err.message) : 'BACKFILL_FAILED';
   console.error(safe); process.exitCode = 1;
 });
-module.exports = { imageDimensions, metaImages, findPoster, get, webp };
+module.exports = { imageDimensions, metaImages, findPoster, get, webp, parseScope };

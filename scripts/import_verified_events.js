@@ -7,6 +7,7 @@ const hygiene = require('../src/discovery/CatalogHygienePolicy');
 const { EventDeduplicationService } = require('../src/discovery/EventDeduplicationService');
 const { EventVisualProvenanceService } = require('../src/discovery/EventVisualProvenanceService');
 const { OFFICIAL_MIN_TICKET_PRICE } = require('../src/discovery/CuratedCatalogPolicy');
+const { TRANSFER_POLICIES, PIC_STATUSES, TICKET_STATUSES } = require('../src/discovery/EventMerchandisingPolicy');
 
 const publicDir = path.resolve(__dirname, '../public');
 const categories = new Set(['SPORTS', 'COMEDY', 'CONCERT', 'FESTIVAL', 'THEATER', 'KPOP']);
@@ -23,7 +24,7 @@ function httpsUrl(value) {
   } catch (_) { return null; }
 }
 
-function normalize({ raw, trustedHosts, todayWib, now }) {
+function identity(raw) {
   const id = text(raw?.id), slug = text(raw?.slug) || id;
   const canonical_name = text(raw?.canonical_name), venue_name = text(raw?.venue), city = text(raw?.city);
   const category = hygiene.normalizeCategory(text(raw?.category));
@@ -31,9 +32,17 @@ function normalize({ raw, trustedHosts, todayWib, now }) {
   const parsed = new Date(`${start_date}T00:00:00Z`);
   if (![id, slug].every(s => s.length <= 64 && slugPattern.test(s))) throw new Error('INVALID_ID_OR_SLUG');
   if (![canonical_name, city, venue_name].every(validText)) throw new Error('NAME_VENUE_CITY_REQUIRED');
-  if (!categories.has(category)) throw new Error('INVALID_CATEGORY');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start_date) || !Number.isFinite(+parsed) ||
-      parsed.toISOString().slice(0, 10) !== start_date || start_date < todayWib) throw new Error('INVALID_OR_PAST_WIB_DATE');
+      parsed.toISOString().slice(0, 10) !== start_date) throw new Error('INVALID_OR_PAST_WIB_DATE');
+  return { id, slug, canonical_name, venue_name, city, category, start_date };
+}
+
+function normalize({ raw, trustedHosts, todayWib, now }) {
+  const base = identity(raw);
+  const { id, category, start_date } = base;
+  if (!categories.has(category)) throw new Error('INVALID_CATEGORY');
+  if (start_date < todayWib) throw new Error('INVALID_OR_PAST_WIB_DATE');
+  if (!hygiene.isInEventWindow(base, todayWib)) throw new Error('OUTSIDE_PUBLIC_WINDOW');
 
   const source = httpsUrl(raw.source_url);
   const proof = raw.provenance;
@@ -46,7 +55,15 @@ function normalize({ raw, trustedHosts, todayWib, now }) {
   if (!Number.isSafeInteger(raw.min_price) || raw.min_price < OFFICIAL_MIN_TICKET_PRICE) throw new Error('OFFICIAL_PRICE_BELOW_MINIMUM_OR_MISSING');
 
   const source_url = source.href;
-  const event = { id, slug, canonical_name, venue_name, city, category, start_date, min_price: raw.min_price,
+  const fixedTransfer = {
+    'the-hayley-williams-show-singapore-2027-02-26': 'BELOW_FACE_VALUE_ONLY',
+    'maroon-5-asia-pak-kret-2027-02-09': 'NON_TRANSFERABLE_ID_LOCK'
+  }[id];
+  if ((raw.transfer_policy !== undefined && !TRANSFER_POLICIES.has(raw.transfer_policy)) ||
+      (fixedTransfer && raw.transfer_policy !== fixedTransfer)) throw new Error('INVALID_TRANSFER_POLICY');
+  if (raw.max_price !== undefined && (!Number.isSafeInteger(raw.max_price) || raw.max_price < raw.min_price)) throw new Error('INVALID_MAX_PRICE');
+  const event = { ...base, min_price: raw.min_price, max_price: raw.max_price ?? null,
+    country: /^[A-Z]{2}$/.test(raw.country || '') ? raw.country : null,
     source_url, official_event_url: source_url, ...(proof.type === 'OFFICIAL_TICKETING' ? { official_ticket_url: source_url } : {}),
     status: 'UPCOMING', lifecycle_status: 'UPCOMING', archive_status: 'ACTIVE', is_verified: true,
     verification_status: 'PRIMARY_SOURCE_VERIFIED', public_visibility: true, homepage_visibility: true };
@@ -60,10 +77,16 @@ function normalize({ raw, trustedHosts, todayWib, now }) {
     event.poster_url = poster;
   }
   const fallback = EventVisualProvenanceService.generateBrandedPosterSvg(event);
-  if (!fallback.startsWith('<svg xmlns="http://www.w3.org/2000/svg"') || !fallback.includes('background:#0f172a') ||
-      !fallback.endsWith('</svg>')) throw new Error('DARK_POSTER_FALLBACK_INVALID');
+  if (!fallback.startsWith('<svg xmlns="http://www.w3.org/2000/svg"') || !fallback.trimEnd().endsWith('</svg>')) {
+    throw new Error('SVG_POSTER_FALLBACK_INVALID');
+  }
   event.metadata = { source_url, verified_at: proof.verified_at, evidence_hash: proof.evidence_sha256.toLowerCase(),
     provenance: { type: proof.type, reviewer: text(proof.reviewer), official_source: source_url },
+    transfer_policy: raw.transfer_policy ?? null, resale_listing_enabled: false, hero_approved: false,
+    hero_candidate: raw.hero_candidate === true && !fixedTransfer && raw.transfer_policy !== 'NON_TRANSFERABLE_ID_LOCK',
+    pic_coverage_status: PIC_STATUSES.has(raw.pic_coverage_status) ? raw.pic_coverage_status : 'NOT_SUPPORTED',
+    ticket_status: TICKET_STATUSES.has(raw.ticket_status) ? raw.ticket_status : null,
+    ticket_status_verified: raw.ticket_status_verified === true && TICKET_STATUSES.has(raw.ticket_status),
     ...(poster ? { image_url: poster, poster_url: poster } : {}) };
   if (!hygiene.isEligibleForActiveResale(event, todayWib)) throw new Error('CATALOG_POLICY_EXCLUDES_EVENT');
   event.metadata.verified_import_fingerprint = hash(event);
@@ -75,10 +98,26 @@ function validateInput(raw, { now = new Date(), trustedHosts = new Set() } = {})
   if (!Array.isArray(raw) || raw.length < 1 || raw.length > 100) throw new Error('EXPECTED_1_TO_100_EVENTS');
   const entries = [], results = [];
   for (const [index, item] of raw.entries()) {
-    try { entries.push({ index, event: normalize({ raw: item, trustedHosts, todayWib, now }) }); }
+    try {
+      const expectExisting = item?.expect_existing === true;
+      entries.push({ index, expectExisting, event: expectExisting ? identity(item) : normalize({ raw: item, trustedHosts, todayWib, now }) });
+    }
     catch (error) { results.push({ index, code: /^[A-Z_]+$/.test(error.message) ? error.message : 'INVALID_EVENT' }); }
   }
   return { todayWib, entries, results };
+}
+
+const normalizeKey = value => text(value).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const cityKey = value => normalizeKey(text(value).split(',')[0]);
+const nameKey = value => normalizeKey(text(value).replace(/\s*\(day\s+\d+\)\s*$/i, ''));
+
+function matchesIdentity(event, row) {
+  if (hygiene.getEffectiveEventDateWib(row) !== event.start_date || !cityKey(event.city) ||
+      cityKey(row.city || row.venue_city) !== cityKey(event.city)) return false;
+  const normalize = item => ({ canonical_name: nameKey(item.canonical_name || item.name), city: cityKey(item.city || item.venue_city),
+    start_date: hygiene.getEffectiveEventDateWib(item), venue_name: normalizeKey(item.venue_name || item.venue) });
+  const a = normalize(event), b = normalize(row);
+  return a.canonical_name === b.canonical_name || EventDeduplicationService.findDuplicateCandidate(a, [b]).isMatch;
 }
 
 async function planImport({ todayWib, entries, results: preliminary }, repository) {
@@ -86,23 +125,30 @@ async function planImport({ todayWib, entries, results: preliminary }, repositor
   if (results.length) return { ok: false, todayWib, results, inserts };
   const existing = await repository.getAllEvents();
   const seen = new Set();
-  for (const { index, event } of entries) {
+  for (const { index, event, expectExisting } of entries) {
     const key1 = `id:${event.id}`, key2 = `slug:${event.slug}`;
     const repeated = seen.has(key1) || seen.has(key2);
     seen.add(key1); seen.add(key2);
     const collisions = existing.filter(row => (row.id || row.event_id) === event.id || row.slug === event.slug);
+    const matches = existing.filter(row => matchesIdentity(event, row));
+    const match = collisions.length === 1 && matches.includes(collisions[0]) && matches.length === 1 ? collisions[0]
+      : collisions.length === 0 && matches.length === 1 ? matches[0] : null;
     let code;
     if (repeated) code = 'BATCH_ID_OR_SLUG_COLLISION';
     else if (collisions.some(hygiene.isTerminalEvent)) code = 'TERMINAL_ID_OR_SLUG_COLLISION';
     else if (collisions.length === 1 && (collisions[0].id || collisions[0].event_id) === event.id &&
       collisions[0].metadata?.verified_import_fingerprint === event.metadata.verified_import_fingerprint) code = 'UNCHANGED';
+    else if (match) code = 'SKIPPED_EXISTING';
     else if (collisions.length) code = 'ID_OR_SLUG_COLLISION';
-    else if (EventDeduplicationService.findDuplicateCandidate(event, [...existing, ...inserts].filter(row =>
-      !hygiene.isTerminalEvent(row) && hygiene.getEffectiveEventDateWib(row) === event.start_date)).isMatch) code = 'DUPLICATE_EVENT';
+    else if (matches.length > 1) code = 'AMBIGUOUS_EXISTING_EVENT';
+    else if (expectExisting) code = 'EXPECTED_EXISTING_NOT_FOUND';
+    else if (inserts.some(row => matchesIdentity(event, row))) code = 'BATCH_DUPLICATE_EVENT';
     else { code = 'INSERT'; inserts.push(event); }
-    results.push({ index, id: event.id, code, poster: event.poster_url || `/api/discovery/events/${event.id}/poster.svg` });
+    results.push({ index, id: event.id, code, ...(match ? { existingId: match.id, existingSlug: match.slug } : {}),
+      ...(code === 'INSERT' ? { poster: event.poster_url || `/api/discovery/events/${event.id}/poster.svg`,
+        heroApproved: false, heroCandidate: event.metadata.hero_candidate, resaleEnabled: false, transferPolicy: event.metadata.transfer_policy } : {}) });
   }
-  return { ok: results.every(r => ['INSERT', 'UNCHANGED'].includes(r.code)), todayWib, results, inserts };
+  return { ok: results.every(r => ['INSERT', 'UNCHANGED', 'SKIPPED_EXISTING'].includes(r.code)), todayWib, results, inserts };
 }
 
 async function runWithDatabase(input, connectionString, apply) {
