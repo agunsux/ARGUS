@@ -8,6 +8,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Tikum — Verified Ticket Marketplace by Shinerva</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/pwa-install.css">
+  <script src="/js/pwa-install.js" defer></script>
   <meta name="description"
     content="Temukan event, periksa status tiket, dan ketahui ketersediaan resale sebelum membeli. Platform penemuan event berbayar dan bertiket di Indonesia dengan verifikasi sumber resmi.">
   <link rel="canonical" href="https://tikum.app/">
@@ -182,6 +187,11 @@
     <a class="desktop-login" href="/login" data-copy="login">Masuk</a>
     <a class="store-cta" href="/deal/create" data-copy="sell">Jual Tiket</a>
   </div></header>
+  <aside id="pwa-install" class="pwa-install store-wrap" aria-label="Pasang Tikum" hidden>
+    <button type="button" data-pwa-action hidden>Pasang Aplikasi Tikum</button>
+    <span data-pwa-ios hidden>Pasang Tikum: ketuk Bagikan → Tambah ke Layar Utama</span>
+    <button type="button" data-pwa-dismiss aria-label="Tutup panduan pemasangan">×</button>
+  </aside>
 
   <!-- Left Sidebar Drawer (rendered always; animated in on mobile/tablet ≤1023px) -->
   <aside id="tikum-left-sidebar" class="store-drawer" role="dialog" aria-modal="true" aria-label="Menu TIKUM">

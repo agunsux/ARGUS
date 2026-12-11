@@ -4,6 +4,7 @@ const { initializeDatabase } = require('./database');
 const trustApi = require('./public/trust_api');
 
 const app = express();
+require('./ui/pwaRoutes')(app);
 const PORT = process.env.PORT || 3000;
 const { proxyHops } = require('./config/reverseProxy');
 const { createReadiness } = require('./observability/readiness');

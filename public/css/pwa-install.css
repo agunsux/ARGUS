@@ -1,0 +1,28 @@
+.pwa-install[hidden], .pwa-install [hidden] { display: none !important; }
+
+.pwa-install {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-block: .6rem;
+  padding: .2rem .65rem .2rem .85rem;
+  border-left: .2rem solid #d8773d;
+  background: #171a21;
+  color: #faf4ec;
+  font-size: .875rem;
+}
+
+.pwa-install button {
+  min-height: 44px;
+  border: 0;
+  padding: .25rem;
+  background: transparent;
+  color: #ffad7f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pwa-install button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.pwa-install [data-pwa-dismiss] { min-width: 44px; font-size: 1.3rem; }
