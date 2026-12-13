@@ -65,6 +65,7 @@ router.get(['/create', '/deal/create'], (req, res) => {
   const lang = resolveRequestLang(req);
   res.vary('Cookie').type('html').send(createTemplate
     .replace('<html lang="id"', `<html lang="${lang}"`)
+    .replace('<body>', req.user ? '<body data-auth="1">' : '<body data-auth="0">')
     .replace(/(data-i18n="picCoverage\.(\w+)"[^>]*>)[^<]*/g, (_, tag, key) => tag + escHtml(t(`picCoverage.${key}`, lang))));
 });
 
