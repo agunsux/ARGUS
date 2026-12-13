@@ -227,19 +227,30 @@ class PostgresCatalogRepository extends CatalogRepository {
     }
   }
 
-  async getArchivedEvents() {
+  async getArchivedEvents(now = new Date()) {
     if (this.degraded || !this.pool) {
-      return this.fallbackRepo.getArchivedEvents();
+      return this.fallbackRepo.getArchivedEvents(now);
     }
+    const todayWib = hygiene.getTodayWibIso(now instanceof Date ? now : new Date(now));
     try {
+      const effectiveDateExpr = `GREATEST(start_date, (start_datetime AT TIME ZONE 'Asia/Jakarta')::date, end_date, (end_datetime AT TIME ZONE 'Asia/Jakarta')::date)`;
       const res = await this.query(
         `SELECT ${CANONICAL_EVENT_SELECT_FIELDS} FROM canonical_events
-         WHERE archive_status = 'ARCHIVED' OR lifecycle_status IN ('ARCHIVED', 'PAST')
-         ORDER BY start_date DESC`
+         WHERE UPPER(COALESCE(archive_status, '')) NOT IN ('DUPLICATE_MERGED', 'DELETED')
+           AND UPPER(COALESCE(lifecycle_status, '')) NOT IN ('DUPLICATE_MERGED', 'DELETED')
+           AND (
+             archive_status = 'ARCHIVED'
+             OR UPPER(COALESCE(archive_status, '')) IN ('ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS')
+             OR UPPER(COALESCE(lifecycle_status, '')) IN ('ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS', 'PAST', 'PAST_EVENT', 'COMPLETED', 'CANCELLED', 'DIBATALKAN')
+             OR UPPER(COALESCE(metadata->>'status', '')) IN ('ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS', 'PAST', 'PAST_EVENT', 'COMPLETED', 'CANCELLED', 'DIBATALKAN')
+             OR ${effectiveDateExpr} < $1::date
+           )
+         ORDER BY start_date DESC NULLS LAST`,
+        [todayWib]
       );
       return res.rows.map(r => this.mapRowToEvent(r));
     } catch (_) {
-      return this.fallbackRepo.getArchivedEvents();
+      return this.fallbackRepo.getArchivedEvents(now);
     }
   }
 

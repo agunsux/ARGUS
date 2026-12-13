@@ -88,8 +88,11 @@ class InMemoryCatalogRepository extends CatalogRepository {
     });
   }
 
-  async getArchivedEvents() {
-    return Array.from(this.events.values()).filter(e => isRowTerminal(e));
+  async getArchivedEvents(now = new Date()) {
+    const todayWib = hygiene.getTodayWibIso(now instanceof Date ? now : new Date(now));
+    return Array.from(this.events.values())
+      .filter(e => isRowTerminal(e) || hygiene.isArchivedOrPastRecord(e, todayWib))
+      .sort((a, b) => String(b.start_date || b.date || '0000').localeCompare(String(a.start_date || a.date || '0000')));
   }
 
   async archivePastEvents({ todayWib = hygiene.getTodayWibIso(), dryRun = false } = {}) {
