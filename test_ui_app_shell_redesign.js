@@ -38,18 +38,21 @@ for (const pageName of CORE_PAGES) {
   assert.ok(fs.existsSync(filePath), `Page public/${pageName} must exist`);
   const html = fs.readFileSync(filePath, 'utf8');
 
-  // The public homepage intentionally ships the slim TicketSwap-style storefront shell
-  // instead of the legacy app sidebar used by authenticated/transactional pages.
-  if (pageName === 'index.html') {
-    assert.ok(html.includes('class="store-nav"'), 'index.html must render the one-row storefront navbar');
-    assert.ok(html.includes('class="store-hero"'), 'index.html must render the minimalist hero');
-    assert.ok(html.includes('id="store-search"') && html.includes('id="searchInput"'), 'index.html must render the working hero search');
-    assert.ok(html.includes('class="store-filters"') && html.includes('id="cityFilter"'), 'index.html must render the single-row filter bar');
-    assert.ok(html.includes('id="spotlightGrid"') && html.includes('id="catalogGrid"'), 'index.html must render spotlight and catalog grids');
-    assert.ok(html.includes('class="store-closing"') && html.includes('store-footer'), 'index.html must render the closing CTA and compact footer');
-    assert.ok(html.includes('data-store-theme') && html.includes('/js/storefront-theme.js'), 'index.html must render the persistent theme toggle');
-    assert.ok(html.includes('id="tikum-hamburger-btn"') && html.includes('id="tikum-left-sidebar"'), 'index.html must render the mobile left sidebar drawer');
-    assert.ok(!html.includes('id="appSidebar"') && !html.includes('id="appTopbar"'), 'index.html must not reintroduce the legacy sidebar/topbar');
+  // Public storefront & migrated modern pages intentionally ship the slim TicketSwap-style storefront shell
+  // with the shared tikum-* drawer and FOUC-free Dark/Soft-Light theme engine.
+  if (['index.html', 'past-events.html', 'create.html'].includes(pageName)) {
+    assert.ok(html.includes('class="store-nav"'), `${pageName} must render the one-row storefront navbar`);
+    assert.ok(html.includes('store-footer'), `${pageName} must render the compact storefront footer`);
+    assert.ok(html.includes('data-store-theme') && html.includes('/js/storefront-theme.js'), `${pageName} must render the persistent theme toggle`);
+    assert.ok(html.includes('id="tikum-hamburger-btn"') && html.includes('id="tikum-left-sidebar"'), `${pageName} must render the shared left sidebar drawer`);
+    assert.ok(!html.includes('id="appSidebar"') && !html.includes('id="appTopbar"'), `${pageName} must not reintroduce the legacy sidebar/topbar`);
+    if (pageName === 'index.html') {
+      assert.ok(html.includes('class="store-hero"'), 'index.html must render the minimalist hero');
+      assert.ok(html.includes('id="store-search"') && html.includes('id="searchInput"'), 'index.html must render the working hero search');
+      assert.ok(html.includes('class="store-filters"') && html.includes('id="cityFilter"'), 'index.html must render the single-row filter bar');
+      assert.ok(html.includes('id="spotlightGrid"') && html.includes('id="catalogGrid"'), 'index.html must render spotlight and catalog grids');
+      assert.ok(html.includes('class="store-closing"'), 'index.html must render the closing CTA');
+    }
     continue;
   }
 

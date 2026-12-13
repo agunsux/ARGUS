@@ -2090,10 +2090,12 @@ class CanonicalEventRegistry {
   }
 
   getArchivedEvents(now = new Date()) {
-    return this.getAllEvents().filter(e => 
-      e.archive_status === 'ARCHIVED' || 
-      e.archive_status === 'ARCHIVED_WITH_OPEN_OPERATIONS' || 
-      e.lifecycle_status === 'ARCHIVED' || 
+    const todayWib = hygiene.getTodayWibIso(now instanceof Date ? now : new Date(now));
+    return this.getAllEvents().filter(e =>
+      hygiene.isArchivedOrPastRecord(e, todayWib) ||
+      e.archive_status === 'ARCHIVED' ||
+      e.archive_status === 'ARCHIVED_WITH_OPEN_OPERATIONS' ||
+      e.lifecycle_status === 'ARCHIVED' ||
       e.lifecycle_status === 'ARCHIVED_WITH_OPEN_OPERATIONS'
     );
   }

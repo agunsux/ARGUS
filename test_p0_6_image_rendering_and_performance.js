@@ -103,24 +103,33 @@ test('3.3 style.css respects prefers-reduced-motion for scroll and hover transit
 // 4. Homepage JS Card Rendering
 console.log('\n── Section 4: Homepage Card Rendering & CLS Prevention ──');
 
-test('4.1 renderPosterMedia in index.html renders explicit width and height', () => {
-  const indexHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
-  assert.ok(indexHtml.includes('width="250"'), 'Must have explicit width="250"');
-  assert.ok(indexHtml.includes('height="312"'), 'Must have explicit height="312"');
+test('4.1 storefront.js & storefront.css enforce explicit image dimensions and 16:9 aspect-ratio anti-CLS framing', () => {
+  const storefrontJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'storefront.js'), 'utf8');
+  const storefrontCss = fs.readFileSync(path.join(__dirname, 'public', 'css', 'storefront.css'), 'utf8');
+  assert.ok(storefrontJs.includes('img.width = 640'), 'storefront.js card() must set explicit img.width = 640');
+  assert.ok(storefrontJs.includes('img.height = 360'), 'storefront.js card() must set explicit img.height = 360');
+  assert.match(storefrontCss, /\.store-media\s*\{[^}]*aspect-ratio\s*:\s*16\s*\/\s*9/, 'storefront.css .store-media must lock 16/9 aspect ratio');
+  assert.match(storefrontCss, /\.store-media\s+img\s*\{[^}]*object-fit\s*:\s*cover/, 'storefront.css .store-media img must apply object-fit: cover');
 });
 
-test('4.2 renderPosterMedia differentiates priority cards from deferred cards', () => {
+test('4.2 storefront.js enforces deferred lazy loading, async decoding, and referrer privacy on dynamic cards', () => {
   const indexHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
-  assert.ok(indexHtml.includes('loading="eager" fetchpriority="high"'), 'Must support eager high-priority loading');
-  assert.ok(indexHtml.includes('loading="lazy"'), 'Must support lazy loading for below-the-fold');
-  assert.ok(indexHtml.includes('decoding="async"'), 'Must support asynchronous image decoding');
+  const storefrontJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'storefront.js'), 'utf8');
+  assert.ok(storefrontJs.includes("img.loading = 'lazy'"), 'storefront.js must enable native lazy loading');
+  assert.ok(storefrontJs.includes("img.decoding = 'async'"), 'storefront.js must enable asynchronous image decoding');
+  assert.ok(storefrontJs.includes("img.referrerPolicy = 'no-referrer'"), 'storefront.js must strip referrers on poster requests');
+  assert.ok(indexHtml.includes('src="/js/storefront.js"') && indexHtml.includes('defer'), 'index.html must load /js/storefront.js with defer');
 });
 
-test('4.3 Cards without images do not emit dummy img elements', () => {
-  const indexHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
-  // Check if else block directly renders poster-fallback-wrap without <img>
-  assert.ok(indexHtml.includes('poster-fallback-art'), 'Must use rich poster-fallback-art');
-  assert.ok(indexHtml.includes('getCategoryVisual'), 'Must use dynamic category visual gradients');
+test('4.3 storefront.js gates remote posters by verified origin and falls back to official SVG artwork', () => {
+  const storefrontJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'storefront.js'), 'utf8');
+  const fallbackSvgPath = path.join(__dirname, 'public', 'assets', 'storefront-fallback.svg');
+  assert.ok(fs.existsSync(fallbackSvgPath), 'public/assets/storefront-fallback.svg must exist');
+  const fallbackSvg = fs.readFileSync(fallbackSvgPath, 'utf8');
+  assert.ok(fallbackSvg.includes('<svg'), 'storefront-fallback.svg must contain valid SVG markup');
+  assert.ok(storefrontJs.includes("const fallback = '/assets/storefront-fallback.svg'"), 'storefront.js must reference /assets/storefront-fallback.svg');
+  assert.ok(storefrontJs.includes("'OFFICIAL_PROMOTER'") && storefrontJs.includes("'PRIMARY_TICKETING'"), 'storefront.js must gate external posters by verified origin');
+  assert.ok(storefrontJs.includes("img.addEventListener('error'"), 'storefront.js must attach error fallback listener');
 });
 
 // 5. Data Integrity & Payment Gateways

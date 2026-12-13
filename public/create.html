@@ -1,1756 +1,2130 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="dark" data-storefront>
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-i18n="create.pageTitle">Tikum — Buat Transfer Tiket Terverifikasi | by Shinerva</title>
-  <meta name="description" content="Daftarkan penjualan tiket sekunder terverifikasi di Tikum (SHINERVA HQ). Perlindungan anti-duplikasi barcode dan pencairan dana aman via escrow.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0E1014">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script src="/js/storefront-theme.js"></script>
+  <link rel="stylesheet" href="/css/storefront.css">
+  <title>Daftarkan Tiket &amp; Jual Aman — Tikum</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <meta name="description"
+    content="Daftarkan tiket konser atau festival untuk dijual aman di Tikum. Transaksi terverifikasi dengan perlindungan serah terima dan potongan layanan transparan.">
   <link rel="canonical" href="https://tikum.app/create">
-
-  <!-- OpenGraph / Facebook -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Tikum — Buat Transfer Tiket Terverifikasi | by Shinerva">
-  <meta property="og:description" content="Daftarkan tiket sekunder Anda dengan verifikasi anti-duplikasi barcode dan pencairan dana escrow aman.">
-  <meta property="og:url" content="https://tikum.app/create">
+  <meta property="og:title" content="Jual Tiket Aman — Tikum">
   <meta property="og:site_name" content="TIKUM">
-
-  <!-- Twitter -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Tikum — Buat Transfer Tiket Terverifikasi | by Shinerva">
-  <meta name="twitter:description" content="Daftarkan tiket sekunder Anda dengan verifikasi anti-duplikasi barcode dan pencairan dana escrow aman.">
+  <script defer src="/js/storefront-drawer.js"></script>
+  <script defer src="/js/i18n.js"></script>
+  <script defer src="/js/pricing.js"></script>
+  <script defer src="/js/pic-coverage.js"></script>
+  <script defer src="/js/draft-store.js"></script>
+  <style>
+    .tc-main {
+      padding: 20px 0 72px;
+    }
 
-  <link rel="icon" type="image/svg+xml" href="/images/tikum-brand-symbol.svg">
-  <link rel="manifest" href="/manifest.json">
-  <script src="/js/theme.js"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="/css/tikum-tokens.css">
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/marketplace-refresh.css">
-  <link rel="stylesheet" href="/css/header-shared.css">
-  <script src="/js/pricing.js"></script>
-  <script src="/js/draft-store.js"></script>
-  <link rel="stylesheet" href="/css/pic-coverage.css">
+    .wizard-workspace-ticketswap {
+      max-width: 740px;
+      margin: 0 auto;
+    }
+
+    .tc-hero-head {
+      margin-bottom: 16px;
+    }
+
+    .tc-hero-head h1 {
+      margin: 0 0 6px;
+      font-family: Georgia, serif;
+      font-size: clamp(24px, 4.5vw, 34px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .tc-hero-head p {
+      margin: 0;
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .seller-protection-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .seller-protection-strip strong {
+      color: var(--text-primary);
+    }
+
+    .tc-stepper {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .tc-step-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: default;
+      min-width: 0;
+    }
+
+    .tc-step-pill.is-clickable {
+      cursor: pointer;
+    }
+
+    .tc-step-pill.is-active {
+      border-color: var(--accent);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .tc-step-pill.is-done {
+      color: var(--text-primary);
+      border-color: rgba(45, 179, 134, 0.45);
+    }
+
+    .tc-step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-base);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .tc-step-pill.is-active .tc-step-num {
+      background: var(--cta-aa);
+      color: var(--cta-ink);
+      border-color: transparent;
+    }
+
+    .tc-step-pill.is-done .tc-step-num {
+      background: #1f7a5c;
+      color: #F2F0EC;
+      border-color: transparent;
+    }
+
+    .tc-step-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tc-progress-track {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .tc-progress-fill {
+      height: 100%;
+      width: 33.333%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.22s ease;
+    }
+
+    .tc-card {
+      padding: clamp(18px, 3vw, 26px);
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+    }
+
+    .tc-card[hidden] {
+      display: none !important;
+    }
+
+    .tc-step-heading {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .tc-step-sub {
+      margin: 0 0 20px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .tc-field {
+      margin-bottom: 18px;
+    }
+
+    .tc-label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .tc-input {
+      width: 100%;
+      min-width: 0;
+      min-height: 46px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    .tc-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .tc-input:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+      border-color: var(--accent);
+    }
+
+    .tc-helper {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .tc-picker-wrap {
+      position: relative;
+    }
+
+    .tc-picker-results {
+      margin-top: 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      max-height: 260px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .tc-picker-results[hidden] {
+      display: none !important;
+    }
+
+    .tc-picker-option {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 14px;
+      border: 0;
+      border-bottom: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--text-primary);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tc-picker-option:last-child {
+      border-bottom: 0;
+    }
+
+    .tc-picker-option:hover,
+    .tc-picker-option:focus-visible {
+      background: var(--bg-surface);
+      outline: none;
+    }
+
+    .tc-picker-option-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: block;
+    }
+
+    .tc-picker-option-meta {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .tc-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .tc-badge-accent {
+      background: rgba(201, 88, 60, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(201, 88, 60, 0.35);
+    }
+
+    .tc-badge-good {
+      background: rgba(31, 122, 92, 0.18);
+      color: #53d3a5;
+      border: 1px solid rgba(83, 211, 165, 0.35);
+    }
+
+    [data-theme="light"] .tc-badge-good {
+      background: rgba(24, 110, 82, 0.12);
+      color: #155c44;
+      border-color: rgba(24, 110, 82, 0.3);
+    }
+
+    .tc-badge-locked {
+      background: rgba(185, 56, 48, 0.16);
+      color: #f39a93;
+      border: 1px solid rgba(243, 154, 147, 0.35);
+    }
+
+    [data-theme="light"] .tc-badge-locked {
+      background: rgba(176, 42, 34, 0.12);
+      color: #8f211b;
+      border-color: rgba(176, 42, 34, 0.3);
+    }
+
+    .tc-selected-event {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--accent);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tc-selected-event[hidden] {
+      display: none !important;
+    }
+
+    .tc-link-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tc-link-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tc-alert {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      border: 1px solid transparent;
+    }
+
+    .tc-alert[hidden] {
+      display: none !important;
+    }
+
+    .tc-alert-error {
+      background: rgba(185, 56, 48, 0.14);
+      border-color: rgba(235, 112, 102, 0.4);
+      color: #f8b4ae;
+    }
+
+    [data-theme="light"] .tc-alert-error {
+      background: rgba(176, 42, 34, 0.1);
+      border-color: rgba(176, 42, 34, 0.35);
+      color: #861c17;
+    }
+
+    .tc-alert-info {
+      background: var(--bg-elevated);
+      border-color: var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .tc-tier-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .tc-chip-btn {
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tc-chip-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .tc-qty-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+    }
+
+    .tc-qty-btn {
+      width: 46px;
+      height: 46px;
+      min-width: 46px;
+      min-height: 46px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tc-qty-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .tc-qty-val {
+      min-width: 28px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .tc-segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .tc-segmented {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .tc-pill-option {
+      min-height: 48px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .tc-pill-option[aria-checked="true"] {
+      border-color: var(--accent);
+      background: rgba(201, 88, 60, 0.14);
+      color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .tc-money-wrap {
+      display: flex;
+      align-items: stretch;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+
+    .tc-money-wrap:focus-within {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+      border-color: var(--accent);
+    }
+
+    .tc-currency-prefix {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 14px;
+      border-right: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-size: 15px;
+      font-weight: 700;
+      background: var(--bg-surface);
+      flex-shrink: 0;
+    }
+
+    .tc-money-input {
+      flex: 1;
+      min-width: 0;
+      min-height: 48px;
+      padding: 11px 14px;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .tc-money-input:focus {
+      outline: none;
+    }
+
+    .tc-summary-card {
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      display: grid;
+      gap: 10px;
+    }
+
+    .tc-summary-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .tc-summary-row span:last-child {
+      font-weight: 600;
+      color: var(--text-primary);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .tc-summary-divider {
+      border: 0;
+      border-top: 1px solid var(--border-subtle);
+      margin: 2px 0;
+    }
+
+    .tc-summary-total {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .tc-summary-total strong:last-child {
+      font-size: 20px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .tc-handoff-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 600px) {
+      .tc-handoff-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .tc-choice-card {
+      width: 100%;
+      min-height: 88px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tc-choice-card[aria-checked="true"] {
+      border-color: var(--accent);
+      background: rgba(201, 88, 60, 0.14);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .tc-choice-card:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .tc-choice-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tc-choice-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .tc-choice-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .tc-pic-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      display: grid;
+      gap: 4px;
+    }
+
+    .tc-pic-box a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
+    .tc-toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      margin-top: 12px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      cursor: pointer;
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+
+    .tc-toggle-row input {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .tc-dropzone {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 112px;
+      padding: 18px 14px;
+      border-radius: 14px;
+      border: 1.5px dashed var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .tc-dropzone:hover,
+    .tc-dropzone.is-dragover {
+      border-color: var(--accent);
+    }
+
+    .tc-dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .tc-file-list {
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+
+    .tc-file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      font-size: 13.5px;
+    }
+
+    .tc-file-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .tc-file-thumb {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .tc-file-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .tc-file-remove {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .tc-consent-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-height: 44px;
+      padding: 8px 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+      cursor: pointer;
+    }
+
+    .tc-consent-label input {
+      width: 22px;
+      height: 22px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .tc-consent-label a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
+    .tc-actions-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .tc-btn-secondary {
+      min-height: 48px;
+      min-width: 104px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tc-btn-primary {
+      flex: 1;
+      min-height: 48px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: 0;
+      background: var(--cta-aa);
+      color: var(--cta-ink);
+      font: inherit;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tc-btn-primary:hover:not(:disabled) {
+      box-shadow: inset 0 0 0 2px var(--accent-hover);
+    }
+
+    .tc-btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 767px) {
+      .tc-actions-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 30;
+        margin: 18px -18px -18px;
+        padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+        background: var(--bg-surface);
+        border-top: 1px solid var(--border-subtle);
+      }
+    }
+
+    .tc-lang-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 46px;
+      min-height: 46px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tc-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .tc-modal-backdrop[hidden] {
+      display: none !important;
+    }
+
+    .tc-modal {
+      width: min(100%, 480px);
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      border-radius: 18px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .tc-success-card {
+      padding: clamp(20px, 4vw, 28px);
+      border-radius: 18px;
+      border: 1px solid rgba(83, 211, 165, 0.4);
+      background: var(--bg-surface);
+      display: grid;
+      gap: 14px;
+    }
+
+    .tc-success-card[hidden] {
+      display: none !important;
+    }
+  </style>
 </head>
+
 <body>
+  <header class="store-nav">
+    <div class="store-wrap nav-inner">
+      <button type="button" id="tikum-hamburger-btn" class="store-hamburger" aria-label="Buka menu" aria-expanded="false"
+        aria-controls="tikum-left-sidebar"><span aria-hidden="true">☰</span></button>
+      <a class="store-logo" href="/" aria-label="TIKUM"><img src="/images/tikum-horizontal-light.svg" width="112"
+          height="32" alt="TIKUM"></a>
+      <nav class="desktop-links" aria-label="Navigasi utama">
+        <a href="/events" data-i18n="nav.events">Katalog Event</a>
+        <a href="/deal" data-i18n="nav.dealRoomLookup">Buka Deal</a>
+        <a href="/cara-kerja" data-i18n="footer.how">Cara Kerja</a>
+      </nav>
+      <button type="button" id="langToggle" class="tc-lang-pill" aria-label="Switch language">ID</button>
+      <button type="button" class="theme-button" data-store-theme aria-label="Ganti tema terang atau gelap"><span
+          aria-hidden="true" data-theme-icon>☀</span></button>
+      <a class="desktop-login" href="/login" data-i18n="nav.signIn">Masuk</a>
+      <a class="store-cta" href="/deal/create" data-i18n="nav.sellTicket">Jual Tiket</a>
+    </div>
+  </header>
 
-  <div id="appShell">
-    <div id="sidebarBackdrop"></div>
+  <aside id="tikum-left-sidebar" class="store-drawer" role="dialog" aria-modal="true" aria-label="Menu TIKUM">
+    <div class="store-drawer-backdrop"></div>
+    <div class="store-drawer-panel">
+      <div class="store-drawer-head">
+        <a class="store-drawer-logo" href="/" aria-label="TIKUM"><img src="/images/tikum-horizontal-light.svg"
+            width="112" height="32" alt="TIKUM"></a>
+        <button type="button" id="tikum-drawer-close" class="store-drawer-close" aria-label="Tutup menu">✕</button>
+      </div>
+      <nav class="store-drawer-nav" aria-label="Navigasi utama">
+        <a class="store-nav-item" href="/"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 16.5 14" />
+          </svg><span data-i18n="nav.exploreTickets">Jelajah Event</span></a>
+        <a class="store-nav-item store-nav-accent" href="/deal/create"><svg class="store-nav-icon" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          </svg><span data-i18n="nav.sellTicket">Jual Tiket</span></a>
+        <a class="store-nav-item" href="/login"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg><span data-i18n="nav.account">Tiket &amp; Akun Saya</span></a>
+        <a class="store-nav-item" href="/cara-kerja"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg><span data-i18n="footer.how">Cara Kerja</span></a>
+        <a class="store-nav-item" href="/faq"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg><span>FAQ &amp; Bantuan</span></a>
+      </nav>
+      <div class="store-drawer-footer">
+        <button type="button" class="store-theme-toggle" data-store-theme aria-label="Ganti tema terang atau gelap"><span
+            aria-hidden="true" data-theme-icon>☀</span> <span data-theme-label>Gelap</span></button>
+        <p>TIKUM · Harga wajar, aman sampai venue</p>
+      </div>
+    </div>
+  </aside>
 
-    <!-- Collapsible Left Sidebar (256px Desktop / Slide-Over Drawer Mobile) -->
-    <aside id="appSidebar" class="app-sidebar" aria-label="Navigasi Utama">
-      <div class="sidebar-brand-header">
-        <a href="/" class="sidebar-brand-link">
-          <img src="/images/tikum-brand-symbol.svg" width="32" height="32" alt="Tikum Logo">
-          <div class="sidebar-brand-text">
-            <div class="sidebar-brand-title">TIKUM</div>
-            <div class="sidebar-brand-sub">by PT Shinerva Prajna Tejas</div>
-          </div>
-        </a>
-        <button type="button" id="sidebarToggleDesktop" class="sidebar-toggle-btn" aria-label="Ciutkan / Lebarkan Sidebar" title="Ciutkan Sidebar">
-          <i class="fa-solid fa-angles-left"></i>
+  <main id="mainContent" class="store-wrap tc-main">
+    <div class="wizard-workspace-ticketswap">
+      <div class="tc-hero-head">
+        <h1>Daftarkan Tiket</h1>
+        <p>Pasang tiketmu dalam 3 langkah singkat. Dana diamankan sampai serah terima terverifikasi.</p>
+      </div>
+
+      <div class="seller-protection-strip" id="prelaunchNoticeStrip">
+        <span><strong>Mode Prelaunch Aktif</strong> · Pengajuan listing diperiksa tim kurasi dalam maksimal <strong>24 jam (SLA)</strong>.</span>
+        <span id="authStatePill"></span>
+      </div>
+
+      <div id="createStepper" class="tc-stepper" role="tablist" aria-label="Langkah jual tiket">
+        <button type="button" id="stepNum1" class="tc-step-pill is-active is-clickable" data-step-jump="1"
+          aria-selected="true">
+          <span class="tc-step-num" id="stepBadge1">1</span>
+          <span class="tc-step-label">1. Tiket</span>
         </button>
-        <button type="button" id="sidebarCloseMobile" class="sidebar-toggle-btn" style="display:none;" aria-label="Tutup Sidebar">
-          <i class="fa-solid fa-xmark"></i>
+        <button type="button" id="stepNum2" class="tc-step-pill" data-step-jump="2" aria-selected="false">
+          <span class="tc-step-num" id="stepBadge2">2</span>
+          <span class="tc-step-label">2. Harga</span>
+        </button>
+        <button type="button" id="stepNum3" class="tc-step-pill" data-step-jump="3" aria-selected="false">
+          <span class="tc-step-num" id="stepBadge3">3</span>
+          <span class="tc-step-label">3. Bukti &amp; Serah Terima</span>
         </button>
       </div>
 
-      <div class="sidebar-nav-container">
-        <!-- 1. JELAJAH / DISCOVER -->
-        <div>
-          <p class="sidebar-group-label" data-i18n="nav.groupDiscover">Jelajah</p>
-          <ul class="sidebar-nav-list">
-            <li>
-              <a href="/" class="sidebar-nav-item ">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-house"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.home">Beranda</span>
-              </a>
-            </li>
-            <li>
-              <a href="/offers" class="sidebar-nav-item ">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-ticket"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.events">Katalog Event</span>
-              </a>
-            </li>
-            <li>
-              <a href="/events?category=MUSIC" class="sidebar-nav-item">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-music"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.concerts">Konser &amp; K-Pop</span>
-              </a>
-            </li>
-            <li>
-              <a href="/events?category=SPORT" class="sidebar-nav-item">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-futbol"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.sports">Olahraga &amp; Stand-Up</span>
-              </a>
-            </li>
-            <li>
-              <a href="/past-events" class="sidebar-nav-item ">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-box-archive"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.pastEvents">Arsip Event</span>
-              </a>
-            </li>
-            <li>
-              <a href="/blog" class="sidebar-nav-item ">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-newspaper"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.blog">Blog &amp; Panduan</span>
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <!-- 2. TRANSAKSI / TRANSACTIONS -->
-        <div>
-          <p class="sidebar-group-label" data-i18n="nav.groupTransactions">Transaksi</p>
-          <ul class="sidebar-nav-list">
-            <li>
-              <a href="/offers" class="sidebar-nav-item">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-ticket"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.buyTickets">Beli Tiket / Cari Event</span>
-              </a>
-            </li>
-            <li>
-              <a href="/deal" class="sidebar-nav-item">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-door-open"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.dealRoomLookup">Punya Kode Deal? (Buka Room)</span>
-              </a>
-            </li>
-            <li>
-              <a href="/deal/create" class="sidebar-nav-item active" style="color:var(--color-brand-primary); font-weight:700;">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-circle-plus"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.submitListing">Jual Tiket / Buat Deal</span>
-              </a>
-            </li>
-            <li>
-              <a href="/track" class="sidebar-nav-item ">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-magnifying-glass-location"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.track">Lacak Transaksi</span>
-              </a>
-            </li>
-            <li>
-              <a href="/pay" class="sidebar-nav-item ">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-shield-halved"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.pricingAndFees">Perlindungan &amp; Biaya</span>
-              </a>
-            </li>
-            <li>
-              <a href="/profile" class="sidebar-nav-item">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-user-gear"></i></span>
-                <span class="sidebar-nav-label" data-i18n="profile.pageTitle">Profil Akun</span>
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <!-- 3. BANTUAN & LEGAL / SUPPORT & LEGAL -->
-        <details class="sidebar-legal-details">
-          <summary class="sidebar-legal-summary">
-            <span>Bantuan &amp; Legal</span>
-            <i class="fa-solid fa-chevron-down" style="font-size:10px;"></i>
-          </summary>
-          <ul class="sidebar-nav-list" style="margin-top:6px;">
-            <li><a href="/panduan-pembeli" class="sidebar-nav-item"><span class="sidebar-nav-icon"><i class="fa-solid fa-book-open"></i></span><span class="sidebar-nav-label">Panduan Pembeli</span></a></li>
-            <li><a href="/ticket-verification" class="sidebar-nav-item"><span class="sidebar-nav-icon"><i class="fa-solid fa-qrcode"></i></span><span class="sidebar-nav-label">Verifikasi &amp; PIC</span></a></li>
-            <li><a href="/faq" class="sidebar-nav-item "><span class="sidebar-nav-icon"><i class="fa-solid fa-circle-question"></i></span><span class="sidebar-nav-label" data-i18n="footer.faq">FAQ</span></a></li>
-            <li><a href="/terms" class="sidebar-nav-item "><span class="sidebar-nav-icon"><i class="fa-solid fa-file-contract"></i></span><span class="sidebar-nav-label" data-i18n="footer.terms">Syarat &amp; Ketentuan</span></a></li>
-            <li><a href="/privacy" class="sidebar-nav-item "><span class="sidebar-nav-icon"><i class="fa-solid fa-user-shield"></i></span><span class="sidebar-nav-label" data-i18n="footer.privacyPolicy">Privasi (UU PDP)</span></a></li>
-            <li><a href="/refund-policy" class="sidebar-nav-item "><span class="sidebar-nav-icon"><i class="fa-solid fa-rotate-left"></i></span><span class="sidebar-nav-label" data-i18n="footer.refundPolicy">Refund &amp; Sengketa</span></a></li>
-            <li><a href="/contact" class="sidebar-nav-item "><span class="sidebar-nav-icon"><i class="fa-solid fa-address-book"></i></span><span class="sidebar-nav-label" data-i18n="footer.contactUs">Kontak Resmi</span></a></li>
-          </ul>
-        </details>
+      <div class="tc-progress-track" aria-hidden="true">
+        <div class="tc-progress-fill" id="progressFill"></div>
       </div>
 
-      <div class="sidebar-footer-info">
-        <div style="color:#10B981; font-weight:700; margin-bottom:2px;"><i class="fa-solid fa-circle-check"></i> Pra-Peluncuran</div>
-        <div>Listing Only Mode Active</div>
-      </div>
-    </aside>
+      <form id="listingForm" novalidate>
+        <!-- LANGKAH 1 -->
+        <section id="step1Card" class="tc-card" data-step-panel="1">
+          <h2 class="tc-step-heading">Pilih Event &amp; Info Tiket</h2>
+          <p class="tc-step-sub">Hanya event aktif dalam jendela 7–120 hari mendatang yang dapat dipasang.</p>
 
-    <!-- Main Content Wrapper -->
-    <div id="appMainWrapper">
-      <!-- Zero-Overlap 64px Slim Topbar -->
-      <header id="appTopbar" class="app-topbar tikum-shared-header" data-header-variant="marketplace">
-        <div class="topbar-left">
-          <button type="button" id="sidebarToggleMobile" class="topbar-hamburger-btn" aria-label="Buka Menu Navigasi">
-            <i class="fa-solid fa-bars"></i>
-          </button>
-          <a href="/" class="brand" style="text-decoration:none; display:flex; align-items:center; gap:8px;">
-            <span class="tikum-logo-slot" aria-label="TIKUM">
-              <img src="/images/tikum-brand-horizontal.svg" class="tikum-logo-img" width="196" height="42" alt="Tikum">
-            </span>
-            <div class="brand-title">Tikum</div>
-          </a>
-        </div>
+          <div class="tc-field">
+            <label for="eventSearchInput" class="tc-label">Pilih Event</label>
+            <input type="hidden" id="eventId" name="eventId">
+            <div class="tc-picker-wrap">
+              <input type="search" id="eventSearchInput" class="tc-input" role="combobox" aria-expanded="false"
+                aria-controls="eventPickerResults" autocomplete="off"
+                placeholder="Cari konser, artis, kota, atau venue...">
+              <div id="eventPickerResults" class="tc-picker-results" role="listbox" hidden></div>
+            </div>
 
-        <div class="topbar-center">
-          <ul class="topbar-nav-links">
-            <li><a href="/offers?category=CONCERT" class="topbar-nav-link" data-i18n="nav.concerts">Konser &amp; Musik</a></li>
-            <li><a href="/offers?category=SPORTS" class="topbar-nav-link" data-i18n="nav.sports">Olahraga</a></li>
-            <li><a href="/offers?category=FESTIVAL" class="topbar-nav-link" data-i18n="nav.festivals">Festival</a></li>
-            <li class="city-dropdown-wrap">
-              <a href="javascript:void(0)" class="topbar-nav-link" aria-haspopup="true">
-                <span data-i18n="nav.cities">Kota</span> <i class="fa-solid fa-chevron-down" style="font-size:10px; margin-left:2px;"></i>
-              </a>
-              <div class="city-dropdown-menu">
-                <a href="/offers?city=Jakarta" class="city-dropdown-item" data-i18n="nav.jakarta">Jakarta</a>
-                <a href="/offers?city=Bandung" class="city-dropdown-item" data-i18n="nav.bandung">Bandung</a>
-                <a href="/offers?city=Surabaya" class="city-dropdown-item" data-i18n="nav.surabaya">Surabaya</a>
-                <a href="/offers?city=Bali" class="city-dropdown-item" data-i18n="nav.bali">Bali</a>
-                <a href="/offers" class="city-dropdown-item" data-i18n="nav.allCities">Semua Kota</a>
+            <div id="selectedEventBanner" class="tc-selected-event" hidden>
+              <div style="min-width:0;">
+                <div id="selectedEventTitle" style="font-size:15px;font-weight:700;color:var(--text-primary);"></div>
+                <div id="selectedEventMeta" style="font-size:13px;color:var(--text-secondary);margin-top:2px;"></div>
               </div>
-            </li>
-          </ul>
-          <input type="search" id="topbarSearchInput" class="topbar-search-input" style="display:none;" placeholder="Cari..." aria-label="Cari event">
-        </div>
+              <button type="button" id="btnChangeEvent" class="tc-link-btn">Ganti event</button>
+            </div>
 
-        <div class="topbar-right">
-          <a href="/deal" class="btn-topbar-deal"><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11.5px; opacity:0.85;"></i> <span data-i18n="nav.dealRoomLookup">Buka Deal</span></a>
-          <a href="/deal/create" class="btn-topbar-seller"><i class="fa-solid fa-plus"></i> <span data-i18n="nav.sellTicket">Jual Tiket</span></a>
-          <div id="authHeaderContainer">
-            <button id="btnLoginSignUp" class="btn-auth-header" onclick="if(typeof openAuthModal==='function') openAuthModal(); else window.location.href='/login';" aria-label="Login / Sign Up" data-i18n="nav.signIn">Masuk</button>
+            <div id="idLockNotice" class="tc-alert tc-alert-error" hidden>
+              Tiket event ini terikat identitas resmi promotor dan tidak dapat dijual kembali.
+            </div>
+            <p class="tc-helper">Event belum ada? <button type="button" id="openNewEventBtn" class="tc-link-btn"
+                style="min-height:36px;padding:4px 10px;margin-left:4px;">Ajukan event baru</button></p>
           </div>
-          <button class="lang-toggle-btn lang-switcher-pill" onclick="if(window.TikumI18n) window.TikumI18n.toggleLang(); else if(typeof toggleLang==='function') toggleLang();" id="langToggle" aria-label="Ganti Bahasa / Switch Language" title="Ganti Bahasa / Switch Language">
-            <span class="lang-pill-item lang-active font-bold text-emerald-400">ID</span><span class="lang-divider text-slate-500 mx-1">|</span><span class="lang-pill-item lang-inactive text-slate-400">EN</span>
-          </button>
-        </div>
-      </header>
 
-  <!-- Main Container -->
-  <main class="container wizard-workspace-ticketswap" style="max-width: 740px;">
-    
-    <div style="margin-bottom: 24px;">
-      <div class="hero-pill"><i class="fa-solid fa-ticket"></i> <span data-i18n="create.heroPill">REGISTRASI PENJUALAN TIKET</span></div>
-      <h1 style="font-size: 26px; font-weight: 800; letter-spacing: -0.5px;" data-i18n="create.heroHeading">Daftarkan Tiket untuk Transfer Terverifikasi</h1>
-      <p style="font-size: 14px; color: var(--text-muted); margin-top: 6px;" data-i18n="create.heroSub">
-        Setiap penawaran tiket wajib terikat pada event nyata dan melalui tahapan verifikasi barcode anti-duplikasi sebelum dapat dibeli.
-      </p>
-    </div>
+          <div class="tc-field">
+            <label for="seatInfo" class="tc-label">Kategori / Section Tiket</label>
+            <input type="text" id="seatInfo" name="seatInfo" class="tc-input"
+              placeholder="Contoh: CAT 1, Festival, VIP Standing">
+            <div id="tierChips" class="tc-tier-chips" hidden></div>
+            <p class="tc-helper">Tulis persis seperti pada e-tiket atau invoice pembelian.</p>
+          </div>
 
-    <!-- Success Result Box (Hidden by default) -->
-    <div id="successCard" class="card" style="display: none; border-color: #059669; background: rgba(5, 150, 105, 0.05);">
-      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
-        <div style="width: 40px; height: 40px; border-radius: 50%; background: #059669; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px;">
-          <i class="fa-solid fa-check"></i>
-        </div>
-        <div>
-          <h3 style="font-size: 18px; font-weight: 700; color: #34d399; margin-bottom: 2px;" data-i18n="create.successTitle">Listing Berhasil Dibuat di Server Tikum</h3>
-          <div style="font-size: 13px; color: var(--text-muted);"><span data-i18n="create.successDesc">Data transaksi telah dicatat ke dalam database ledger kami.</span></div>
-        </div>
-      </div>
+          <div class="tc-field">
+            <label class="tc-label">Jumlah Tiket</label>
+            <input type="hidden" id="quantity" name="quantity" value="1">
+            <div class="tc-qty-row">
+              <button type="button" id="qtyMinusBtn" class="tc-qty-btn" aria-label="Kurangi jumlah tiket">−</button>
+              <span id="qtyDisplay" class="tc-qty-val">1</span>
+              <button type="button" id="qtyPlusBtn" class="tc-qty-btn" aria-label="Tambah jumlah tiket">+</button>
+            </div>
+            <p class="tc-helper">Maksimal 4 tiket per listing.</p>
+          </div>
 
-      <div class="card" style="background: var(--theme-surface, #24364D); color: var(--theme-text, #FFFFFF); border: 1px solid var(--theme-border, rgba(203, 213, 225, 0.22)); border-radius: 14px; margin-bottom: 16px;">
-        <div class="price-row">
-          <span data-i18n="create.officialListingId">ID Listing Resmi:</span>
-          <strong id="resListingId" class="mono" style="color: var(--cyan); font-size: 14px;">-</strong>
-        </div>
-        <div class="price-row">
-          <span data-i18n="create.currentSystemStatus">Status Sistem Saat Ini:</span>
-          <span id="resListingStatus" class="badge badge-warning">PENDING_VERIFICATION</span>
-        </div>
-        <div class="price-row">
-          <span data-i18n="create.boundEvent">Event Terikat:</span>
-          <span id="resListingEvent">-</span>
-        </div>
-        <div class="price-row">
-          <span data-i18n="create.ticketPrice">Harga Tiket:</span>
-          <span id="resListingPrice">-</span>
-        </div>
-      </div>
-
-      <div id="resUserEventWarning" class="notice-box notice-warning" style="display: none;">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        <div data-i18n="create.communityWarning">
-          Event ini didaftarkan oleh komunitas dan belum diverifikasi resmi oleh tim kurasi Tikum.
-        </div>
-      </div>
-
-      <div class="notice-box notice-info">
-        <i class="fa-solid fa-circle-info"></i>
-        <div>
-          <strong data-i18n="create.nextStepsLabel">Langkah Selanjutnya:</strong> <span data-i18n="create.nextStepsDesc">Tim kurasi Tikum akan memvalidasi keaslian barcode tiket. Setelah status berubah menjadi ACTIVE, tiket siap dibeli oleh pembeli menggunakan tautan pembayaran terlindungi.</span>
-        </div>
-      </div>
-
-      <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px;">
-        <a id="btnViewPay" href="#" class="btn" style="flex: 1;">
-          <i class="fa-solid fa-link"></i> <span data-i18n="create.successPayBtn">Buka Halaman Pembeli (/pay)</span>
-        </a>
-        <a id="btnViewTrack" href="#" class="btn btn-secondary" style="flex: 1;">
-          <i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="create.successTrackBtn">Lacak Status Transaksi (/track)</span>
-        </a>
-        <button class="btn btn-outline" onclick="resetForm()">
-          <i class="fa-solid fa-plus"></i> <span data-i18n="create.successCreateAnother">Daftarkan Tiket Lain</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Main Creation Form Card -->
-    <!-- 3-Step Progress Header (Deliverable C2) -->
-    
-    <!-- Compact Teal Perlindungan Penjual TIKUM Strip -->
-    <div class="seller-protection-strip" data-i18n="dealCreate.sellerProtectionStrip" style="background:rgba(21,54,91,0.45); border:1px solid rgba(243,235,221,0.18); border-radius:12px; padding:12px 18px; font-size:13.5px; font-weight:600; color:#F3EBDD; margin-bottom:24px; display:flex; align-items:center; gap:10px;">
-      <i class="fa-solid fa-shield-check" style="font-size:18px; color:#E36F45; flex-shrink:0;"></i>
-      <span>QR tetap di tangan Anda saat listing · Saksi fisik Event PIC · Anti klaim invalid sepihak · Evidence Bundle 9 artefak</span>
-    </div>
-    <div id="createStepper" class="stepper-wrap" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; background:var(--surface); border:1px solid var(--line-300); padding:16px 20px; border-radius:var(--radius-card); box-shadow:var(--shadow-soft); overflow-x:auto;">
-      <div id="stepItem1" class="stepper-item" style="display:flex; align-items:center; gap:8px; white-space:nowrap;">
-        <div id="stepNum1" style="width:26px; height:26px; border-radius:50%; background:var(--terra-600); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;">1</div>
-        <span id="stepLabel1" style="font-size:12.5px; font-weight:700; color:var(--ink-900);" data-i18n="dealCreate.stepperStep1">1. Akun &amp; Verifikasi Email</span>
-      </div>
-      <div style="height:1px; flex:1; min-width:16px; background:var(--line-300); margin:0 8px;"></div>
-      <div id="stepItem2" class="stepper-item" style="display:flex; align-items:center; gap:8px; white-space:nowrap;">
-        <div id="stepNum2" style="width:26px; height:26px; border-radius:50%; background:var(--sand-50); border:1px solid var(--line-300); color:var(--ink-700); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;">2</div>
-        <span id="stepLabel2" style="font-size:12.5px; color:var(--ink-700);" data-i18n="dealCreate.stepperStep2">2. Profil &amp; Identitas Penjual</span>
-      </div>
-      <div style="height:1px; flex:1; min-width:16px; background:var(--line-300); margin:0 8px;"></div>
-      <div id="stepItem3" class="stepper-item" style="display:flex; align-items:center; gap:8px; white-space:nowrap;">
-        <div id="stepNum3" style="width:26px; height:26px; border-radius:50%; background:var(--sand-50); border:1px solid var(--line-300); color:var(--ink-700); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;">3</div>
-        <span id="stepLabel3" style="font-size:12.5px; color:var(--ink-700);" data-i18n="dealCreate.stepperStep3">3. Detail Tiket &amp; Bukti (Tahap A — Tanpa QR)</span>
-      </div>
-    </div>
-
-    <!-- Step 1 Gating Card (Unauthenticated or Email Unverified) -->
-    <div id="step1Card" class="card" style="display:none; padding:28px 24px; margin-bottom:24px;">
-      <!-- Unauthenticated View -->
-      <div id="step1UnauthView" style="display:none; text-align:center; padding:16px 8px;">
-        <div style="width:52px; height:52px; border-radius:50%; background:var(--sand-100); border:1px solid var(--line-300); display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--terra-600); margin:0 auto 16px;">
-          <i class="fa-solid fa-user-lock"></i>
-        </div>
-        <h2 style="font-size:20px; font-weight:800; margin-bottom:8px; color:var(--ink-900);" data-i18n="create.step1Title">Masuk atau Buat Akun Penjual</h2>
-        <p style="font-size:14px; color:var(--text-muted); max-width:480px; margin:0 auto 24px; line-height:1.5;" data-i18n="create.step1Subtitle">
-          Untuk menjaga keamanan transaksi sekunder dan perlindungan anti-penipuan, Anda wajib memiliki akun Tikum terverifikasi sebelum dapat membuat listing tiket.
-        </p>
-        <a href="/login?role=seller&next=/deal/create" class="btn btn-primary" style="background-color:var(--terra-600); color:#fff; border:none; text-decoration:none; padding:12px 28px; font-size:14px; font-weight:700; display:inline-flex; align-items:center; gap:8px;">
-          <i class="fa-solid fa-right-to-bracket"></i> <span data-i18n="create.step1Btn">Masuk / Daftar Akun Penjual</span>
-        </a>
-      </div>
-
-      <!-- Email Unverified View -->
-      <div id="step1UnverifiedView" style="display:none;">
-        <div class="notice-box notice-warning" style="margin-bottom:16px;">
-          <i class="fa-solid fa-triangle-exclamation" style="font-size:22px;"></i>
-          <div style="flex:1;">
-            <strong style="font-size:14px; display:block; margin-bottom:4px;" data-i18n="create.step1UnverifiedTitle">Verifikasi Email Diperlukan</strong>
-            <p style="font-size:13px; line-height:1.5; margin:0 0 10px 0;">
-              <span id="step1EmailText" class="mono" style="font-weight:700;">-</span> — <span data-i18n="errors.profile.emailUnverified">Belum Terverifikasi Email</span>
-            </p>
-            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-              <button type="button" id="btnStep1Resend" class="btn btn-secondary btn-sm" onclick="handleStep1ResendVerification()">
-                <i class="fa-solid fa-paper-plane"></i> <span data-i18n="create.step1ResendBtn">Kirim Ulang Tautan Verifikasi</span>
+          <div class="tc-field">
+            <label class="tc-label">Jenis Tiket</label>
+            <input type="hidden" id="ticketFormat" value="E_TICKET">
+            <div class="tc-segmented" role="radiogroup" aria-label="Jenis Tiket">
+              <button type="button" class="tc-pill-option" role="radio" aria-checked="true" data-format="E_TICKET">
+                E-Ticket / QR Digital
               </button>
-              <span id="step1ResendCountdown" style="font-size:12px; color:var(--text-muted); display:none;"></span>
-            </div>
-            <div id="step1ResendFeedback" style="font-size:12px; margin-top:8px; display:none;"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Step 2 Gating Card (Seller Identity & Payout Profile Form) -->
-    <div id="step2Card" class="card" style="display:none; padding:28px 24px; margin-bottom:24px;">
-      <div style="display:flex; align-items:center; gap:12px; margin-bottom:16px;">
-        <div style="width:44px; height:44px; border-radius:50%; background:var(--sand-100); border:1px solid var(--line-300); display:flex; align-items:center; justify-content:center; font-size:18px; color:var(--terra-600);">
-          <i class="fa-solid fa-id-card"></i>
-        </div>
-        <div>
-          <h2 style="font-size:18px; font-weight:800; color:var(--ink-900); margin:0;" data-i18n="create.step2Title">Lengkapi Profil &amp; Rekening Penjual Sekali Saja</h2>
-          <div style="font-size:13px; color:var(--text-muted); margin-top:2px;" data-i18n="create.step2Subtitle">Verifikasi Once, Auto-Fill Forever. Data ini disimpan aman sesuai UU PDP No. 27/2022.</div>
-        </div>
-      </div>
-
-      <p style="font-size:12.5px; color:var(--ink-700); line-height:1.6; margin-bottom:18px; background:var(--sand-50); padding:12px 14px; border-radius:var(--radius-card); border:1px solid var(--line-300);">
-        <i class="fa-solid fa-shield-halved" style="color:var(--terra-600);"></i>
-        <span data-i18n="create.step2InfoBox">Data identitas dan rekening bank diperlukan untuk verifikasi keaslian kepemilikan tiket dan pencairan dana hasil penjualan tiket Anda. Cukup isi satu kali, formulir listing berikutnya akan langsung terisi otomatis.</span>
-      </p>
-
-      <form id="step2ProfileForm" onsubmit="handleSaveStep2Profile(event)">
-        <div class="grid-2" style="margin-bottom:12px;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="step2FullName" style="font-size:12px; font-weight:600; color:var(--ink-900);" data-i18n="create.labelFullName">Nama Lengkap Sesuai KTP *</label>
-            <input type="text" id="step2FullName" class="form-control" placeholder="Nama lengkap" required>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="step2Whatsapp" style="font-size:12px; font-weight:600; color:var(--ink-900);" data-i18n="create.labelWhatsapp">Nomor WhatsApp Aktif *</label>
-            <input type="tel" id="step2Whatsapp" class="form-control" placeholder="0812xxxxxxxx" required>
-          </div>
-        </div>
-
-        <div class="grid-2" style="margin-bottom:12px;">
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="step2City" style="font-size:12px; font-weight:600; color:var(--ink-900);" data-i18n="create.labelCity">Kota Domisili *</label>
-            <input type="text" id="step2City" class="form-control" placeholder="Jakarta Selatan" required>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="step2Address" style="font-size:12px; font-weight:600; color:var(--ink-900);" data-i18n="create.labelAddress">Alamat Lengkap</label>
-            <input type="text" id="step2Address" class="form-control" placeholder="-">
-          </div>
-        </div>
-
-        <div style="padding-top:14px; border-top:1px solid var(--line-300); margin-top:16px;">
-          <h4 style="font-size:14px; font-weight:700; color:var(--ink-900); margin-bottom:10px;">
-            <i class="fa-solid fa-building-columns" style="color:var(--terra-600);"></i> <span data-i18n="create.step2BankSection">Rekening Bank Pencairan Dana (Payout)</span>
-          </h4>
-          <div class="grid-2" style="margin-bottom:12px;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="step2BankName" style="font-size:12px; font-weight:600; color:var(--ink-900);" data-i18n="create.labelBank">Bank Pencairan *</label>
-              <select id="step2BankName" class="form-control" required>
-                <option value="" data-i18n="create.selectBankDefault">-- Pilih Bank Pencairan --</option>
-                <option value="BCA">BCA (Bank Central Asia)</option>
-                <option value="MANDIRI">Bank Mandiri</option>
-                <option value="BNI">BNI (Bank Negara Indonesia)</option>
-                <option value="BRI">BRI (Bank Rakyat Indonesia)</option>
-                <option value="PERMATA">Bank Permata</option>
-                <option value="CIMB">CIMB Niaga</option>
-                <option value="BSI">BSI (Bank Syariah Indonesia)</option>
-                <option value="JAGO">Bank Jago</option>
-                <option value="SEABANK">SeaBank</option>
-                <option value="LAINNYA" data-i18n="create.otherBank">Bank Lainnya</option>
-              </select>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="step2AccountHolder" style="font-size:12px; font-weight:600; color:var(--ink-900);" data-i18n="create.labelAccountHolder">Nama Pemilik Rekening *</label>
-              <input type="text" id="step2AccountHolder" class="form-control" placeholder="-" required>
+              <button type="button" class="tc-pill-option" role="radio" aria-checked="false"
+                data-format="PHYSICAL_WRISTBAND">
+                Wristband / Tiket Fisik
+              </button>
             </div>
           </div>
 
-          <div class="grid-2" style="margin-bottom:14px;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="step2AccountNumber" style="font-size:12px; font-weight:600; color:var(--ink-900);" data-i18n="create.labelAccountNumber">Nomor Rekening Bank *</label>
-              <input type="text" id="step2AccountNumber" class="form-control mono" placeholder="1234567890" required>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label for="step2NikLast4" style="font-size:12px; font-weight:600; color:var(--ink-900);" data-i18n="create.labelNikLast4">4 Digit Terakhir NIK KTP *</label>
-              <input type="text" id="step2NikLast4" class="form-control mono" maxlength="4" pattern="[0-9]{4}" placeholder="4821" required>
-            </div>
-          </div>
-        </div>
+          <div id="step1Error" class="tc-alert tc-alert-error" hidden></div>
 
-        <div style="margin-top:10px; display:flex; align-items:flex-start; gap:8px;">
-          <input type="checkbox" id="step2PdpConsent" required checked style="accent-color:var(--terra-600); width:16px; height:16px; margin-top:2px;">
-          <label for="step2PdpConsent" style="font-size:12px; color:var(--ink-700); cursor:pointer;" data-i18n="create.step2PdpConsent">
-            Saya menyatakan data di atas adalah benar untuk verifikasi kepemilikan tiket dan persetujuan pencairan sesuai UU PDP No. 27/2022.
+          <div class="tc-actions-bar">
+            <span style="font-size:13px;color:var(--text-muted);">Langkah 1 dari 3</span>
+            <button type="button" id="btnStep1Next" class="tc-btn-primary">Lanjut</button>
+          </div>
+        </section>
+
+        <!-- LANGKAH 2 -->
+        <section id="step2Card" class="tc-card" data-step-panel="2" hidden>
+          <h2 class="tc-step-heading">Atur Harga Wajar</h2>
+          <p class="tc-step-sub">Pembeli menyukai harga adil mendekati atau di bawah harga resmi.</p>
+
+          <div class="tc-field">
+            <label for="faceValueDisplay" class="tc-label">Harga Resmi di Tiket</label>
+            <input type="hidden" id="faceValue" name="faceValue">
+            <div class="tc-money-wrap">
+              <span class="tc-currency-prefix" id="faceCurrencyPrefix">Rp</span>
+              <input type="text" id="faceValueDisplay" class="tc-money-input" inputmode="numeric" autocomplete="off"
+                placeholder="1.500.000">
+            </div>
+            <p class="tc-helper">Harga asli yang tertera di tiket atau invoice resmi.</p>
+          </div>
+
+          <div class="tc-field">
+            <label for="priceDisplay" class="tc-label">Harga Jual Anda</label>
+            <input type="hidden" id="price" name="price">
+            <div class="tc-money-wrap">
+              <span class="tc-currency-prefix" id="priceCurrencyPrefix">Rp</span>
+              <input type="text" id="priceDisplay" class="tc-money-input" inputmode="numeric" autocomplete="off"
+                placeholder="1.500.000">
+            </div>
+            <p class="tc-helper">Harga jual tiket sebelum potongan biaya layanan.</p>
+            <div id="belowFaceBadge" style="margin-top:8px;" hidden>
+              <span class="tc-badge tc-badge-good">Di bawah harga resmi — diprioritaskan</span>
+            </div>
+            <div id="priceErrorBox" class="tc-alert tc-alert-error" hidden></div>
+          </div>
+
+          <div class="tc-summary-card" id="payoutSummaryCard">
+            <div class="tc-summary-row">
+              <span id="summaryGrossLabel">Harga jual</span>
+              <span id="summaryGrossVal">—</span>
+            </div>
+            <div class="tc-summary-row">
+              <span>Biaya layanan (6%, min Rp35rb, maks Rp300rb)</span>
+              <span id="summaryFeeVal">—</span>
+            </div>
+            <hr class="tc-summary-divider">
+            <div class="tc-summary-total">
+              <strong>Estimasi yang kamu terima</strong>
+              <strong id="summaryNetVal">—</strong>
+            </div>
+            <div id="v2TierFeeNote" class="tc-helper" style="margin-top:2px;" hidden></div>
+          </div>
+
+          <div class="tc-actions-bar">
+            <button type="button" id="btnStep2Back" class="tc-btn-secondary">Kembali</button>
+            <button type="button" id="btnStep2Next" class="tc-btn-primary">Lanjut</button>
+          </div>
+        </section>
+
+        <!-- LANGKAH 3 -->
+        <section id="formCard" class="tc-card" data-step-panel="3" hidden>
+          <h2 class="tc-step-heading">Cara Serah Terima &amp; Bukti Kepemilikan</h2>
+          <p class="tc-step-sub">Pilih cara penyerahan tiket dan unggah bukti pembelian untuk verifikasi.</p>
+
+          <div class="tc-field">
+            <label class="tc-label">Cara Serah Terima</label>
+            <input type="hidden" id="fulfillmentType" name="fulfillmentType" value="TIKUM_VENUE_PIC">
+            <div class="tc-handoff-grid" role="radiogroup" aria-label="Cara Serah Terima">
+              <button type="button" id="cardHandoffPic" class="tc-choice-card" role="radio" aria-checked="true"
+                data-handoff="TIKUM_VENUE_PIC">
+                <span class="tc-choice-head">
+                  <span class="tc-choice-title">Dibantu PIC di Venue</span>
+                  <span id="picRecommendedBadge" class="tc-badge tc-badge-accent">Direkomendasikan</span>
+                </span>
+                <span class="tc-choice-sub">Tim TIKUM bantu serah terima &amp; cek tiket langsung di gerbang.</span>
+              </button>
+
+              <button type="button" id="cardHandoffSelf" class="tc-choice-card" role="radio" aria-checked="false"
+                data-handoff="SELLER_MANAGED">
+                <span class="tc-choice-head">
+                  <span class="tc-choice-title">Transfer Mandiri</span>
+                </span>
+                <span class="tc-choice-sub">Kirim e-tiket ke pembeli lewat kanal resmi setelah order terkonfirmasi.</span>
+              </button>
+            </div>
+
+            <div class="tc-pic-box" id="picCoverageInfoBox">
+              <span data-i18n="picCoverage.baseline">Pendampingan PIC TIKUM saat ini reguler untuk venue Jabodetabek &amp; Bandung.</span>
+              <span id="picCoveredHint" data-i18n="picCoverage.covered" hidden>Venue ini berada di area layanan PIC Jabodetabek &amp; Bandung.</span>
+              <span id="picWarningHint" data-i18n="picCoverage.warning" hidden>Venue di luar area reguler PIC — konfirmasi ketersediaan sebelum memilih PIC di venue.</span>
+              <span data-i18n="picCoverage.switch">Butuh cek dukungan PIC di kota lain? Hubungi tim kami lewat WhatsApp sebelum transaksi: <a href="https://wa.me/6281299927378" target="_blank" rel="noopener noreferrer">WhatsApp: +62 812-9992-7378</a>.</span>
+            </div>
+
+            <label class="tc-toggle-row">
+              <input type="checkbox" id="identityCheckToggle">
+              <span>Promotor mewajibkan pemeriksaan NIK + E-Tiket saat masuk gerbang</span>
+            </label>
+          </div>
+
+          <div class="tc-field">
+            <label for="bookingCode" class="tc-label">Nomor Pesanan / Kode Unik Tiket</label>
+            <input type="text" id="bookingCode" name="bookingCode" class="tc-input"
+              placeholder="Contoh: INV-2026-88412 atau kode booking resmi">
+            <p class="tc-helper">Hanya dipakai untuk verifikasi keaslian. Tidak ditampilkan ke publik.</p>
+          </div>
+
+          <div class="tc-field">
+            <label class="tc-label" for="evidenceFiles">Bukti Kepemilikan Tiket</label>
+            <div id="evidenceDropzone" class="tc-dropzone">
+              <input type="file" id="evidenceFiles" name="evidence" multiple accept=".jpg,.jpeg,.png,.webp,.pdf"
+                aria-label="Unggah bukti kepemilikan tiket">
+              <strong style="font-size:14.5px;color:var(--text-primary);">Pilih file atau tarik ke sini</strong>
+              <span style="font-size:13px;color:var(--text-secondary);">JPG, PNG, atau PDF · Maks 5 MB per file (maks 5 file)</span>
+            </div>
+            <div id="fileErrorBox" class="tc-alert tc-alert-error" hidden></div>
+            <ul id="evidenceFileList" class="tc-file-list"></ul>
+          </div>
+
+          <div class="tc-alert tc-alert-info" style="display:block;margin-bottom:12px;">
+            Bukti tiketmu disimpan privat. Dana diamankan sampai serah terima terverifikasi.
+          </div>
+
+          <label class="tc-consent-label">
+            <input type="checkbox" id="termsCheckbox">
+            <span>Saya menyatakan tiket ini asli serta menyetujui <a href="/terms" target="_blank"
+                rel="noopener noreferrer">Syarat &amp; Ketentuan</a> dan aturan kepatuhan promotor di Tikum.</span>
           </label>
-        </div>
 
-        <div id="step2FeedbackMsg" class="notice-box notice-warning" style="display:none; margin-top:14px;"></div>
+          <div id="submitErrorBox" class="tc-alert tc-alert-error" hidden></div>
 
-        <div style="margin-top:16px;">
-          <button type="submit" id="btnSubmitStep2" class="btn btn-primary" style="background-color:var(--terra-600); color:#fff; border:none; padding:12px 24px; font-size:14px; font-weight:700;">
-            <i class="fa-solid fa-arrow-right"></i> <span data-i18n="create.btnSaveProfile">Simpan Profil &amp; Lanjutkan ke Detail Tiket</span>
-          </button>
-        </div>
+          <div class="tc-actions-bar">
+            <button type="button" id="btnStep3Back" class="tc-btn-secondary">Kembali</button>
+            <button type="submit" id="btnSubmitListing" class="tc-btn-primary">Pasang Tiket Sekarang</button>
+          </div>
+        </section>
       </form>
+
+      <section id="successCard" class="tc-success-card" hidden>
+        <div class="tc-badge tc-badge-good" style="width:fit-content;">Listing Diterima</div>
+        <h2 style="margin:0;font-size:22px;color:var(--text-primary);">Tiket berhasil didaftarkan untuk verifikasi</h2>
+        <p style="margin:0;font-size:14px;color:var(--text-secondary);line-height:1.5;">
+          Tim kurasi akan memeriksa bukti kepemilikan dalam 24 jam sebelum listing ditayangkan.
+        </p>
+        <div id="successSummary" class="tc-summary-card"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a id="successDealLink" href="/app/seller" class="tc-btn-primary"
+            style="text-align:center;text-decoration:none;">Lihat Dasbor Penjual</a>
+          <button type="button" id="btnCreateAnother" class="tc-btn-secondary">Pasang Tiket Lagi</button>
+        </div>
+      </section>
     </div>
-
-    <!-- Step 3: Main Creation Form Card -->
-    <div id="formCard" class="card" style="display:none;">
-      <form id="listingForm" onsubmit="handleCreateListing(event)">
-        
-        <!-- Verified Seller Auto-Fill Banner -->
-        <div id="sellerAutoFillBanner" class="notice-box notice-info" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:20px; background:rgba(16, 185, 129, 0.08); border-color:#10B981;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <i class="fa-solid fa-circle-check" style="color:#10B981; font-size:18px;"></i>
-            <div>
-              <strong style="color:#10B981; font-size:13px;" data-i18n="dealCreate.autofillNotice">Profil Penjual Terisi Otomatis ✓</strong>
-              <div id="sellerAutoFillDetails" style="font-size:12px; color:var(--text-muted); margin-top:2px;">-</div>
-            </div>
-          </div>
-          <a href="/profile" class="btn btn-secondary btn-sm" style="font-size:11px; padding:4px 10px; text-decoration:none;">
-            <i class="fa-solid fa-user-pen"></i> <span data-i18n="create.editInProfile">Ubah di Profil</span>
-          </a>
-        </div>
-
-        <!-- Draft Restored Banner -->
-        <div id="draftRestoredBanner" class="notice-box notice-warning" style="display:none; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:20px;">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <i class="fa-solid fa-clock-rotate-left" style="color:#f59e0b;"></i>
-            <span style="font-size:12.5px;" data-i18n="create.draftRestoredMsg">Draf isian tiket sebelumnya berhasil dipulihkan secara otomatis.</span>
-          </div>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="clearSavedDraft()" style="font-size:11px; padding:4px 8px;">
-            <i class="fa-solid fa-trash-can"></i> <span data-i18n="create.clearDraft">Hapus Draf</span>
-          </button>
-        </div>
-        
-        <!-- Section 1: Event Binding -->
-        <div style="margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border);">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
-            <label style="font-size: 13px; font-weight: 700; color: var(--tikum-ink-900, #0B192C); text-transform: uppercase; letter-spacing: 0.5px;" data-i18n="create.step1SelectEventHeading">
-              1. Pilih Event yang Sesuai *
-            </label>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="toggleNewEventDrawer()">
-              <i class="fa-solid fa-plus"></i> <span data-i18n="create.registerNewEventBtn">Event Belum Ada? Daftarkan Event Baru</span>
-            </button>
-          </div>
-
-          <div class="form-group">
-            <select id="eventSelect" class="form-control" required onchange="handleEventSelected()">
-              <option value="" data-i18n="create.selectEventLoading">-- Memuat daftar event dari server... --</option>
-            </select>
-          </div>
-
-          <!-- Event Details Preview Box -->
-          <div id="eventPreviewBox" class="card" style="display: none; background: var(--theme-input, #172333); border: 1px solid var(--theme-border, rgba(203, 213, 225, 0.22)); border-radius: 12px; padding: 14px; margin-top: 10px; margin-bottom: 0;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-              <div>
-                <div id="prevEventName" style="font-weight: 700; color: var(--theme-text, #FFFFFF); font-size: 14px;">-</div>
-                <div id="prevEventMeta" style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">-</div>
-              </div>
-              <div id="prevEventBadge"></div>
-            </div>
-            <div id="prevEventWarning" class="notice-box notice-warning" style="display: none; margin-top: 10px; margin-bottom: 0; padding: 8px 12px; font-size: 12px;">
-              <i class="fa-solid fa-triangle-exclamation"></i>
-              <span data-i18n="create.communityWarning">Event ini didaftarkan oleh komunitas dan belum diverifikasi resmi oleh tim kurasi Tikum.</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Section 2: Ticket Information -->
-        <div style="margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border);">
-          <div style="font-size: 13px; font-weight: 700; color: var(--tikum-ink-900, #0B192C); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;">
-            <span data-i18n="create.wizardStep2">2. Detail Kursi, Jumlah &amp; Fulfillment</span>
-          </div>
-
-          <div class="grid-2">
-            <div class="form-group">
-              <label for="ticketQuantity" data-i18n="create.labelQuantity">Jumlah Tiket yang Dijual (1 - 4 tiket) *</label>
-              <input
-                type="number"
-                id="ticketQuantity"
-                class="form-control mono"
-                value="1"
-                min="1"
-                max="4"
-                required
-                oninput="calculateFeePreview()"
-              >
-              <span style="font-size: 11px; color: var(--text-dim);"><span data-i18n="create.quantityHint">Maksimal 4 tiket per listing (kuota inventaris terikat)</span></span>
-            </div>
-
-            <div class="form-group">
-              <label for="seatType" data-i18n="create.labelSeatType">Tipe Tempat Duduk *</label>
-              <select id="seatType" class="form-control" required>
-                <option value="GENERAL_ADMISSION" data-i18n="create.optFestival">Festival / Standing / General Admission</option>
-                <option value="ASSIGNED" data-i18n="create.optNumbered">Numbered Seating (Nomor Kursi Tertentu)</option>
-              </select>
-              <span style="font-size: 11px; color: var(--text-dim);" data-i18n="create.seatTypeHint">Pilih model penomoran tiket</span>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="seatInfo" data-i18n="create.seatInfoLabel">Kategori / Baris / Nomor Kursi *</label>
-            <input 
-              type="text" 
-              id="seatInfo" 
-              class="form-control" 
-              placeholder="Contoh: CAT 1 VIP, Row B, Seat 14-15 atau Festival GA Pintu A" data-i18n-placeholder="create.seatInfoPlaceholder"
-              required
-            >
-          </div>
-
-          <div class="form-group" style="margin-top: 14px; margin-bottom: 18px;">
-            <label style="font-size: 13px; font-weight: 700; color: var(--theme-text, #FFFFFF); margin-bottom: 8px; display: block;" data-i18n="create.labelFulfillment">
-              Pilihan Penyerahan Tiket (Fulfillment Option) *
-            </label>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px;">
-              <label id="cardFulfillmentPic" style="display: flex; align-items: flex-start; gap: 10px; padding: 14px; background: var(--theme-input, #172333); border: 1.5px solid var(--palette-terracotta, #E36F45); border-radius: 12px; cursor: pointer;">
-                <input type="radio" name="fulfillmentType" value="TIKUM_VENUE_PIC" checked style="margin-top: 3px; accent-color: var(--palette-terracotta, #E36F45);" onchange="calculateFeePreview(); saveFormDraft();">
-                <div style="flex:1;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-                    <span style="font-weight: 700; color: var(--theme-text, #FFFFFF); font-size: 13px;" data-i18n="create.optionATitle">
-                      <i class="fa-solid fa-person-military-pointing" style="color: var(--palette-terracotta, #E36F45);"></i> Opsi A: Dibantu PIC TIKUM di Venue
-                    </span>
-                    <span class="badge" style="background: rgba(227, 111, 69, 0.2); color: #F3EBDD; border: 1px solid rgba(227, 111, 69, 0.45); font-size: 10px; font-weight: 700;" data-i18n="create.feeBadge9">Fee 9% / sisi</span>
-                  </div>
-                  <div style="font-size: 11px; color: var(--theme-muted, #CBD5E1); margin-top: 4px; line-height: 1.45;" data-i18n="create.descFulfillmentPic">
-                    Petugas lapangan TIKUM hadir di venue untuk mendampingi serah terima fisik/wristband dan verifikasi gate turnstile (Buyer 9% + Seller 9%, min. Rp35.000, maks. Rp450.000/tiket).
-                  </div>
-                  <p style="font-size:12px; margin:8px 0 0; color:#F3EBDD;" data-i18n="picCoverage.baseline">Cakupan reguler PIC venue: Jabodetabek &amp; Bandung. Kota lain perlu konfirmasi WhatsApp Support terlebih dahulu.</p>
-                </div>
-              </label>
-
-              <label id="cardFulfillmentSelf" style="display: flex; align-items: flex-start; gap: 10px; padding: 14px; background: var(--theme-input, #172333); border: 1.5px solid var(--theme-border, rgba(203, 213, 225, 0.22)); border-radius: 12px; cursor: pointer;">
-                <input type="radio" name="fulfillmentType" value="SELLER_MANAGED" style="margin-top: 3px; accent-color: var(--palette-terracotta, #E36F45);" onchange="calculateFeePreview(); saveFormDraft();">
-                <div style="flex:1;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-                    <span style="font-weight: 700; color: var(--theme-text, #FFFFFF); font-size: 13px;" data-i18n="create.optionBTitle">
-                      <i class="fa-solid fa-handshake" style="color: var(--palette-warm-sand, #F3EBDD);"></i> Opsi B: Transfer Mandiri oleh Penjual
-                    </span>
-                    <span class="badge" style="background: rgba(21, 54, 91, 0.85); color: #CBD5E1; border: 1px solid rgba(203, 213, 225, 0.35); font-size: 10px; font-weight: 700;" data-i18n="create.feeBadge6">Fee 6% / sisi</span>
-                  </div>
-                  <div style="font-size: 11px; color: var(--theme-muted, #CBD5E1); margin-top: 4px; line-height: 1.45;" data-i18n="create.descFulfillmentDigital">
-                    Penjual mentransfer e-tiket langsung ke pembeli. Pembayaran platform-held / settlement ditahan hingga verifikasi selesai (Buyer 6% + Seller 6%, min. Rp35.000, maks. Rp300.000/tiket).
-                  </div>
-                </div>
-              </label>
-            </div>
-          </div>
-
-          <div class="pic-coverage" id="listingPicCoverage">
-            <div role="status" aria-atomic="true">
-              <p id="picCoverageRegular" data-i18n="picCoverage.covered" hidden>✓ Event ini berada dalam cakupan reguler PIC TIKUM (Jabodetabek &amp; Bandung).</p>
-              <p id="picCoverageOutside" data-i18n="picCoverage.warning" hidden>PIC di venue tidak otomatis tersedia untuk kota ini. Konfirmasikan dengan WhatsApp Support sebelum membuat listing, atau pilih Opsi B.</p>
-            </div>
-            <div class="pic-coverage__actions" id="picCoverageActions">
-              <button type="button" id="picCoverageSwitch" data-i18n="picCoverage.switch" hidden>Pilih Opsi B: Transfer Mandiri</button>
-            </div>
-          </div>
-
-          <div class="grid-2">
-            <div class="form-group">
-              <label for="faceValue" data-i18n="create.faceValueLabel">Harga Resmi Asli per Tiket (Rp) *</label>
-              <input 
-                type="number" 
-                id="faceValue" 
-                class="form-control mono" 
-                placeholder="Contoh: 1500000" data-i18n-placeholder="create.faceValuePlaceholder"
-                min="10000" 
-                required
-                oninput="calculateFeePreview()"
-              >
-              <span style="font-size: 11px; color: var(--text-dim);" data-i18n="create.faceValueSub">Harga nominal pada tiket promotor per tiket</span>
-            </div>
-
-            <div class="form-group">
-              <label for="sellingPrice" data-i18n="create.sellingPriceLabel">Harga Jual per Tiket (Rp) *</label>
-              <input 
-                type="number" 
-                id="sellingPrice" 
-                class="form-control mono" 
-                placeholder="Contoh: 1500000" data-i18n-placeholder="create.sellingPricePlaceholder"
-                min="500000" 
-                required
-                oninput="calculateFeePreview()"
-              >
-              <span style="font-size: 11px; color: var(--text-dim);" data-i18n="create.sellingPriceSub">Harga listing sebelum potongan Seller Fee (6% Transfer Mandiri atau 9% PIC Venue). Minimal Rp 500.000/tiket.</span>
-            </div>
-          </div>
-
-          <!-- Canonical V2 Dual-Tier Price Calculation Preview -->
-          <div class="price-breakdown">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom: 10px;">
-              <div style="font-weight: 700; font-size: 12px; color: var(--palette-warm-sand, #F3EBDD); text-transform: uppercase;">
-                <i class="fa-solid fa-calculator"></i> <span data-i18n="create.calcTitle">Kalkulasi Transparan Sistem (Sesuai Backend)</span>
-              </div>
-              <span id="calcPolicyBadge" class="badge" style="background: rgba(21,54,91,0.9); color:#FFFFFF; border:1px solid rgba(203,213,225,0.28); font-size:10.5px;">V2_DUAL_TIER · PIC Venue 9%</span>
-            </div>
-            <div id="priceCapValidationBadge" style="display:none; font-size:11.5px; padding:8px 10px; border-radius:8px; margin-bottom:10px;"></div>
-            <div class="price-row">
-              <span data-i18n="create.calcSellerTitle">Harga Listing Penjual:</span>
-              <span id="calcSellerAmount" class="mono">Rp 0</span>
-            </div>
-            <div class="price-row">
-              <span id="calcFeeLabel" data-i18n="create.calcFeeTitle">Tikum Seller Fee (9% PIC Venue, min. Rp35.000, maks. Rp450.000/tiket):</span>
-              <span id="calcFeeAmount" class="mono" style="color: var(--warning);">-Rp 0</span>
-            </div>
-            <div class="price-row total">
-              <span data-i18n="create.calcPayoutTitle">Estimasi Payout Bersih Penjual:</span>
-              <span id="calcTotalAmount" class="mono" style="color: var(--success);">Rp 0</span>
-            </div>
-            <div class="price-row" style="margin-top:8px; padding-top:8px; border-top:1px dashed rgba(203,213,225,0.22);">
-              <span data-i18n="create.calcBuyerAllInTitle">Estimasi Harga All-in Pembeli (sudah termasuk Buyer Fee):</span>
-              <span id="calcBuyerAllInAmount" class="mono" style="color: var(--palette-terracotta, #E36F45); font-weight:700;">Rp 0</span>
-            </div>
-            <div style="font-size:11px; color:var(--theme-muted, #CBD5E1); margin-top:6px;" data-i18n="create.calcFooterHtml" data-i18n-html>
-              Listing Fee: <strong>Rp 0 (Gratis)</strong> · Min. Rp 500.000 / tiket · Maks. markup +30% face value.
-            </div>
-          </div>
-        </div>
-
-        <!-- Section 3: Anti-Duplicate Security (Tahap A — Zero-QR) -->
-        <div style="margin-bottom: 24px; padding-bottom: 20px; border-bottom: 1px solid var(--border);">
-          <div style="font-size: 13px; font-weight: 700; color: var(--tikum-ink-900, #0B192C); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px;">
-            <span data-i18n="create.stageAHeading">3. Bukti Kepemilikan Tiket (Tahap A — Tanpa QR)</span>
-          </div>
-
-          <div class="notice-box notice-info" style="margin-bottom: 16px; background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.3);">
-            <i class="fa-solid fa-qrcode" style="color: var(--cyan); font-size: 20px;"></i>
-            <div>
-              <strong style="color: #38bdf8;" data-i18n="create.stageANoQrHeading">Tahap A — Tanpa QR Code Asli:</strong>
-              <p style="margin: 4px 0 0 0; font-size: 12px; line-height: 1.5; color: var(--text-muted);" data-i18n="create.stageANoQrBodyHtml" data-i18n-html>
-                Untuk mencegah duplikasi atau penyalahgunaan tiket, Anda <strong>TIDAK</strong> diminta mengunggah QR Code atau Barcode asli saat membuat penawaran. Anda hanya perlu mengunggah bukti pembelian resmi promotor (PDF/tangkapan layar e-voucher) untuk ditinjau oleh tim kurasi Tikum. QR code asli baru diserahkan pada Tahap B setelah pesanan dibayar.
-              </p>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label for="evidenceFile" data-i18n="create.evidenceLabel">Bukti Pembelian Resmi Promotor / E-Voucher PDF *</label>
-            <input type="file" id="evidenceFile" class="form-control" accept=".pdf,.png,.jpg,.jpeg">
-            <span style="font-size: 11px; color: var(--text-dim);" data-i18n="create.evidenceSub">Dokumen dienkripsi AES-256 (UU PDP No. 27/2022)</span>
-          </div>
-
-          <div class="grid-2">
-            <div class="form-group">
-              <label for="admissionProtocol" data-i18n="create.protocolLabel">Metode Masuk Venue (Protokol Masuk)</label>
-              <select id="admissionProtocol" class="form-control">
-                <option value="QR_SCAN_ONLY" data-i18n="create.protocolQr">Pemindaian QR / E-Voucher Digital</option>
-                <option value="WRISTBAND_PICKUP" data-i18n="create.protocolWristband">Penukaran Wristband / Gelang Fisik</option>
-                <option value="IDENTITY_CHECK" data-i18n="create.protocolIdentity">Pemeriksaan Identitas NIK + E-Tiket</option>
-                <option value="GATE_ESCORT" data-i18n="create.protocolEscort">Pendampingan Langsung oleh PIC di Gerbang</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="barcode" data-i18n="create.barcodeLabel">Nomor Serial / Barcode Unik (Opsional di Tahap A)</label>
-              <input 
-                type="text" 
-                id="barcode" 
-                class="form-control mono" 
-                placeholder="Nomor serial bukti (opsional)" data-i18n-placeholder="create.barcodePlaceholder"
-              >
-              <span style="font-size: 11px; color: var(--text-dim);">
-                <i class="fa-solid fa-lock"></i> <span data-i18n="create.barcodeSub">Akan di-hash dengan kriptografi SHA-256 pada server untuk perlindungan anti-duplikasi.</span>
-              </span>
-            </div>
-          </div>
-
-          <div style="margin-top:12px; display:flex; align-items:flex-start; gap:8px;">
-            <input type="checkbox" id="pdpConsent" required checked style="accent-color:var(--terra-600); width:16px; height:16px; margin-top:2px;">
-            <label for="pdpConsent" style="font-size:12px; color:var(--ink-700); cursor:pointer;" data-i18n="create.pdpConsent">
-              Saya menyetujui pemrosesan data identitas untuk verifikasi keabsahan tiket sesuai UU Perlindungan Data Pribadi (UU PDP No. 27/2022).
-            </label>
-          </div>
-        </div>
-
-        <!-- Submit Button & Real Server Feedback -->
-        <div id="formError" class="notice-box notice-warning" style="display: none;"></div>
-
-        <button type="submit" id="btnSubmitListing" class="btn btn-primary" style="background-color:var(--terra-600); color:#fff; border:none; width: 100%; padding: 14px; font-size: 15px;">
-          <i class="fa-solid fa-shield-check"></i> <span data-i18n="create.submitBtn">Daftarkan Tiket ke Tikum</span>
-        </button>
-      </form>
-    </div>
-
-    <!-- Drawer / Modal for Creating User-Generated Event -->
-    <div id="newEventDrawer" class="card" style="display: none; border-color: var(--cyan); margin-top: 24px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-        <h3 style="font-size: 18px; font-weight: 700; color: var(--cyan); margin: 0;">
-          <i class="fa-solid fa-calendar-plus"></i> <span data-i18n="create.newEventTitle">Daftarkan Event Baru ke Sistem</span>
-        </h3>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleNewEventDrawer()">
-          <i class="fa-solid fa-xmark"></i> <span data-i18n="create.newEventClose">Tutup</span>
-        </button>
-      </div>
-
-      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;" data-i18n="create.newEventDescHtml" data-i18n-html>
-        Event baru akan tersimpan di database Tikum dengan status <strong>USER_CREATED</strong>. Listing yang dibuat pada event ini akan memiliki status awal unverified hingga dikurasi oleh tim kami.
-      </p>
-
-      <form id="newEventForm" onsubmit="handleCreateNewEvent(event)">
-        <div class="form-group">
-          <label for="newEvName" data-i18n="create.newEventNameLabel">Nama Lengkap Event *</label>
-          <input type="text" id="newEvName" class="form-control" placeholder="Contoh: Java Jazz Festival 2026" data-i18n-placeholder="create.newEventNamePlaceholder" required>
-        </div>
-
-        <div class="form-group">
-          <label for="newEvArtists" data-i18n="create.newEventArtistsLabel">Artis / Penampil (Opsional)</label>
-          <input type="text" id="newEvArtists" class="form-control" placeholder="Contoh: Laufey, Jacob Collier, Maliq &amp; D'Essentials" data-i18n-placeholder="create.newEventArtistsPlaceholder">
-        </div>
-
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="newEvVenue" data-i18n="create.newEventVenueLabel">Nama Venue / Gedung Acara *</label>
-            <input type="text" id="newEvVenue" class="form-control" placeholder="Contoh: JIExpo Kemayoran" data-i18n-placeholder="create.newEventVenuePlaceholder" required>
-          </div>
-
-          <div class="form-group">
-            <label for="newEvCity" data-i18n="create.newEventCityLabel">Kota Lokasi *</label>
-            <select id="newEvCity" class="form-control" required>
-              <option value="Jakarta">Jakarta</option>
-              <option value="Bandung">Bandung</option>
-              <option value="Surabaya">Surabaya</option>
-              <option value="Bali">Bali</option>
-              <option value="Tangerang">Tangerang</option>
-              <option value="Yogyakarta">Yogyakarta</option>
-              <option value="Semarang">Semarang</option>
-              <option value="Medan">Medan</option>
-              <option value="Lainnya" data-i18n="create.otherCity">Lainnya</option>
-            </select>
-            <p class="pic-coverage" id="customPicCoverage" hidden><span role="status" data-i18n="picCoverage.warning">PIC di venue tidak otomatis tersedia untuk kota ini. Konfirmasikan dengan WhatsApp Support sebelum membuat listing, atau pilih Opsi B.</span> <span id="customPicContact"></span></p>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="newEvStartDate" data-i18n="create.newEventDateLabel">Tanggal Mulai Acara *</label>
-            <input type="date" id="newEvStartDate" class="form-control" required min="2026-11-26" max="2028-12-31">
-          </div>
-
-          <div class="form-group">
-            <label for="newEvCategory" data-i18n="create.newEventCategoryLabel">Kategori Acara *</label>
-            <select id="newEvCategory" class="form-control" required>
-              <option value="CONCERT" data-i18n="events.concerts">Konser &amp; Musik</option>
-              <option value="FESTIVAL" data-i18n="discovery.catFestival">Festival</option>
-              <option value="SPORTS" data-i18n="events.sports">Olahraga</option>
-              <option value="COMEDY" data-i18n="discovery.catComedy">Stand-Up Comedy</option>
-              <option value="THEATER" data-i18n="nav.theater">Teater &amp; Seni</option>
-              <option value="OTHER" data-i18n="create.otherCity">Lainnya</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="newEvLink" data-i18n="create.newEventLinkLabel">Tautan Resmi Promotor (Opsional)</label>
-          <input type="url" id="newEvLink" class="form-control" placeholder="https://promotor-resmi.com/event">
-        </div>
-
-        <div id="newEventError" class="notice-box notice-warning" style="display: none;"></div>
-
-        <button type="submit" id="btnSubmitNewEvent" class="btn" style="width: 100%;">
-          <i class="fa-solid fa-plus"></i> <span data-i18n="create.newEventSaveBtn">Simpan Event Baru &amp; Lanjutkan Buat Listing</span>
-        </button>
-      </form>
-    </div>
-
   </main>
 
-  <!-- Mobile Bottom Navigation (Visible only on <= 768px screens) -->
-  <nav class="mobile-bottom-nav" aria-label="Navigasi Seluler">
-    <a href="/" class="mobile-nav-item">
-      <i class="fa-solid fa-house"></i>
-      <span data-i18n="nav.home">Beranda</span>
-    </a>
-    <a href="/track" class="mobile-nav-item">
-      <i class="fa-solid fa-ticket"></i>
-      <span data-i18n="nav.myTickets">Tiket</span>
-    </a>
-    <a href="/create" class="mobile-nav-item active">
-      <i class="fa-solid fa-plus-circle"></i>
-      <span data-i18n="nav.sellTicket">Jual</span>
-    </a>
-    <a href="/account" class="mobile-nav-item">
-      <i class="fa-solid fa-user"></i>
-      <span data-i18n="nav.account">Akun</span>
-    </a>
-  </nav>
+  <div id="newEventModal" class="tc-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="newEventHeading"
+    hidden>
+    <div class="tc-modal">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+        <h3 id="newEventHeading" style="margin:0;font-size:18px;">Ajukan Event Baru</h3>
+        <button type="button" id="closeNewEventBtn" class="tc-link-btn">Tutup</button>
+      </div>
+      <div class="tc-field">
+        <label for="newEvName" class="tc-label">Nama Event</label>
+        <input type="text" id="newEvName" class="tc-input" placeholder="Contoh: Synchronize Fest 2027">
+      </div>
+      <div class="tc-field">
+        <label for="newEvVenue" class="tc-label">Venue</label>
+        <input type="text" id="newEvVenue" class="tc-input" placeholder="Contoh: Gambir Expo Kemayoran">
+      </div>
+      <div class="tc-field">
+        <label for="newEvCity" class="tc-label">Kota</label>
+        <input type="text" id="newEvCity" class="tc-input" placeholder="Contoh: Jakarta">
+      </div>
+      <div class="tc-field">
+        <label for="newEvDate" class="tc-label">Tanggal Acara</label>
+        <input type="date" id="newEvDate" class="tc-input">
+      </div>
+      <div id="newEvErr" class="tc-alert tc-alert-error" hidden></div>
+      <button type="button" id="submitNewEventBtn" class="tc-btn-primary" style="width:100%;">Simpan &amp; Pilih Event</button>
+    </div>
+  </div>
 
-  <!-- Minimalist 2-Tier Footer (Eliminating 17-link stack) -->
-      <footer id="appFooter" class="app-footer site-footer">
-        <div class="footer-tier-1">
-          <div class="footer-col-brand">
-            <div style="margin-bottom: 14px;">
-              <img src="/images/tikum-brand-horizontal.svg" class="tikum-logo-img footer-logo-light" width="196" height="42" alt="TIKUM">
-            </div>
-            <h3>
-              <span>TIKUM — by PT SHINERVA PRAJNA TEJAS</span>
-            </h3>
-            <p data-i18n="footer.aboutBrand">
-              Pasar tiket event terverifikasi yang dioperasikan di bawah naungan PT SHINERVA PRAJNA TEJAS. Dilengkapi verifikasi sumber resmi dan asistensi staf di venue acara terkonfirmasi.
-            </p>
-            <address>
-              <strong data-i18n="footer.operationalOffice">Kantor Operasional &amp; Surat:</strong><br>
-              PT SHINERVA PRAJNA TEJAS<br>
-              Jl. Pasirluyu No. 79, Bandung 40254, Indonesia
-            </address>
-          </div>
+  <footer class="store-footer store-wrap">
+    <div>
+      <strong>TIKUM — by PT SHINERVA PRAJNA TEJAS</strong><br>
+      Jl. Pasirluyu No. 79, Pasirluyu, Regol, Kota Bandung 40254
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <a href="/events" data-i18n="nav.events">Katalog Event</a>
+      <a href="/deal" data-i18n="nav.dealRoomLookup">Buka Deal</a>
+      <a href="/past-events" data-i18n="footer.pastEvents">Arsip Event</a>
+      <a href="/terms" data-i18n="footer.terms">Syarat &amp; Ketentuan</a>
+      <a href="/privacy" data-i18n="footer.privacy">Privasi</a>
+    </div>
+  </footer>
 
-          <div class="footer-col-contact">
-            <div class="footer-col-title" data-i18n="footer.officialContact">Kontak Resmi</div>
-            <div class="footer-contact-item">
-              <strong data-i18n="footer.customerSupport">Customer Support:</strong>
-              <a href="mailto:support@tikum.app">support@tikum.app</a>
-            </div>
-            <div class="footer-contact-item">
-              <span id="footerPicContact"><a id="picCoverageWhatsApp" href="https://wa.me/6281299927378" target="_blank" rel="noopener noreferrer">WhatsApp: +62 812-9992-7378</a></span>
-            </div>
-            <div class="footer-contact-item">
-              <span data-i18n="footer.supportHours">Jam Layanan:</span>
-              <span data-i18n="footer.supportHoursValue">Senin - Minggu 09:00 - 21:00 WIB</span>
-            </div>
-            <div style="font-size:12px; color:var(--color-text-muted); margin-top:6px;" data-i18n="footer.picVenueNote">
-              (Event PIC bertugas di venue pada jam operasional gerbang acara terkonfirmasi)
-            </div>
-          </div>
-
-          <div class="footer-col-links">
-            <div class="footer-col-title" data-i18n="footer.servicesAndLegal">Tautan Esensial</div>
-            <div class="footer-essential-grid">
-              <a href="/terms" class="footer-essential-link" data-i18n="footer.terms">Syarat &amp; Ketentuan</a>
-              <a href="/privacy" class="footer-essential-link" data-i18n="footer.privacyPolicy">Privasi (UU PDP)</a>
-              <a href="/refund-policy" class="footer-essential-link" data-i18n="footer.refundPolicy">Refund &amp; Sengketa</a>
-              <a href="/past-events" class="footer-essential-link" data-i18n="footer.pastEvents">Arsip Event</a>
-              <a href="/faq" class="footer-essential-link" data-i18n="footer.faq">FAQ / Bantuan</a>
-              <a href="/blog" class="footer-essential-link" data-i18n="footer.blog">Blog &amp; Panduan</a>
-            </div>
-          </div>
-        </div>
-
-        <div class="footer-tier-2">
-          <div class="footer-legal-uu">
-            <span data-i18n="footer.copyrightNotice">© 2026 PT SHINERVA PRAJNA TEJAS. Seluruh hak cipta dilindungi undang-undang. TIKUM adalah platform marketplace tiket terverifikasi.</span>
-            <span style="display:block; font-size:11.5px; color:#64748b; margin-top:4px;">Bahasa Indonesia adalah bahasa pengendali hukum berdasarkan UU No. 24/2009.</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:12px;">
-            <button id="footerLangToggle" class="footer-lang-toggle lang-switcher-pill lang-toggle-btn" onclick="if(window.TikumI18n) window.TikumI18n.toggleLang();" aria-label="Ganti Bahasa / Switch Language" title="Ganti Bahasa / Switch Language">
-              <span class="lang-pill-item lang-active font-bold text-emerald-400">ID</span><span class="lang-divider text-slate-500 mx-1">|</span><span class="lang-pill-item lang-inactive text-slate-400">EN</span>
-            </button>
-          </div>
-        </div>
-      </footer>
-    </div> <!-- /#appMainWrapper -->
-  </div> <!-- /#appShell -->
-
-  <script src="/js/i18n.js"></script>
-  <script src="/js/pic-coverage.js"></script>
   <script>
-    const _t = (k, f) => (window.TikumI18n ? window.TikumI18n.t(k, f) : f);
-    const _fmtIdr = (amt) => (window.TikumI18n && typeof window.TikumI18n.formatCurrency === 'function')
-      ? window.TikumI18n.formatCurrency(amt, 'IDR')
-      : ('Rp ' + Number(amt || 0).toLocaleString('id-ID'));
+    (function () {
+      'use strict';
 
-    let eventsList = [];
-    const urlParams = new URLSearchParams(window.location.search);
-    const preselectedEventId = urlParams.get('event') || urlParams.get('eventId');
-    const autoOpenNewEvent = urlParams.get('action') === 'newEvent';
+      const MAX_FILES = 5;
+      const MAX_FILE_BYTES = 5 * 1024 * 1024;
+      const MIN_LISTING_PRICE_IDR = 500000;
+      const MAX_MARKUP_PCT = 30;
+      const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+      const ALLOWED_EXT = /\.(?:jpe?g|png|webp|pdf)$/i;
 
-    function renderEventsSelectOptions() {
-      const select = document.getElementById('eventSelect');
-      if (!select) return;
-      const prevVal = select.value;
-      const officialTag = _t('create.verifiedTag', '✓ RESMI');
-      const communityTag = _t('create.communityTag', '⚠ KOMUNITAS');
-      select.innerHTML = `<option value="">${_t('create.selectEventOption', '-- Pilih Event Resmi atau Terdaftar --')}</option>` +
-        eventsList.map(ev => {
-          const isVerified = ev.is_verified ? officialTag : communityTag;
-          return new Option(`${ev.name} (${ev.venue_city || ev.city || ''}, ${ev.start_date}) [${isVerified}]`, ev.id).outerHTML;
-        }).join('');
-      if (prevVal) select.value = prevVal;
-    }
+      const state = {
+        currentStep: 1,
+        maxVisitedStep: 1,
+        events: [],
+        selectedEvent: null,
+        quantity: 1,
+        ticketFormat: 'E_TICKET',
+        faceValue: 0,
+        price: 0,
+        fulfillmentType: 'TIKUM_VENUE_PIC',
+        identityCheck: false,
+        files: [],
+        feePolicy: { active_policy_version: 'TIKUM_FEE_POLICY_V1' },
+        authUser: null
+      };
 
-    // Fetch real events from server
-    async function initEvents() {
-      const select = document.getElementById('eventSelect');
-      try {
-        const res = await fetch('/api/mvp/events');
-        const data = await res.json();
-        const seen = new Set();
-        eventsList = (data.events || []).filter(ev => {
-          const key = ev && (ev.id || ev.event_id);
-          if (!key || seen.has(key) || ev.resale_listing_enabled !== true) return false;
-          seen.add(key);
-          return true;
+      const $ = function (id) { return document.getElementById(id); };
+
+      function escapeHtml(text) {
+        return String(text || '').replace(/[&<>"']/g, function (m) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+        });
+      }
+
+      function formatThousands(num) {
+        if (!Number.isFinite(num) || num <= 0) return '';
+        return Math.round(num).toLocaleString('id-ID');
+      }
+
+      function parseDigits(raw) {
+        const cleaned = String(raw || '').replace(/[^\d]/g, '');
+        return cleaned ? parseInt(cleaned, 10) : 0;
+      }
+
+      function currencyPrefixFor(event) {
+        const cur = String(event?.currency || 'IDR').toUpperCase();
+        return cur === 'IDR' ? 'Rp' : cur;
+      }
+
+      function formatMoney(amount, currency) {
+        const cur = String(currency || 'IDR').toUpperCase();
+        const num = Math.round(Number(amount) || 0);
+        if (cur === 'IDR') return 'Rp ' + num.toLocaleString('id-ID');
+        return cur + ' ' + num.toLocaleString('id-ID');
+      }
+
+      function isEventIdLocked(ev) {
+        return String(ev?.transfer_policy || '').toUpperCase() === 'NON_TRANSFERABLE_ID_LOCK';
+      }
+
+      function isBelowFaceOnly(ev) {
+        return String(ev?.transfer_policy || '').toUpperCase() === 'BELOW_FACE_VALUE_ONLY';
+      }
+
+      function isPicSupported(ev) {
+        if (!ev) return true;
+        if (String(ev.pic_coverage_status || '').toUpperCase() === 'ACTIVE_JAKARTA') return true;
+        const city = ev.city || ev.venue_city || '';
+        const venue = ev.venue_name || ev.venue || '';
+        if (window.TikumPicCoverage && typeof window.TikumPicCoverage.isRegularPicArea === 'function') {
+          return window.TikumPicCoverage.isRegularPicArea(city, venue);
+        }
+        return /jakarta|bogor|depok|tangerang|bekasi|bandung|jabodetabek/i.test(city + ' ' + venue);
+      }
+
+      function computeSellerFee(unitPrice, quantity, handoffType) {
+        if (!unitPrice || unitPrice <= 0) return null;
+        if (window.TikumPricing && typeof window.TikumPricing.calculateDualTierFees === 'function') {
+          const policyVer = (state.feePolicy?.active_policy_version === 'V2_DUAL_TIER' && handoffType === 'TIKUM_VENUE_PIC')
+            ? 'V2_DUAL_TIER'
+            : 'TIKUM_FEE_POLICY_V1';
+          return window.TikumPricing.calculateDualTierFees({
+            ticketPrice: unitPrice,
+            quantity: quantity,
+            fulfillmentType: handoffType || 'SELLER_MANAGED',
+            policyVersion: policyVer
+          });
+        }
+        const gross = unitPrice * quantity;
+        const fee = Math.min(gross, Math.max(35000, Math.min(300000, Math.round((gross * 6) / 100))));
+        return {
+          gross_ticket_value: gross,
+          seller_fee: fee,
+          seller_net_payout: Math.max(0, gross - fee),
+          policy_version: 'TIKUM_FEE_POLICY_V1'
+        };
+      }
+
+      function showBox(id, msg) {
+        const el = $(id);
+        if (!el) return;
+        if (msg) {
+          el.textContent = msg;
+          el.hidden = false;
+        } else {
+          el.textContent = '';
+          el.hidden = true;
+        }
+      }
+
+      function saveSafeDraft() {
+        if (!window.TikumDraftStore) return;
+        window.TikumDraftStore.saveDraft('create_listing_3step', {
+          eventId: state.selectedEvent?.id || state.selectedEvent?.event_id || '',
+          seatInfo: $('seatInfo')?.value || '',
+          quantity: state.quantity,
+          ticketFormat: state.ticketFormat,
+          faceValue: state.faceValue || '',
+          price: state.price || '',
+          fulfillmentType: state.fulfillmentType,
+          identityCheck: state.identityCheck
+        });
+      }
+
+      function renderStepUI() {
+        [1, 2, 3].forEach(function (stepNum) {
+          const panelId = stepNum === 1 ? 'step1Card' : (stepNum === 2 ? 'step2Card' : 'formCard');
+          const panel = $(panelId);
+          const pill = $('stepNum' + stepNum);
+          const badge = $('stepBadge' + stepNum);
+          const active = state.currentStep === stepNum;
+          const done = stepNum < state.currentStep;
+
+          if (panel) panel.hidden = !active;
+          if (pill) {
+            pill.classList.toggle('is-active', active);
+            pill.classList.toggle('is-done', done);
+            pill.classList.toggle('is-clickable', stepNum <= state.maxVisitedStep);
+            pill.setAttribute('aria-selected', active ? 'true' : 'false');
+          }
+          if (badge) {
+            badge.textContent = done ? '✓' : String(stepNum);
+          }
         });
 
-        renderEventsSelectOptions();
+        const fill = $('progressFill');
+        if (fill) {
+          fill.style.width = (state.currentStep * 33.3333) + '%';
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
 
-        if (preselectedEventId) {
-          const matchedEv = eventsList.find(ev =>
-            ev.id === preselectedEventId ||
-            ev.event_id === preselectedEventId ||
-            ev.slug === preselectedEventId
+      function goToStep(targetStep) {
+        if (targetStep === 2 && !validateStep1(true)) return;
+        if (targetStep === 3 && (!validateStep1(true) || !validateStep2(true))) return;
+        state.currentStep = targetStep;
+        if (targetStep > state.maxVisitedStep) state.maxVisitedStep = targetStep;
+        if (targetStep === 2) updatePricingUI();
+        if (targetStep === 3) updateHandoffUI();
+        saveSafeDraft();
+        renderStepUI();
+      }
+
+      function renderPickerDropdown(queryText) {
+        const box = $('eventPickerResults');
+        const q = String(queryText || '').trim().toLowerCase();
+        const matches = state.events.filter(function (ev) {
+          const isResellable = ev.resale_listing_enabled !== false && !isEventIdLocked(ev);
+          if (!q) return isResellable;
+          const hay = [
+            ev.canonical_name,
+            ev.title,
+            ev.name,
+            ev.artist,
+            Array.isArray(ev.artists) ? ev.artists.join(' ') : '',
+            ev.venue_name,
+            ev.venue,
+            ev.city,
+            ev.venue_city
+          ].filter(Boolean).join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+
+        if (matches.length === 0) {
+          box.innerHTML = '<div style="padding:12px 14px;font-size:13.5px;color:var(--text-secondary);">Tidak ada event yang cocok.</div>';
+          box.hidden = false;
+          $('eventSearchInput').setAttribute('aria-expanded', 'true');
+          return;
+        }
+
+        box.innerHTML = matches.slice(0, 12).map(function (ev) {
+          const evId = escapeHtml(ev.id || ev.event_id || ev.slug || '');
+          const name = escapeHtml(ev.canonical_name || ev.title || ev.name || 'Event');
+          const date = escapeHtml(String(ev.start_date || ev.date || '').slice(0, 10));
+          const loc = escapeHtml([ev.venue_name || ev.venue, ev.city || ev.venue_city].filter(Boolean).join(' · '));
+          const locked = isEventIdLocked(ev);
+          const belowOnly = isBelowFaceOnly(ev);
+          let badge = '';
+          if (locked) badge = '<span class="tc-badge tc-badge-locked">Tidak Dapat Dijual</span>';
+          else if (belowOnly) badge = '<span class="tc-badge tc-badge-accent">Di Bawah Harga Resmi</span>';
+          return (
+            '<button type="button" class="tc-picker-option" role="option" data-event-id="' + evId + '">' +
+              '<span><span class="tc-picker-option-title">' + name + '</span>' +
+              '<span class="tc-picker-option-meta">' + [date, loc].filter(Boolean).join(' · ') + '</span></span>' +
+              badge +
+            '</button>'
           );
-          select.value = matchedEv ? matchedEv.id : preselectedEventId;
-          handleEventSelected();
+        }).join('');
+        box.hidden = false;
+        $('eventSearchInput').setAttribute('aria-expanded', 'true');
+      }
+
+      function selectEvent(ev) {
+        state.selectedEvent = ev || null;
+        $('eventId').value = ev ? (ev.id || ev.event_id || '') : '';
+        $('eventPickerResults').hidden = true;
+        $('eventSearchInput').setAttribute('aria-expanded', 'false');
+
+        const banner = $('selectedEventBanner');
+        const idLockBox = $('idLockNotice');
+        const tierChips = $('tierChips');
+
+        if (!ev) {
+          banner.hidden = true;
+          idLockBox.hidden = true;
+          tierChips.hidden = true;
+          $('eventSearchInput').hidden = false;
+          $('btnStep1Next').disabled = false;
+          updateCurrencyPrefixes();
+          return;
         }
 
-        if (autoOpenNewEvent) {
-          toggleNewEventDrawer(true);
-        }
-      } catch (e) {
-        select.innerHTML = `<option value="">${_t('create.selectEventFailed', 'Gagal memuat event dari server')}</option>`;
-      }
-    }
+        const title = ev.canonical_name || ev.title || ev.name || 'Event';
+        const date = String(ev.start_date || ev.date || '').slice(0, 10);
+        const loc = [ev.venue_name || ev.venue, ev.city || ev.venue_city].filter(Boolean).join(' · ');
+        const cur = String(ev.currency || 'IDR').toUpperCase();
 
-    function handleEventSelected() {
-      const select = document.getElementById('eventSelect');
-      const box = document.getElementById('eventPreviewBox');
-      const warning = document.getElementById('prevEventWarning');
-      const ev = eventsList.find(e => e.id === select.value);
-      updatePicCoverage();
+        $('selectedEventTitle').textContent = title;
+        $('selectedEventMeta').textContent = [date, loc, cur].filter(Boolean).join(' · ');
+        banner.hidden = false;
+        $('eventSearchInput').hidden = true;
 
-      if (!ev) {
-        box.style.display = 'none';
-        return;
-      }
+        const locked = isEventIdLocked(ev);
+        idLockBox.hidden = !locked;
+        $('btnStep1Next').disabled = locked;
+        showBox('step1Error', '');
 
-      document.getElementById('prevEventName').innerText = ev.name;
-      document.getElementById('prevEventMeta').innerText = `${ev.category || 'EVENT'} • ${ev.venue_name}, ${ev.venue_city} • ${ev.start_date}`;
-      
-      const badge = document.getElementById('prevEventBadge');
-      if (ev.is_verified) {
-        badge.innerHTML = `<span class="badge badge-success"><i class="fa-solid fa-check"></i> ${_t('create.verifiedBadge', 'RESMI TERVERIFIKASI')}</span>`;
-        warning.style.display = 'none';
-      } else {
-        badge.innerHTML = `<span class="badge badge-warning"><i class="fa-solid fa-triangle-exclamation"></i> ${_t('create.communityBadge', 'EVENT KOMUNITAS')}</span>`;
-        warning.style.display = 'flex';
-      }
-
-      box.style.display = 'block';
-    }
-
-    function updatePicCoverage() {
-      const event = eventsList.find(e => e.id === document.getElementById('eventSelect').value);
-      const city = String(event?.venue_city || event?.city || '').trim();
-      const matcher = window.TikumPicCoverage?.isRegularCity;
-      if (!matcher) return;
-      const pic = document.querySelector('input[name="fulfillmentType"]:checked')?.value === 'TIKUM_VENUE_PIC';
-      const covered = pic && Boolean(city) && window.TikumPicCoverage.isRegularPicArea(event);
-      const outside = pic && Boolean(city) && !covered;
-      const customOutside = pic && !matcher(document.getElementById('newEvCity').value);
-      document.getElementById('listingPicCoverage').hidden = !covered && !outside;
-      document.getElementById('picCoverageRegular').hidden = !covered;
-      document.getElementById('picCoverageOutside').hidden = !outside;
-      document.getElementById('picCoverageSwitch').hidden = !outside;
-      document.getElementById('customPicCoverage').hidden = !customOutside;
-      const customOpen = document.getElementById('newEventDrawer').style.display !== 'none';
-      const destination = document.getElementById(customOpen && customOutside ? 'customPicContact' : outside ? 'picCoverageActions' : 'footerPicContact');
-      const link = document.getElementById('picCoverageWhatsApp');
-      if (link.parentElement !== destination) destination.prepend(link);
-    }
-
-    function toggleNewEventDrawer(forceOpen) {
-      const drawer = document.getElementById('newEventDrawer');
-      if (forceOpen === true) {
-        drawer.style.display = 'block';
-        drawer.scrollIntoView({ behavior: 'smooth' });
-      } else {
-        drawer.style.display = drawer.style.display === 'none' ? 'block' : 'none';
-        if (drawer.style.display === 'block') {
-          drawer.scrollIntoView({ behavior: 'smooth' });
-        }
-      }
-      updatePicCoverage();
-    }
-
-    function calculateFeePreview() {
-      updatePicCoverage();
-      const price = parseInt(document.getElementById('sellingPrice')?.value, 10) || 0;
-      const faceValue = parseInt(document.getElementById('faceValue')?.value, 10) || 0;
-      const qty = Math.max(1, parseInt(document.getElementById('ticketQuantity')?.value || 1, 10) || 1);
-      const fulfillmentType = document.querySelector('input[name="fulfillmentType"]:checked')?.value || 'TIKUM_VENUE_PIC';
-      const errEl = document.getElementById('formError');
-      const feeLabelEl = document.getElementById('calcFeeLabel');
-      const policyBadgeEl = document.getElementById('calcPolicyBadge');
-      const capBadgeEl = document.getElementById('priceCapValidationBadge');
-      const buyerAllInEl = document.getElementById('calcBuyerAllInAmount');
-
-      const cardPic = document.getElementById('cardFulfillmentPic');
-      const cardSelf = document.getElementById('cardFulfillmentSelf');
-      if (cardPic && cardSelf) {
-        cardPic.style.borderColor = fulfillmentType === 'TIKUM_VENUE_PIC' ? 'var(--palette-terracotta, #E36F45)' : 'var(--theme-border, rgba(203, 213, 225, 0.22))';
-        cardSelf.style.borderColor = fulfillmentType === 'SELLER_MANAGED' ? 'var(--palette-terracotta, #E36F45)' : 'var(--theme-border, rgba(203, 213, 225, 0.22))';
-      }
-
-      const rule = window.TikumPricing && typeof window.TikumPricing.getTierRule === 'function'
-        ? window.TikumPricing.getTierRule(fulfillmentType)
-        : (fulfillmentType === 'TIKUM_VENUE_PIC'
-            ? { rate_percent: 9, minimum_fee: 35000, maximum_fee: 450000 }
-            : { rate_percent: 6, minimum_fee: 35000, maximum_fee: 300000 });
-      const runtimeState = window.TikumPricing?.getRuntimePolicyState?.() || { active_policy_version: 'V2_DUAL_TIER' };
-      const isV1Active = runtimeState.loaded && runtimeState.active_policy_version === 'TIKUM_FEE_POLICY_V1';
-      const tierTitle = fulfillmentType === 'TIKUM_VENUE_PIC'
-        ? _t('create.tierLabelPic', 'PIC Venue')
-        : _t('create.tierLabelSelf', 'Transfer Mandiri');
-      const perTicketUnit = _t('create.perTicketUnit', '/ tiket');
-      const ticketUnit = _t('create.ticketUnit', 'tiket');
-
-      if (policyBadgeEl) {
-        policyBadgeEl.innerText = isV1Active
-          ? 'TIKUM_FEE_POLICY_V1 · 6%'
-          : _t('create.calcPolicyBadgeV2', 'V2_DUAL_TIER · {tier} {rate}%')
-              .replace('{tier}', tierTitle)
-              .replace('{rate}', String(rule.rate_percent));
-      }
-      if (feeLabelEl) {
-        feeLabelEl.innerText = isV1Active
-          ? _t('create.calcFeeLabelV1', 'Tikum Seller Fee (6%, min. {min}, maks. {max}):')
-              .replace('{min}', _fmtIdr(35000))
-              .replace('{max}', _fmtIdr(300000))
-          : _t('create.calcFeeLabelV2', 'Tikum Seller Fee ({rate}% {tier}, min. {min}, maks. {max}{perTicket}):')
-              .replace('{rate}', String(rule.rate_percent))
-              .replace('{tier}', tierTitle)
-              .replace('{min}', _fmtIdr(rule.minimum_fee))
-              .replace('{max}', _fmtIdr(rule.maximum_fee))
-              .replace('{perTicket}', perTicketUnit);
-      }
-
-      if (capBadgeEl) {
-        if (price <= 0) {
-          capBadgeEl.style.display = 'none';
+        const tiers = Array.isArray(ev.price_tiers) ? ev.price_tiers : [];
+        if (tiers.length > 0) {
+          tierChips.innerHTML = tiers.slice(0, 6).map(function (tier) {
+            const label = typeof tier === 'string' ? tier : (tier.name || tier.category || tier.label || '');
+            const priceVal = typeof tier === 'object' ? (Number(tier.price || tier.face_value || 0)) : 0;
+            if (!label) return '';
+            return '<button type="button" class="tc-chip-btn" data-tier-name="' + escapeHtml(label) +
+              '" data-tier-price="' + escapeHtml(String(priceVal || '')) + '">' + escapeHtml(label) + '</button>';
+          }).join('');
+          tierChips.hidden = !tierChips.innerHTML;
         } else {
-          const val = window.TikumPricing?.validateListingPrice
-            ? window.TikumPricing.validateListingPrice(price, faceValue)
-            : { valid: price >= 500000 };
-          capBadgeEl.style.display = 'block';
-          if (val.valid) {
-            const maxMarkupNote = faceValue > 0
-              ? _t('create.priceMarkupNote', ' · Batas +30% face value: maks. {maxAllowed}').replace('{maxAllowed}', _fmtIdr(Math.floor(faceValue * 1.3)))
-              : '';
-            capBadgeEl.style.background = 'rgba(16, 185, 129, 0.12)';
-            capBadgeEl.style.border = '1px solid rgba(16, 185, 129, 0.35)';
-            capBadgeEl.style.color = '#34d399';
-            capBadgeEl.innerText = _t('create.priceValidPass', '✓ Validasi harga lolos (Min. {minPrice}{markupNote})')
-              .replace('{minPrice}', _fmtIdr(500000))
-              .replace('{markupNote}', maxMarkupNote);
-          } else {
-            capBadgeEl.style.background = 'rgba(239, 68, 68, 0.14)';
-            capBadgeEl.style.border = '1px solid rgba(239, 68, 68, 0.4)';
-            capBadgeEl.style.color = '#fca5a5';
-            capBadgeEl.innerText = `⚠ ${val.error}`;
+          tierChips.hidden = true;
+        }
+
+        updateCurrencyPrefixes();
+        updateHandoffUI();
+        saveSafeDraft();
+      }
+
+      function updateCurrencyPrefixes() {
+        const prefix = currencyPrefixFor(state.selectedEvent);
+        $('faceCurrencyPrefix').textContent = prefix;
+        $('priceCurrencyPrefix').textContent = prefix;
+      }
+
+      function validateStep1(showErrors) {
+        if (!state.selectedEvent || !($('eventId').value || '').trim()) {
+          if (showErrors) showBox('step1Error', 'Pilih event terlebih dahulu.');
+          return false;
+        }
+        if (isEventIdLocked(state.selectedEvent)) {
+          $('btnStep1Next').disabled = true;
+          return false;
+        }
+        const seat = ($('seatInfo').value || '').trim();
+        if (seat.length < 2) {
+          if (showErrors) showBox('step1Error', 'Masukkan kategori atau section tiketmu.');
+          return false;
+        }
+        if (showErrors) showBox('step1Error', '');
+        return true;
+      }
+
+      function validateStep2(showErrors) {
+        const face = state.faceValue;
+        const sell = state.price;
+        const ev = state.selectedEvent;
+        const cur = String(ev?.currency || 'IDR').toUpperCase();
+        let errorMsg = '';
+
+        if (!face || face <= 0) {
+          errorMsg = 'Masukkan harga resmi yang tertera di tiket.';
+        } else if (!sell || sell <= 0) {
+          errorMsg = 'Masukkan harga jual per tiket.';
+        } else if (cur === 'IDR' && sell < MIN_LISTING_PRICE_IDR) {
+          errorMsg = 'Harga jual minimal ' + formatMoney(MIN_LISTING_PRICE_IDR, 'IDR') + ' per tiket.';
+        } else if (isBelowFaceOnly(ev) && sell >= face) {
+          errorMsg = 'Aturan event ini mewajibkan harga jual di bawah harga resmi tiket (' + formatMoney(face, cur) + ').';
+        } else if (face > 0) {
+          const maxCap = Math.floor(face * (1 + MAX_MARKUP_PCT / 100));
+          if (sell > maxCap) {
+            errorMsg = 'Harga melebihi batas wajar +30% dari harga resmi (maks. ' + formatMoney(maxCap, cur) + ').';
           }
         }
-      }
 
-      if (price <= 0) {
-        document.getElementById('calcSellerAmount').innerText = _fmtIdr(0);
-        document.getElementById('calcFeeAmount').innerText = '-' + _fmtIdr(0);
-        document.getElementById('calcTotalAmount').innerText = _fmtIdr(0);
-        if (buyerAllInEl) buyerAllInEl.innerText = _fmtIdr(0);
-        return;
-      }
+        const badgeWrap = $('belowFaceBadge');
+        badgeWrap.hidden = !(sell > 0 && face > 0 && sell < face && !errorMsg);
 
-      if (window.TikumPricing && typeof window.TikumPricing.calculateDualTierFees === 'function') {
-        const pricing = window.TikumPricing.calculateDualTierFees({
-          ticketPrice: price,
-          quantity: qty,
-          fulfillmentType: fulfillmentType
-        });
-        document.getElementById('calcSellerAmount').innerText = _t('create.calcGrossQtyDetail', '{total} ({qty} {unit} @ {unitPrice})')
-          .replace('{total}', _fmtIdr(pricing.grossTicketPrice))
-          .replace('{qty}', String(qty))
-          .replace('{unit}', ticketUnit)
-          .replace('{unitPrice}', _fmtIdr(pricing.unitPrice));
-        document.getElementById('calcFeeAmount').innerText = _t('create.calcFeeQtyDetail', '-{totalFee} ({unitFee} {perTicket})')
-          .replace('{totalFee}', _fmtIdr(pricing.sellerFee))
-          .replace('{unitFee}', _fmtIdr(pricing.seller_fee_per_ticket))
-          .replace('{perTicket}', perTicketUnit);
-        document.getElementById('calcTotalAmount').innerText = _t('create.calcPayoutQtyDetail', '{totalPayout} ({unitPayout} {perTicket})')
-          .replace('{totalPayout}', _fmtIdr(pricing.sellerPayout))
-          .replace('{unitPayout}', _fmtIdr(pricing.unitSellerPayout))
-          .replace('{perTicket}', perTicketUnit);
-        if (buyerAllInEl) {
-          buyerAllInEl.innerText = _t('create.calcBuyerAllInDetail', '{buyerTotal} (Fee pembeli {buyerFee})')
-            .replace('{buyerTotal}', _fmtIdr(pricing.buyerTotal))
-            .replace('{buyerFee}', _fmtIdr(pricing.buyerFee));
-        }
-
-        const val = window.TikumPricing.validateListingPrice(price, faceValue);
-        if (errEl) {
-          if (!val.valid) {
-            errEl.innerText = val.error;
-            errEl.style.display = 'block';
-          } else {
-            errEl.style.display = 'none';
-          }
-        }
-      } else {
-        const unitFeeRaw = Math.round((price * rule.rate_percent) / 100);
-        const unitFee = Math.max(rule.minimum_fee, Math.min(unitFeeRaw, rule.maximum_fee));
-        const totalFee = unitFee * qty;
-        const totalGross = price * qty;
-        const totalPayout = totalGross - totalFee;
-        const buyerAllIn = totalGross + totalFee;
-        document.getElementById('calcSellerAmount').innerText = _t('create.calcGrossQtyDetail', '{total} ({qty} {unit} @ {unitPrice})')
-          .replace('{total}', _fmtIdr(totalGross))
-          .replace('{qty}', String(qty))
-          .replace('{unit}', ticketUnit)
-          .replace('{unitPrice}', _fmtIdr(price));
-        document.getElementById('calcFeeAmount').innerText = _t('create.calcFeeQtyDetail', '-{totalFee} ({unitFee} {perTicket})')
-          .replace('{totalFee}', _fmtIdr(totalFee))
-          .replace('{unitFee}', _fmtIdr(unitFee))
-          .replace('{perTicket}', perTicketUnit);
-        document.getElementById('calcTotalAmount').innerText = _fmtIdr(totalPayout);
-        if (buyerAllInEl) buyerAllInEl.innerText = _fmtIdr(buyerAllIn);
-      }
-    }
-
-    function saveFormDraft() {
-      if (!window.TikumDraftStore) return;
-      const draft = {
-        eventId: document.getElementById('eventSelect')?.value || '',
-        quantity: document.getElementById('ticketQuantity')?.value || '1',
-        seatType: document.getElementById('seatType')?.value || 'GENERAL_ADMISSION',
-        seatInfo: document.getElementById('seatInfo')?.value || '',
-        faceValue: document.getElementById('faceValue')?.value || '',
-        sellingPrice: document.getElementById('sellingPrice')?.value || '',
-        fulfillmentType: document.querySelector('input[name="fulfillmentType"]:checked')?.value || 'TIKUM_VENUE_PIC',
-        admissionProtocol: document.getElementById('admissionProtocol')?.value || 'QR_SCAN_ONLY'
-      };
-      window.TikumDraftStore.saveDraft('seller_listing_create', draft);
-    }
-
-    function restoreFormDraft() {
-      if (!window.TikumDraftStore) return;
-      const draft = window.TikumDraftStore.getDraft('seller_listing_create');
-      if (!draft) return;
-
-      let restored = false;
-      if (!preselectedEventId && draft.eventId && document.getElementById('eventSelect')) {
-        document.getElementById('eventSelect').value = draft.eventId;
-        handleEventSelected();
-        restored = true;
-      }
-      if (draft.quantity && document.getElementById('ticketQuantity')) {
-        document.getElementById('ticketQuantity').value = draft.quantity;
-        restored = true;
-      }
-      if (draft.seatType && document.getElementById('seatType')) {
-        document.getElementById('seatType').value = draft.seatType;
-        restored = true;
-      }
-      if (draft.seatInfo && document.getElementById('seatInfo')) {
-        document.getElementById('seatInfo').value = draft.seatInfo;
-        restored = true;
-      }
-      if (draft.faceValue && document.getElementById('faceValue')) {
-        document.getElementById('faceValue').value = draft.faceValue;
-        restored = true;
-      }
-      if (draft.sellingPrice && document.getElementById('sellingPrice')) {
-        document.getElementById('sellingPrice').value = draft.sellingPrice;
-        restored = true;
-      }
-      if (draft.admissionProtocol && document.getElementById('admissionProtocol')) {
-        document.getElementById('admissionProtocol').value = draft.admissionProtocol;
-      }
-      if (draft.fulfillmentType) {
-        const radio = document.querySelector(`input[name="fulfillmentType"][value="${draft.fulfillmentType}"]`);
-        if (radio) radio.checked = true;
-      }
-
-      calculateFeePreview();
-      const banner = document.getElementById('draftRestoredBanner');
-      if (banner && restored) {
-        banner.style.display = 'flex';
-      }
-    }
-
-    function clearSavedDraft() {
-      if (window.TikumDraftStore) {
-        window.TikumDraftStore.clearDraft('seller_listing_create');
-      }
-      const banner = document.getElementById('draftRestoredBanner');
-      if (banner) banner.style.display = 'none';
-    }
-
-    let currentSellerSession = null;
-    let step1ResendCooldown = 0;
-    let step1ResendTimer = null;
-
-    function setStep(stepNum, status, profile) {
-      const stepNum1 = document.getElementById('stepNum1');
-      const stepNum2 = document.getElementById('stepNum2');
-      const stepNum3 = document.getElementById('stepNum3');
-      const stepLabel1 = document.getElementById('stepLabel1');
-      const stepLabel2 = document.getElementById('stepLabel2');
-      const stepLabel3 = document.getElementById('stepLabel3');
-
-      const step1Card = document.getElementById('step1Card');
-      const step1UnauthView = document.getElementById('step1UnauthView');
-      const step1UnverifiedView = document.getElementById('step1UnverifiedView');
-      const step2Card = document.getElementById('step2Card');
-      const formCard = document.getElementById('formCard');
-
-      // Reset
-      [stepNum1, stepNum2, stepNum3].forEach(el => {
-        if (el) {
-          el.style.background = 'var(--sand-50)';
-          el.style.color = 'var(--ink-700)';
-          el.style.border = '1px solid var(--line-300)';
-        }
-      });
-      [stepLabel1, stepLabel2, stepLabel3].forEach(el => {
-        if (el) el.style.color = 'var(--ink-700)';
-      });
-
-      if (stepNum === 1) {
-        if (stepNum1) {
-          stepNum1.style.background = 'var(--terra-600)';
-          stepNum1.style.color = '#fff';
-          stepNum1.innerText = '1';
-        }
-        if (stepLabel1) stepLabel1.style.color = 'var(--ink-900)';
-
-        if (step1Card) step1Card.style.display = 'block';
-        if (step2Card) step2Card.style.display = 'none';
-        if (formCard) formCard.style.display = 'none';
-
-        if (status === 'UNAUTHENTICATED') {
-          if (step1UnauthView) step1UnauthView.style.display = 'block';
-          if (step1UnverifiedView) step1UnverifiedView.style.display = 'none';
+        if (showErrors) {
+          showBox('priceErrorBox', errorMsg);
+        } else if (errorMsg && sell > 0) {
+          showBox('priceErrorBox', errorMsg);
         } else {
-          if (step1UnauthView) step1UnauthView.style.display = 'none';
-          if (step1UnverifiedView) step1UnverifiedView.style.display = 'block';
-          if (document.getElementById('step1EmailText') && profile) {
-            document.getElementById('step1EmailText').innerText = profile.email || '';
-          }
+          showBox('priceErrorBox', '');
         }
-      } else if (stepNum === 2) {
-        if (stepNum1) {
-          stepNum1.style.background = '#10b981';
-          stepNum1.style.color = '#fff';
-          stepNum1.innerHTML = '<i class="fa-solid fa-check"></i>';
-        }
-        if (stepNum2) {
-          stepNum2.style.background = 'var(--terra-600)';
-          stepNum2.style.color = '#fff';
-          stepNum2.innerText = '2';
-        }
-        if (stepLabel2) stepLabel2.style.color = 'var(--ink-900)';
 
-        if (step1Card) step1Card.style.display = 'none';
-        if (step2Card) step2Card.style.display = 'block';
-        if (formCard) formCard.style.display = 'none';
-
-        if (profile) {
-          if (document.getElementById('step2FullName') && !document.getElementById('step2FullName').value) {
-            document.getElementById('step2FullName').value = profile.full_name || '';
-          }
-          if (document.getElementById('step2Whatsapp') && !document.getElementById('step2Whatsapp').value) {
-            document.getElementById('step2Whatsapp').value = profile.whatsapp || '';
-          }
-          if (document.getElementById('step2City') && !document.getElementById('step2City').value) {
-            document.getElementById('step2City').value = profile.city || '';
-          }
-          if (document.getElementById('step2Address') && !document.getElementById('step2Address').value) {
-            document.getElementById('step2Address').value = profile.address || '';
-          }
-          if (document.getElementById('step2AccountHolder') && !document.getElementById('step2AccountHolder').value) {
-            document.getElementById('step2AccountHolder').value = profile.payout_account_holder || profile.full_name || '';
-          }
-        }
-      } else if (stepNum === 3) {
-        if (stepNum1) {
-          stepNum1.style.background = '#10b981';
-          stepNum1.style.color = '#fff';
-          stepNum1.innerHTML = '<i class="fa-solid fa-check"></i>';
-        }
-        if (stepNum2) {
-          stepNum2.style.background = '#10b981';
-          stepNum2.style.color = '#fff';
-          stepNum2.innerHTML = '<i class="fa-solid fa-check"></i>';
-        }
-        if (stepNum3) {
-          stepNum3.style.background = 'var(--terra-600)';
-          stepNum3.style.color = '#fff';
-          stepNum3.innerText = '3';
-        }
-        if (stepLabel3) stepLabel3.style.color = 'var(--ink-900)';
-
-        if (step1Card) step1Card.style.display = 'none';
-        if (step2Card) step2Card.style.display = 'none';
-        if (formCard) formCard.style.display = 'block';
-
-        if (profile) {
-          const detailsEl = document.getElementById('sellerAutoFillDetails');
-          if (detailsEl) {
-            const bankStr = profile.payout_bank_name ? `${profile.payout_bank_name} ${profile.payout_account_number || ''}` : _t('create.payoutAccountFallback', 'Rekening Payout');
-            detailsEl.innerText = `${profile.full_name || profile.email} • ${profile.whatsapp || '-'} • ${bankStr}`;
-          }
-        }
-        restoreFormDraft();
+        $('btnStep2Next').disabled = Boolean(errorMsg) && sell > 0 && face > 0;
+        return !errorMsg;
       }
-    }
 
-    async function initSellerSession() {
-      try {
-        const res = await fetch('/api/auth/me/profile', {
-          credentials: 'same-origin'
-        });
+      function updatePricingUI() {
+        const qty = state.quantity;
+        const cur = String(state.selectedEvent?.currency || 'IDR').toUpperCase();
+        const prefix = currencyPrefixFor(state.selectedEvent);
+        const calc = computeSellerFee(state.price, qty, 'SELLER_MANAGED');
 
-        if (res.status === 401) {
-          currentSellerSession = null;
-          setStep(1, 'UNAUTHENTICATED');
-          return;
-        }
-
-        const data = await res.json().catch(() => ({}));
-        const profile = data.profile;
-        if (!res.ok || !profile) {
-          setStep(1, 'UNAUTHENTICATED');
-          return;
-        }
-
-        currentSellerSession = profile;
-
-        if (!profile.email_verified) {
-          setStep(1, 'EMAIL_UNVERIFIED', profile);
-        } else if (!profile.seller_profile_complete) {
-          setStep(2, 'SELLER_PROFILE_INCOMPLETE', profile);
+        if (!calc || state.price <= 0) {
+          $('summaryGrossLabel').textContent = qty > 1 ? ('Harga jual (' + qty + ' tiket)') : 'Harga jual';
+          $('summaryGrossVal').textContent = '—';
+          $('summaryFeeVal').textContent = '—';
+          $('summaryNetVal').textContent = '—';
         } else {
-          setStep(3, 'COMPLETE', profile);
+          const fmt = function (n) {
+            return prefix === 'Rp' ? ('Rp ' + Math.round(n).toLocaleString('id-ID')) : (cur + ' ' + Math.round(n).toLocaleString('id-ID'));
+          };
+          $('summaryGrossLabel').textContent = qty > 1
+            ? ('Harga jual (' + qty + ' × ' + fmt(state.price) + ')')
+            : 'Harga jual';
+          $('summaryGrossVal').textContent = fmt(calc.gross_ticket_value);
+          $('summaryFeeVal').textContent = '-' + fmt(calc.seller_fee);
+          $('summaryNetVal').textContent = fmt(calc.seller_net_payout);
         }
-      } catch (err) {
-        setStep(1, 'UNAUTHENTICATED');
+        validateStep2(false);
       }
-    }
 
-    async function handleStep1ResendVerification() {
-      const btn = document.getElementById('btnStep1Resend');
-      const countdown = document.getElementById('step1ResendCountdown');
-      const fb = document.getElementById('step1ResendFeedback');
+      function updateHandoffUI() {
+        const supported = isPicSupported(state.selectedEvent);
+        const picBadge = $('picRecommendedBadge');
+        const picCard = $('cardHandoffPic');
+        const selfCard = $('cardHandoffSelf');
 
-      if (step1ResendCooldown > 0) return;
+        picBadge.hidden = !supported;
+        $('picCoveredHint').hidden = !supported;
+        $('picWarningHint').hidden = supported;
 
-      btn.disabled = true;
-      fb.style.display = 'block';
-      fb.style.color = 'var(--text-muted)';
-      fb.innerText = _t('create.step1Sending', 'Mengirim tautan verifikasi...');
+        if (!supported && state.fulfillmentType === 'TIKUM_VENUE_PIC') {
+          state.fulfillmentType = 'SELLER_MANAGED';
+          $('fulfillmentType').value = 'SELLER_MANAGED';
+        }
 
-      try {
-        const res = await fetch('/api/auth/resend-verification', {
-          method: 'POST',
-          credentials: 'same-origin'
+        picCard.setAttribute('aria-checked', state.fulfillmentType === 'TIKUM_VENUE_PIC' ? 'true' : 'false');
+        selfCard.setAttribute('aria-checked', state.fulfillmentType === 'SELLER_MANAGED' ? 'true' : 'false');
+
+        const note = $('v2TierFeeNote');
+        if (state.feePolicy?.active_policy_version === 'V2_DUAL_TIER' && state.fulfillmentType === 'TIKUM_VENUE_PIC' && state.price > 0) {
+          const picCalc = computeSellerFee(state.price, state.quantity, 'TIKUM_VENUE_PIC');
+          note.textContent = 'Estimasi net dengan PIC di Venue: ' + formatMoney(picCalc.seller_net_payout, 'IDR') + ' (layanan pendampingan venue).';
+          note.hidden = false;
+        } else {
+          note.hidden = true;
+        }
+      }
+
+      function deriveBackendFields() {
+        const seatText = ($('seatInfo').value || '').trim();
+        const seatType = /\b(vip|vvip|cat|row|seat|kursi|baris|tribun|platinum|gold|silver)\b/i.test(seatText)
+          ? 'ASSIGNED'
+          : 'GENERAL_ADMISSION';
+        let admissionProtocol = 'QR_SCAN_ONLY';
+        if (state.identityCheck) {
+          admissionProtocol = 'IDENTITY_CHECK';
+        } else if (state.ticketFormat === 'PHYSICAL_WRISTBAND') {
+          admissionProtocol = state.fulfillmentType === 'TIKUM_VENUE_PIC' ? 'GATE_ESCORT' : 'WRISTBAND_PICKUP';
+        }
+        return { seatType: seatType, admissionProtocol: admissionProtocol };
+      }
+
+      function renderFileList() {
+        const list = $('evidenceFileList');
+        list.innerHTML = '';
+        state.files.forEach(function (file, idx) {
+          const li = document.createElement('li');
+          li.className = 'tc-file-item';
+          const meta = document.createElement('div');
+          meta.className = 'tc-file-meta';
+
+          if (file.type && file.type.startsWith('image/') && typeof URL !== 'undefined' && URL.createObjectURL) {
+            const img = document.createElement('img');
+            img.className = 'tc-file-thumb';
+            img.alt = file.name;
+            img.src = URL.createObjectURL(file);
+            img.onload = function () { try { URL.revokeObjectURL(img.src); } catch (_) {} };
+            meta.appendChild(img);
+          }
+
+          const info = document.createElement('div');
+          info.style.minWidth = '0';
+          const nameEl = document.createElement('div');
+          nameEl.className = 'tc-file-name';
+          nameEl.textContent = file.name;
+          const sizeEl = document.createElement('div');
+          sizeEl.style.fontSize = '12px';
+          sizeEl.style.color = 'var(--text-secondary)';
+          sizeEl.textContent = (file.size / (1024 * 1024) >= 1)
+            ? (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+            : Math.max(1, Math.round(file.size / 1024)) + ' KB';
+          info.append(nameEl, sizeEl);
+          meta.appendChild(info);
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.className = 'tc-file-remove';
+          removeBtn.setAttribute('aria-label', 'Hapus ' + file.name);
+          removeBtn.textContent = '×';
+          removeBtn.addEventListener('click', function () {
+            state.files.splice(idx, 1);
+            renderFileList();
+          });
+
+          li.append(meta, removeBtn);
+          list.appendChild(li);
         });
-        const data = await res.json();
+      }
 
-        if (res.status === 429) {
-          startStep1Cooldown(data.cooldown_remaining || 60);
-          fb.style.color = '#f59e0b';
-          fb.innerText = data.error || _t('create.step1ResendWait', 'Harap tunggu sebelum meminta email baru.');
+      function addCandidateFiles(fileList) {
+        const incoming = Array.from(fileList || []);
+        if (!incoming.length) return;
+        const errors = [];
+
+        for (const file of incoming) {
+          if (state.files.length >= MAX_FILES) {
+            errors.push('Maksimal 5 file bukti per listing.');
+            break;
+          }
+          const mimeOk = file.type ? ALLOWED_MIME.has(file.type) : false;
+          const extOk = ALLOWED_EXT.test(file.name || '');
+          if (!mimeOk && !extOk) {
+            errors.push('Format file "' + file.name + '" tidak didukung. Gunakan JPG, PNG, atau PDF.');
+            continue;
+          }
+          if (file.size > MAX_FILE_BYTES) {
+            errors.push('Ukuran "' + file.name + '" melebihi 5 MB.');
+            continue;
+          }
+          state.files.push(file);
+        }
+
+        showBox('fileErrorBox', errors[0] || '');
+        renderFileList();
+      }
+
+      async function fetchJsonSafe(url, opts) {
+        const res = await fetch(url, opts);
+        const data = await res.json().catch(function () { return {}; });
+        return { ok: res.ok, status: res.status, data: data };
+      }
+
+      async function bootstrapData() {
+        const params = new URLSearchParams(window.location.search);
+        const requestedEvent = params.get('event') || params.get('eventId') || params.get('slug') || '';
+        const shouldCheckAuth = document.body?.dataset?.auth === '1';
+
+        const [evRes, feeRes, meRes] = await Promise.all([
+          fetchJsonSafe('/api/mvp/events').catch(function () { return { ok: false, data: {} }; }),
+          fetchJsonSafe('/api/config/fee-policy').catch(function () { return { ok: false, data: {} }; }),
+          shouldCheckAuth
+            ? fetchJsonSafe('/api/auth/me/profile').catch(function () { return { ok: false, status: 401, data: {} }; })
+            : Promise.resolve({ ok: false, status: 401, data: {} })
+        ]);
+
+        if (feeRes.ok && feeRes.data?.active_policy_version) {
+          state.feePolicy = feeRes.data;
+        }
+        if (window.TikumPricing && typeof window.TikumPricing.loadFeePolicyConfig === 'function') {
+          window.TikumPricing.loadFeePolicyConfig().catch(function () {});
+        }
+
+        if (meRes.ok && meRes.data?.user) {
+          state.authUser = meRes.data.user;
+          $('authStatePill').textContent = 'Masuk sebagai ' + (meRes.data.user.name || meRes.data.user.email || 'Penjual');
+        } else {
+          $('authStatePill').innerHTML = '<a href="/login?redirect=/deal/create" style="color:var(--accent);font-weight:600;text-decoration:none;">Masuk akun saat siap kirim</a>';
+        }
+
+        state.events = Array.isArray(evRes.data?.events) ? evRes.data.events : [];
+
+        if (requestedEvent) {
+          let match = state.events.find(function (e) {
+            return e.id === requestedEvent || e.event_id === requestedEvent || e.slug === requestedEvent;
+          });
+          if (!match) {
+            const lookup = await fetchJsonSafe('/api/discovery/events/' + encodeURIComponent(requestedEvent)).catch(function () { return { ok: false }; });
+            if (lookup.ok && lookup.data?.event) {
+              match = lookup.data.event;
+              state.events.unshift(match);
+            }
+          }
+          if (match) selectEvent(match);
+        }
+
+        if (!state.selectedEvent && window.TikumDraftStore) {
+          const draft = window.TikumDraftStore.getDraft('create_listing_3step');
+          if (draft) {
+            if (draft.eventId) {
+              const found = state.events.find(function (e) { return e.id === draft.eventId || e.event_id === draft.eventId; });
+              if (found) selectEvent(found);
+            }
+            if (draft.seatInfo) $('seatInfo').value = draft.seatInfo;
+            if (draft.quantity >= 1 && draft.quantity <= 4) {
+              state.quantity = Number(draft.quantity);
+              $('quantity').value = String(state.quantity);
+              $('qtyDisplay').textContent = String(state.quantity);
+            }
+            if (draft.ticketFormat) {
+              setTicketFormat(draft.ticketFormat);
+            }
+            if (draft.faceValue) {
+              state.faceValue = Number(draft.faceValue) || 0;
+              $('faceValue').value = state.faceValue ? String(state.faceValue) : '';
+              $('faceValueDisplay').value = formatThousands(state.faceValue);
+            }
+            if (draft.price) {
+              state.price = Number(draft.price) || 0;
+              $('price').value = state.price ? String(state.price) : '';
+              $('priceDisplay').value = formatThousands(state.price);
+            }
+            if (draft.fulfillmentType) {
+              state.fulfillmentType = draft.fulfillmentType;
+              $('fulfillmentType').value = draft.fulfillmentType;
+            }
+            if (draft.identityCheck) {
+              state.identityCheck = Boolean(draft.identityCheck);
+              $('identityCheckToggle').checked = state.identityCheck;
+            }
+          }
+        }
+        updatePricingUI();
+        updateHandoffUI();
+      }
+
+      function setTicketFormat(format) {
+        state.ticketFormat = format === 'PHYSICAL_WRISTBAND' ? 'PHYSICAL_WRISTBAND' : 'E_TICKET';
+        $('ticketFormat').value = state.ticketFormat;
+        document.querySelectorAll('[data-format]').forEach(function (btn) {
+          btn.setAttribute('aria-checked', btn.dataset.format === state.ticketFormat ? 'true' : 'false');
+        });
+      }
+
+      async function handleFormSubmit(e) {
+        e.preventDefault();
+        showBox('submitErrorBox', '');
+
+        if (!validateStep1(true) || !validateStep2(true)) {
+          showBox('submitErrorBox', 'Periksa kembali data tiket atau harga sebelum melanjutkan.');
+          return;
+        }
+        if (state.files.length === 0) {
+          showBox('submitErrorBox', 'Unggah minimal 1 bukti pembelian tiket (JPG, PNG, atau PDF).');
+          return;
+        }
+        if (!$('termsCheckbox').checked) {
+          showBox('submitErrorBox', 'Centang persetujuan Syarat & Ketentuan terlebih dahulu.');
           return;
         }
 
-        if (!res.ok) {
-          throw new Error(data.error || _t('create.step1ResendFail', 'Gagal mengirim email verifikasi'));
-        }
+        const btn = $('btnSubmitListing');
+        btn.disabled = true;
+        const originalText = btn.textContent;
+        btn.textContent = 'Mengirim listing...';
 
-        fb.style.color = '#10b981';
-        fb.innerText = data.message || _t('create.step1ResendSent', 'Tautan verifikasi email berhasil dikirim!');
-        startStep1Cooldown(data.cooldown_seconds || 60);
+        try {
+          const derived = deriveBackendFields();
+          const formData = new FormData();
+          formData.append('eventId', $('eventId').value.trim());
+          formData.append('seatInfo', $('seatInfo').value.trim());
+          formData.append('seatType', derived.seatType);
+          formData.append('quantity', String(state.quantity));
+          formData.append('faceValue', String(state.faceValue));
+          formData.append('price', String(state.price));
+          formData.append('sellingPrice', String(state.price));
+          formData.append('fulfillmentType', state.fulfillmentType);
+          formData.append('admissionProtocol', derived.admissionProtocol);
+          const booking = ($('bookingCode').value || '').trim();
+          if (booking) {
+            formData.append('bookingCode', booking);
+            formData.append('ticketReference', booking);
+          }
+          for (const file of state.files) {
+            formData.append('evidence', file);
+          }
 
-      } catch (err) {
-        fb.style.color = '#f87171';
-        fb.innerText = err.message;
-        btn.disabled = false;
-      }
-    }
+          const res = await fetch('/api/mvp/seller/listing', {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: formData
+          });
+          const data = await res.json().catch(function () { return {}; });
 
-    function startStep1Cooldown(seconds) {
-      step1ResendCooldown = seconds;
-      const btn = document.getElementById('btnStep1Resend');
-      const countdown = document.getElementById('step1ResendCountdown');
-
-      btn.disabled = true;
-      countdown.style.display = 'inline';
-
-      if (step1ResendTimer) clearInterval(step1ResendTimer);
-      step1ResendTimer = setInterval(() => {
-        step1ResendCooldown--;
-        countdown.innerText = _t('create.step1ResendCooldown', '(Kirim ulang dalam {sec}d)').replace('{sec}', String(step1ResendCooldown));
-        if (step1ResendCooldown <= 0) {
-          clearInterval(step1ResendTimer);
-          btn.disabled = false;
-          countdown.style.display = 'none';
-        }
-      }, 1000);
-    }
-
-    async function handleSaveStep2Profile(e) {
-      e.preventDefault();
-      const fb = document.getElementById('step2FeedbackMsg');
-      const btn = document.getElementById('btnSubmitStep2');
-
-      fb.style.display = 'none';
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${_t('create.step2Saving', 'Menyimpan Profil...')}`;
-
-      const payload = {
-        full_name: document.getElementById('step2FullName').value.trim(),
-        whatsapp: document.getElementById('step2Whatsapp').value.trim(),
-        city: document.getElementById('step2City').value.trim(),
-        address: document.getElementById('step2Address').value.trim(),
-        payout_bank_name: document.getElementById('step2BankName').value,
-        payout_account_holder: document.getElementById('step2AccountHolder').value.trim(),
-        payout_account_number: document.getElementById('step2AccountNumber').value.trim(),
-        identity_doc_ref: document.getElementById('step2NikLast4').value.trim(),
-        seller_profile_submit: true
-      };
-
-      try {
-        const res = await fetch('/api/auth/me/profile', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify(payload)
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.message || data.error || _t('create.serverCreateErr', 'Gagal menyimpan profil penjual'));
-        }
-
-        // Advance to Step 3
-        await initSellerSession();
-
-      } catch (err) {
-        fb.style.display = 'block';
-        fb.innerText = err.message;
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<i class="fa-solid fa-arrow-right"></i> ${_t('create.btnSaveProfile', 'Simpan Profil & Lanjutkan ke Detail Tiket')}`;
-      }
-    }
-
-    // Attach draft autosave & locale listeners
-    ['tikum:langchange', 'tikum:locale-change', 'tikum:languageChanged'].forEach(evtName => {
-      window.addEventListener(evtName, () => {
-        if (eventsList.length) renderEventsSelectOptions();
-        handleEventSelected();
-        calculateFeePreview();
-      });
-    });
-
-    document.addEventListener('DOMContentLoaded', () => {
-      calculateFeePreview();
-      document.getElementById('newEvCity').addEventListener('change', updatePicCoverage);
-      document.getElementById('picCoverageSwitch').addEventListener('click', () => {
-        const self = document.querySelector('input[name="fulfillmentType"][value="SELLER_MANAGED"]');
-        self.click();
-        self.focus();
-      });
-      const form = document.getElementById('listingForm');
-      if (form) {
-        ['input', 'change'].forEach(evt => {
-          form.addEventListener(evt, saveFormDraft);
-        });
-      }
-    });
-
-    async function handleCreateNewEvent(e) {
-      e.preventDefault();
-      const errEl = document.getElementById('newEventError');
-      const btn = document.getElementById('btnSubmitNewEvent');
-      errEl.style.display = 'none';
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${_t('create.newEventSaving', 'Menyimpan Event ke Server...')}`;
-
-      const payload = {
-        name: document.getElementById('newEvName').value.trim(),
-        artists: document.getElementById('newEvArtists').value.trim() || undefined,
-        venue_name: document.getElementById('newEvVenue').value.trim(),
-        venue_city: document.getElementById('newEvCity').value,
-        start_date: document.getElementById('newEvStartDate').value,
-        category: document.getElementById('newEvCategory').value,
-        official_link: document.getElementById('newEvLink').value.trim() || undefined
-      };
-
-      try {
-        const res = await fetch('/api/mvp/events', {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json'
-          },
-          credentials: 'same-origin',
-          body: JSON.stringify(payload)
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.message || data.error || _t('create.newEventErrFail', 'Gagal membuat event baru'));
-        }
-
-        if (data.event.resale_listing_enabled !== true) {
-          document.getElementById('newEventForm').reset();
-          errEl.textContent = _t('create.eventPendingTransferReview', 'Event diajukan. Listing baru tersedia setelah kebijakan transfer diverifikasi.');
-          errEl.style.display = 'block';
-          return;
-        }
-        eventsList.unshift(data.event);
-        const select = document.getElementById('eventSelect');
-        const opt = document.createElement('option');
-        opt.value = data.event.id;
-        opt.innerText = `${data.event.name} (${data.event.venue_city}, ${data.event.start_date}) [${_t('create.communityTag', '⚠ KOMUNITAS')}]`;
-        select.prepend(opt);
-        select.value = data.event.id;
-        handleEventSelected();
-
-        toggleNewEventDrawer(false);
-        document.getElementById('newEventForm').reset();
-        document.getElementById('formCard').scrollIntoView({ behavior: 'smooth' });
-
-      } catch (err) {
-        errEl.innerText = err.message;
-        errEl.style.display = 'block';
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<i class="fa-solid fa-plus"></i> ${_t('create.newEventSaveBtn', 'Simpan Event Baru & Lanjutkan Buat Listing')}`;
-      }
-    }
-
-    async function handleCreateListing(e) {
-      e.preventDefault();
-      const errEl = document.getElementById('formError');
-      const btn = document.getElementById('btnSubmitListing');
-      errEl.style.display = 'none';
-
-      const eventId = document.getElementById('eventSelect').value;
-      if (!eventId) {
-        errEl.innerText = _t('create.selectEventErr', 'Pilih event terlebih dahulu.');
-        errEl.style.display = 'block';
-        return;
-      }
-
-      const sellingPrice = parseInt(document.getElementById('sellingPrice').value, 10);
-      const faceValue = parseInt(document.getElementById('faceValue').value, 10);
-      if (window.TikumPricing) {
-        const val = window.TikumPricing.validateListingPrice(sellingPrice, faceValue);
-        if (!val.valid) {
-          errEl.innerText = val.error;
-          errEl.style.display = 'block';
-          return;
-        }
-      }
-
-      btn.disabled = true;
-      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${_t('create.submittingServer', 'Menghubungi Server Tikum...')}`;
-
-      const quantity = parseInt(document.getElementById('ticketQuantity')?.value || 1, 10) || 1;
-      const seatType = document.getElementById('seatType')?.value || 'GENERAL_ADMISSION';
-      const fulfillmentType = document.querySelector('input[name="fulfillmentType"]:checked')?.value || 'SELLER_MANAGED';
-
-      const barcodeVal = (document.getElementById('barcode')?.value || '').trim() || 'STAGE_A_ZERO_QR';
-
-      const formData = new FormData();
-      formData.append('eventId', eventId);
-      formData.append('seatInfo', document.getElementById('seatInfo').value.trim());
-      formData.append('quantity', quantity);
-      formData.append('seatType', seatType);
-      formData.append('fulfillmentType', fulfillmentType);
-      formData.append('faceValue', faceValue);
-      formData.append('price', sellingPrice);
-      formData.append('sellingPrice', sellingPrice);
-      formData.append('rawBarcode', barcodeVal);
-      formData.append('barcode', barcodeVal);
-      formData.append('admissionProtocol', document.getElementById('admissionProtocol')?.value || 'QR_SCAN_ONLY');
-
-      const fileInput = document.getElementById('evidenceFile');
-      if (fileInput && fileInput.files.length > 0) {
-        formData.append('evidence', fileInput.files[0]);
-      }
-
-      try {
-        const res = await fetch('/api/mvp/seller/listing', {
-          method: 'POST',
-          credentials: 'same-origin',
-          body: formData
-        });
-
-        const data = await res.json();
-        if (!res.ok) {
-          if (res.status === 401) {
-            window.location.href = '/login?role=seller&next=/deal/create';
+          if (!res.ok) {
+            if (res.status === 401) {
+              saveSafeDraft();
+              $('submitErrorBox').innerHTML = 'Silakan <a href="/login?redirect=/deal/create" style="color:inherit;font-weight:700;text-decoration:underline;">Masuk terlebih dahulu</a> untuk menerbitkan tiket. Draf pengisianmu tetap tersimpan.';
+              $('submitErrorBox').hidden = false;
+              return;
+            }
+            if (res.status === 403 && /profile|profil|email/i.test(String(data.error || data.code || ''))) {
+              saveSafeDraft();
+              $('submitErrorBox').innerHTML = escapeHtml(data.error || 'Lengkapi profil penjual terlebih dahulu.') + ' <a href="/profile?redirect=/deal/create" style="color:inherit;font-weight:700;text-decoration:underline;">Buka Profil →</a>';
+              $('submitErrorBox').hidden = false;
+              return;
+            }
+            showBox('submitErrorBox', data.error || 'Gagal mendaftarkan tiket. Periksa kembali isian Anda.');
             return;
           }
-          if (data.code === 'EVENT_ALREADY_PASSED') {
-            throw new Error(_t('create.errEventAlreadyPassed', 'Event ini sudah lewat atau diarsipkan sehingga tidak dapat menerima listing tiket baru.'));
+
+          if (window.TikumDraftStore) {
+            window.TikumDraftStore.clearDraft('create_listing_3step');
           }
-          throw new Error(data.message || data.error || _t('create.serverCreateErr', 'Gagal membuat listing di server'));
+
+          const listing = data.listing || data.data?.listing || {};
+          const calc = computeSellerFee(state.price, state.quantity, state.fulfillmentType);
+          const eventTitle = state.selectedEvent?.canonical_name || state.selectedEvent?.title || $('selectedEventTitle').textContent;
+          $('listingForm').hidden = true;
+          $('createStepper').hidden = true;
+          $('successSummary').innerHTML =
+            '<div class="tc-summary-row"><span>ID Listing</span><span>' + escapeHtml(listing.id || 'TERCATAT') + '</span></div>' +
+            '<div class="tc-summary-row"><span>Event</span><span>' + escapeHtml(eventTitle) + '</span></div>' +
+            '<div class="tc-summary-row"><span>Tiket</span><span>' + escapeHtml($('seatInfo').value.trim()) + ' · ' + state.quantity + ' tiket</span></div>' +
+            '<div class="tc-summary-total"><strong>Estimasi terima bersih</strong><strong>' + escapeHtml(formatMoney(calc?.seller_net_payout || state.price, 'IDR')) + '</strong></div>';
+          if (listing.id) {
+            $('successDealLink').href = '/deal/' + encodeURIComponent(listing.id);
+          }
+          $('successCard').hidden = false;
+        } catch (err) {
+          showBox('submitErrorBox', 'Koneksi terganggu saat mengirim listing. Silakan coba lagi.');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = originalText;
         }
-
-        // Clear safe draft on success
-        clearSavedDraft();
-
-        // Show real response
-        const listing = data.listing;
-        document.getElementById('formCard').style.display = 'none';
-        
-        document.getElementById('resListingId').innerText = listing.id;
-        document.getElementById('resListingStatus').innerText = window.TikumI18n ? window.TikumI18n.translateStatus(listing.status) : listing.status;
-        
-        const selEvent = eventsList.find(ev => ev.id === listing.event_id);
-        document.getElementById('resListingEvent').innerText = selEvent ? selEvent.name : listing.event_id;
-        document.getElementById('resListingPrice').innerText = _fmtIdr(listing.price || listing.selling_price || 0);
-
-        if (listing.user_created_event) {
-          document.getElementById('resUserEventWarning').style.display = 'flex';
-        } else {
-          document.getElementById('resUserEventWarning').style.display = 'none';
-        }
-
-        document.getElementById('btnViewPay').href = `/pay/${listing.id}`;
-        document.getElementById('btnViewTrack').href = `/track?id=${listing.id}`;
-
-        const successCard = document.getElementById('successCard');
-        successCard.style.display = 'block';
-        successCard.scrollIntoView({ behavior: 'smooth' });
-
-      } catch (err) {
-        errEl.innerText = err.message;
-        errEl.style.display = 'block';
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<i class="fa-solid fa-shield-check"></i> <span data-i18n="create.submitBtn">${_t('create.submitBtn', 'Daftarkan Tiket ke Tikum')}</span>`;
-      }
-    }
-
-    function resetForm() {
-      document.getElementById('listingForm').reset();
-      clearSavedDraft();
-      document.getElementById('formCard').style.display = 'block';
-      document.getElementById('successCard').style.display = 'none';
-      document.getElementById('eventPreviewBox').style.display = 'none';
-      calculateFeePreview();
-      initSellerSession();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      const div = document.createElement('div');
-      div.innerText = str;
-      return div.innerHTML;
-    }
-
-    // Initialize
-    if (window.TikumPricing && typeof window.TikumPricing.loadFeePolicyConfig === 'function') {
-      window.TikumPricing.loadFeePolicyConfig().then(() => calculateFeePreview());
-    }
-    initEvents().then(() => {
-      restoreFormDraft();
-      calculateFeePreview();
-    });
-    initSellerSession();
-
-    document.getElementById('listingForm')?.addEventListener('input', saveFormDraft);
-    document.getElementById('listingForm')?.addEventListener('change', saveFormDraft);
-  </script>
-
-  <script>
-    function initAppShell() {
-      const shell = document.getElementById('appShell');
-      const toggleDesktop = document.getElementById('sidebarToggleDesktop');
-      const toggleMobile = document.getElementById('sidebarToggleMobile');
-      const closeMobile = document.getElementById('sidebarCloseMobile');
-      const backdrop = document.getElementById('sidebarBackdrop');
-
-      if (localStorage.getItem('tikum_sidebar_collapsed') === 'true' && window.innerWidth >= 1024) {
-        if (shell) shell.classList.add('sidebar-collapsed');
       }
 
-      if (toggleDesktop) {
-        toggleDesktop.addEventListener('click', function() {
-          if (!shell) return;
-          const isCollapsed = shell.classList.toggle('sidebar-collapsed');
-          localStorage.setItem('tikum_sidebar_collapsed', isCollapsed ? 'true' : 'false');
+      function bindEvents() {
+        const searchInput = $('eventSearchInput');
+        searchInput.addEventListener('focus', function () { renderPickerDropdown(searchInput.value); });
+        searchInput.addEventListener('input', function () { renderPickerDropdown(searchInput.value); });
+
+        document.addEventListener('click', function (ev) {
+          if (!ev.target.closest('.tc-picker-wrap')) {
+            $('eventPickerResults').hidden = true;
+            searchInput.setAttribute('aria-expanded', 'false');
+          }
+        });
+
+        $('eventPickerResults').addEventListener('click', function (ev) {
+          const btn = ev.target.closest('[data-event-id]');
+          if (!btn) return;
+          const id = btn.dataset.eventId;
+          const evObj = state.events.find(function (x) { return x.id === id || x.event_id === id || x.slug === id; });
+          if (evObj) selectEvent(evObj);
+        });
+
+        $('btnChangeEvent').addEventListener('click', function () {
+          selectEvent(null);
+          searchInput.value = '';
+          searchInput.focus();
+          renderPickerDropdown('');
+        });
+
+        $('tierChips').addEventListener('click', function (ev) {
+          const chip = ev.target.closest('[data-tier-name]');
+          if (!chip) return;
+          $('seatInfo').value = chip.dataset.tierName;
+          const tierPrice = Number(chip.dataset.tierPrice || 0);
+          if (tierPrice > 0 && state.faceValue === 0) {
+            state.faceValue = tierPrice;
+            $('faceValue').value = String(tierPrice);
+            $('faceValueDisplay').value = formatThousands(tierPrice);
+          }
+          saveSafeDraft();
+        });
+
+        $('qtyMinusBtn').addEventListener('click', function () {
+          if (state.quantity <= 1) return;
+          state.quantity -= 1;
+          $('quantity').value = String(state.quantity);
+          $('qtyDisplay').textContent = String(state.quantity);
+          updatePricingUI();
+          saveSafeDraft();
+        });
+
+        $('qtyPlusBtn').addEventListener('click', function () {
+          if (state.quantity >= 4) return;
+          state.quantity += 1;
+          $('quantity').value = String(state.quantity);
+          $('qtyDisplay').textContent = String(state.quantity);
+          updatePricingUI();
+          saveSafeDraft();
+        });
+
+        document.querySelectorAll('[data-format]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            setTicketFormat(btn.dataset.format);
+            saveSafeDraft();
+          });
+        });
+
+        function handleMoneyInput(displayEl, hiddenEl, fieldName) {
+          const digits = parseDigits(displayEl.value);
+          state[fieldName] = digits;
+          hiddenEl.value = digits ? String(digits) : '';
+          displayEl.value = formatThousands(digits);
+          updatePricingUI();
+          saveSafeDraft();
+        }
+
+        $('faceValueDisplay').addEventListener('input', function () {
+          handleMoneyInput($('faceValueDisplay'), $('faceValue'), 'faceValue');
+        });
+        $('priceDisplay').addEventListener('input', function () {
+          handleMoneyInput($('priceDisplay'), $('price'), 'price');
+        });
+
+        $('seatInfo').addEventListener('input', saveSafeDraft);
+        $('stepNum1').addEventListener('click', function () { goToStep(1); });
+        $('stepNum2').addEventListener('click', function () { if (state.maxVisitedStep >= 2) goToStep(2); });
+        $('stepNum3').addEventListener('click', function () { if (state.maxVisitedStep >= 3) goToStep(3); });
+
+        $('btnStep1Next').addEventListener('click', function () { goToStep(2); });
+        $('btnStep2Back').addEventListener('click', function () { goToStep(1); });
+        $('btnStep2Next').addEventListener('click', function () { goToStep(3); });
+        $('btnStep3Back').addEventListener('click', function () { goToStep(2); });
+
+        ['cardHandoffPic', 'cardHandoffSelf'].forEach(function (id) {
+          $(id).addEventListener('click', function () {
+            state.fulfillmentType = this.dataset.handoff;
+            $('fulfillmentType').value = state.fulfillmentType;
+            updateHandoffUI();
+            saveSafeDraft();
+          });
+        });
+
+        $('identityCheckToggle').addEventListener('change', function () {
+          state.identityCheck = this.checked;
+          saveSafeDraft();
+        });
+
+        const fileInput = $('evidenceFiles');
+        const dropzone = $('evidenceDropzone');
+        fileInput.addEventListener('change', function () {
+          addCandidateFiles(fileInput.files);
+          fileInput.value = '';
+        });
+        dropzone.addEventListener('dragover', function (e) { e.preventDefault(); dropzone.classList.add('is-dragover'); });
+        dropzone.addEventListener('dragleave', function () { dropzone.classList.remove('is-dragover'); });
+        dropzone.addEventListener('drop', function (e) {
+          e.preventDefault();
+          dropzone.classList.remove('is-dragover');
+          addCandidateFiles(e.dataTransfer?.files);
+        });
+
+        $('listingForm').addEventListener('submit', handleFormSubmit);
+
+        $('btnCreateAnother').addEventListener('click', function () {
+          state.files = [];
+          renderFileList();
+          $('listingForm').reset();
+          state.quantity = 1;
+          state.faceValue = 0;
+          state.price = 0;
+          $('qtyDisplay').textContent = '1';
+          $('successCard').hidden = true;
+          $('listingForm').hidden = false;
+          $('createStepper').hidden = false;
+          selectEvent(null);
+          goToStep(1);
+        });
+
+        $('openNewEventBtn').addEventListener('click', function () {
+          $('newEventModal').hidden = false;
+        });
+        $('closeNewEventBtn').addEventListener('click', function () {
+          $('newEventModal').hidden = true;
+        });
+        $('submitNewEventBtn').addEventListener('click', async function () {
+          showBox('newEvErr', '');
+          const name = ($('newEvName').value || '').trim();
+          const venue_name = ($('newEvVenue').value || '').trim();
+          const venue_city = ($('newEvCity').value || '').trim();
+          const start_date = ($('newEvDate').value || '').trim();
+          if (!name || !venue_name || !venue_city || !start_date) {
+            showBox('newEvErr', 'Lengkapi nama event, venue, kota, dan tanggal.');
+            return;
+          }
+          const res = await fetchJsonSafe('/api/mvp/events', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, venue_name, venue_city, start_date, category: 'CONCERT' })
+          });
+          if (!res.ok || !res.data?.event) {
+            showBox('newEvErr', res.data?.error || 'Gagal menyimpan event baru (pastikan sesi login aktif).');
+            return;
+          }
+          state.events.unshift(res.data.event);
+          selectEvent(res.data.event);
+          $('newEventModal').hidden = true;
+        });
+
+        const langBtn = $('langToggle');
+        if (window.TikumI18n && typeof window.TikumI18n.getLang === 'function') {
+          langBtn.textContent = window.TikumI18n.getLang().toUpperCase();
+        }
+        langBtn.addEventListener('click', function () {
+          if (!window.TikumI18n) return;
+          const next = window.TikumI18n.getLang() === 'en' ? 'id' : 'en';
+          window.TikumI18n.setLang(next);
+          langBtn.textContent = next.toUpperCase();
         });
       }
 
-      function openSidebar() {
-        if (!shell) return;
-        shell.classList.add('sidebar-open');
-        document.body.style.overflow = 'hidden';
-      }
-
-      function closeSidebar() {
-        if (!shell) return;
-        shell.classList.remove('sidebar-open');
-        document.body.style.overflow = '';
-      }
-
-      if (toggleMobile) toggleMobile.addEventListener('click', openSidebar);
-      if (closeMobile) closeMobile.addEventListener('click', closeSidebar);
-      if (backdrop) backdrop.addEventListener('click', closeSidebar);
-
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && shell && shell.classList.contains('sidebar-open')) {
-          closeSidebar();
-        }
+      document.addEventListener('DOMContentLoaded', function () {
+        bindEvents();
+        renderStepUI();
+        bootstrapData();
       });
-    }
-
-    document.addEventListener('DOMContentLoaded', initAppShell);
+    })();
   </script>
-
-  <script src="/js/header-shared.js"></script>
-  <script src="/js/motion.js"></script>
 </body>
+
 </html>

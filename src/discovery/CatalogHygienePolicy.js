@@ -237,6 +237,40 @@ function deduplicateEvents(events) {
 
 const picCoverage = require('../../public/js/pic-coverage');
 
+function isArchivedOrPastRecord(record, todayWib = getTodayWibIso()) {
+  if (!record || typeof record !== 'object') return false;
+  const archiveUpper = String(record.archive_status || '').trim().toUpperCase();
+  const lifecycleUpper = String(record.lifecycle_status || '').trim().toUpperCase();
+  const statusUpper = String(record.status || '').trim().toUpperCase();
+  const metaStatusUpper = String(record.metadata?.status || '').trim().toUpperCase();
+  const statuses = [archiveUpper, lifecycleUpper, statusUpper, metaStatusUpper].filter(Boolean);
+
+  if (statuses.some(s => s === 'DUPLICATE_MERGED' || s === 'DELETED')) {
+    return false;
+  }
+
+  const archivedSet = new Set([
+    'ARCHIVED',
+    'ARCHIVED_WITH_OPEN_OPERATIONS',
+    'PAST',
+    'PAST_EVENT',
+    'COMPLETED',
+    'CANCELLED',
+    'DIBATALKAN'
+  ]);
+  if (statuses.some(s => archivedSet.has(s))) {
+    return true;
+  }
+
+  const effectiveDate = [
+    getEffectiveEventDateWib(record),
+    getEffectiveEventDateWib({ start_date: record.end_date }),
+    getEffectiveEventDateWib({ start_datetime: record.end_datetime })
+  ].filter(Boolean).sort().at(-1);
+
+  return Boolean(effectiveDate && effectiveDate < todayWib);
+}
+
 module.exports = {
   TERMINAL_STATUSES,
   PRESERVED_TERMINAL_REASONS,
@@ -252,6 +286,7 @@ module.exports = {
   getEffectiveEventDateWib,
   resolvePreservedTerminalReason,
   applyPastArchiveFieldsToRecord,
+  isArchivedOrPastRecord,
   syncArchivedEventsInMemory,
   normalizeCategory,
   normalizeEventForCatalog,

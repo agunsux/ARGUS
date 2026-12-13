@@ -1,584 +1,504 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="id" data-theme="dark" data-storefront>
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-i18n="pastEvents.pageTitle">Arsip Event Selesai | TIKUM — Pasar Tiket Event Terverifikasi</title>
-  <meta name="description" content="Arsip resmi event konser, musik, dan hiburan yang telah selesai atau dibatalkan di Indonesia. Riwayat faktual sumber promotor terverifikasi PT SHINERVA PRAJNA TEJAS.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0E1014">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <script src="/js/storefront-theme.js"></script>
+  <link rel="stylesheet" href="/css/storefront.css">
+  <title>Arsip Event Selesai — Tikum</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <meta name="description"
+    content="Arsip event musik, konser, dan festival terverifikasi yang telah selesai atau dibatalkan di Tikum untuk dokumentasi dan referensi historis.">
   <link rel="canonical" href="https://tikum.app/past-events">
-  <link rel="icon" type="image/svg+xml" href="/images/tikum-brand-symbol.svg">
-  <script src="/js/theme.js"></script>
-  <link rel="stylesheet" href="/css/tikum-tokens.css">
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/marketplace-refresh.css">
-  <link rel="stylesheet" href="/css/header-shared.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Arsip Event Selesai — Tikum">
+  <meta property="og:site_name" content="TIKUM">
+  <meta name="twitter:card" content="summary_large_image">
+  <script defer src="/js/storefront-drawer.js"></script>
+  <script defer src="/js/i18n.js"></script>
   <style>
-    :root {
-      --bg-dark: #172333;
-      --card-bg: #24364D;
-      --card-border: rgba(243, 235, 221, 0.16);
-      --text-main: #FFFFFF;
-      --text-muted: #CBD5E1;
-      --primary: #E36F45;
-      --accent: #F3EBDD;
-      --completed: #94A3B8;
-      --cancelled: #EF4444;
+    .pe-main {
+      padding: 28px 0 56px;
     }
-    body {
-      background-color: var(--bg-dark);
-      color: var(--text-main);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      margin: 0;
-      padding: 0;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+
+    .pe-head {
+      padding: clamp(24px, 4vw, 36px);
+      border-radius: 20px;
+      border: 1px solid var(--border-subtle);
+      background:
+        radial-gradient(ellipse at 88% -35%, rgba(201, 88, 60, 0.18) 0%, transparent 60%),
+        var(--bg-surface);
+      margin-bottom: 20px;
     }
-    .archive-header {
-      padding: 40px 24px 20px;
-      max-width: 1200px;
-      margin: 0 auto;
-      width: 100%;
-      box-sizing: border-box;
-    }
-    .archive-badge {
+
+    .pe-kicker {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: rgba(156, 163, 175, 0.15);
-      color: #9CA3AF;
-      border: 1px solid #374151;
-      padding: 4px 10px;
+      min-height: 28px;
+      padding: 4px 12px;
       border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--accent);
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       margin-bottom: 12px;
     }
-    .archive-title {
-      font-size: 32px;
-      font-weight: 800;
-      margin: 0 0 10px;
-      color: #FFF;
-      letter-spacing: -0.02em;
+
+    .pe-head h1 {
+      margin: 0 0 8px;
+      font-family: Georgia, serif;
+      font-size: clamp(26px, 4.5vw, 38px);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
     }
-    .archive-subtitle {
-      color: var(--text-muted);
+
+    .pe-head p {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--text-secondary);
       font-size: 15px;
-      line-height: 1.6;
-      max-width: 800px;
-      margin: 0 0 24px;
+      line-height: 1.55;
     }
-    .archive-controls {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
+
+    .pe-filters {
+      display: grid;
+      grid-template-columns: minmax(0, 1.8fr) repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      margin-bottom: 18px;
+    }
+
+    .pe-input,
+    .pe-select {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 10px 12px;
       border-radius: 12px;
-      padding: 16px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 30px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 16px;
+      box-sizing: border-box;
     }
-    .search-input-wrap {
-      flex: 1 1 280px;
-      position: relative;
-    }
-    .search-input-wrap i {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
+
+    .pe-input::placeholder {
       color: var(--text-muted);
     }
-    .search-input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 12px 14px 12px 40px;
-      background: #0D111A;
-      border: 1px solid #2D3748;
-      border-radius: 8px;
-      color: #FFF;
+
+    .pe-input:focus-visible,
+    .pe-select:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .pe-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 14px;
+      color: var(--text-secondary);
       font-size: 14px;
-      outline: none;
+      flex-wrap: wrap;
     }
-    .search-input:focus {
-      border-color: var(--accent);
-    }
-    .filter-select {
-      flex: 0 1 180px;
-      padding: 12px;
-      background: #0D111A;
-      border: 1px solid #2D3748;
-      border-radius: 8px;
-      color: #FFF;
-      font-size: 13.5px;
-      outline: none;
-    }
-    .archive-grid {
+
+    .pe-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 20px;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 0 24px 60px;
-      width: 100%;
-      box-sizing: border-box;
-      flex: 1;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
     }
+
+    @media (min-width: 600px) {
+      .pe-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 960px) {
+      .pe-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 960px) {
+      .pe-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .pe-filters .pe-search-field {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .pe-filters {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
     .archive-card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 12px;
-      overflow: hidden;
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      transition: transform 0.2s, border-color 0.2s;
-      position: relative;
-    }
-    .archive-card:hover {
-      transform: translateY(-2px);
-      border-color: #374151;
-    }
-    .card-thumb {
-      height: 160px;
-      background: #1A202C;
-      position: relative;
+      border-radius: 16px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
       overflow: hidden;
     }
-    .card-thumb img {
+
+    .archive-media {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: var(--bg-elevated);
+      overflow: hidden;
+    }
+
+    .archive-media img {
+      display: block;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      opacity: 0.65;
-      filter: grayscale(40%);
+      filter: saturate(0.72);
     }
-    .status-badge {
+
+    .archive-badge {
       position: absolute;
       top: 10px;
-      right: 10px;
+      left: 10px;
       padding: 4px 10px;
-      border-radius: 6px;
+      border-radius: 999px;
       font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.05em;
+      font-weight: 700;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
-      z-index: 2;
+      background: rgba(14, 16, 20, 0.86);
+      color: #F2F0EC;
+      border: 1px solid rgba(255, 255, 255, 0.14);
     }
-    .status-badge.past {
-      background: rgba(31, 41, 55, 0.9);
-      color: #9CA3AF;
-      border: 1px solid #4B5563;
+
+    .archive-badge.is-cancelled {
+      background: rgba(145, 36, 30, 0.92);
+      color: #F9EBEA;
+      border-color: rgba(255, 255, 255, 0.16);
     }
-    .status-badge.cancelled {
-      background: rgba(239, 68, 68, 0.2);
-      color: #F87171;
-      border: 1px solid #EF4444;
-    }
-    .card-body {
+
+    .archive-body {
       padding: 16px;
       display: flex;
       flex-direction: column;
       flex: 1;
+      gap: 10px;
     }
-    .event-date-row {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .event-title {
-      font-size: 16px;
+
+    .archive-cat {
+      font-size: 12px;
       font-weight: 700;
-      color: #FFF;
-      margin: 0 0 8px;
-      line-height: 1.4;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
     }
-    .event-venue {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-bottom: 12px;
+
+    .archive-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--text-primary);
+    }
+
+    .archive-details {
+      margin: 0;
+      display: grid;
+      gap: 4px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .archive-actions {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
-      gap: 6px;
-    }
-    .archive-notice {
-      background: rgba(31, 41, 55, 0.5);
-      border-left: 3px solid #6B7280;
-      padding: 8px 10px;
-      border-radius: 4px;
-      font-size: 11.5px;
-      color: #9CA3AF;
-      line-height: 1.4;
-      margin-top: auto;
-      margin-bottom: 14px;
-    }
-    .card-actions {
-      display: flex;
+      justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
-    .btn-detail {
-      flex: 1;
-      padding: 9px;
-      text-align: center;
-      background: #1E293B;
-      color: #E2E8F0;
-      border-radius: 6px;
+
+    .archive-closed-note {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .archive-detail-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
       text-decoration: none;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
-      border: 1px solid #334155;
     }
-    .btn-detail:hover {
-      background: #334155;
+
+    .archive-detail-link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
     }
-    .btn-closed {
-      flex: 1;
-      padding: 9px;
-      text-align: center;
-      background: #111827;
-      color: #6B7280;
-      border-radius: 6px;
-      font-size: 13px;
+
+    .archive-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .archive-pagination[hidden] {
+      display: none !important;
+    }
+
+    .archive-page-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font: inherit;
       font-weight: 600;
-      border: 1px solid #1F2937;
+      cursor: pointer;
+    }
+
+    .archive-page-btn:disabled {
+      opacity: 0.45;
       cursor: not-allowed;
     }
-    .empty-state {
+
+    .pe-empty {
       grid-column: 1 / -1;
       text-align: center;
-      padding: 60px 20px;
-      color: var(--text-muted);
+      padding: 40px 20px;
+      border-radius: 16px;
+      border: 1px dashed var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
     }
-    .empty-state i {
-      font-size: 36px;
-      margin-bottom: 12px;
-      color: #4B5563;
+
+    .pe-lang-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
     }
   </style>
 </head>
+
 <body>
-  <div id="appShell">
-    <div id="sidebarBackdrop"></div>
+  <header class="store-nav">
+    <div class="store-wrap nav-inner">
+      <button type="button" id="tikum-hamburger-btn" class="store-hamburger" aria-label="Buka menu" aria-expanded="false"
+        aria-controls="tikum-left-sidebar"><span aria-hidden="true">☰</span></button>
+      <a class="store-logo" href="/" aria-label="TIKUM"><img src="/images/tikum-horizontal-light.svg" width="112"
+          height="32" alt="TIKUM"></a>
+      <nav class="desktop-links" aria-label="Navigasi utama">
+        <a href="/events" data-i18n="nav.events">Katalog Event</a>
+        <a href="/cara-kerja" data-i18n="footer.how">Cara Kerja</a>
+        <a href="/faq">FAQ</a>
+      </nav>
+      <button type="button" id="langToggle" class="pe-lang-pill" aria-label="Switch language">ID</button>
+      <button type="button" class="theme-button" data-store-theme aria-label="Ganti tema terang atau gelap"><span
+          aria-hidden="true" data-theme-icon>☀</span></button>
+      <a class="desktop-login" href="/login" data-i18n="nav.signIn">Masuk</a>
+      <a class="store-cta" href="/deal/create" data-i18n="nav.sellTicket">Jual Tiket</a>
+    </div>
+  </header>
 
-    <!-- Collapsible Left Sidebar (256px Desktop / Slide-Over Drawer Mobile) -->
-    <aside id="appSidebar" class="app-sidebar" aria-label="Navigasi Utama">
-      <div class="sidebar-brand-header">
-        <a href="/" class="sidebar-brand-link">
-          <img src="/images/tikum-brand-symbol.svg" width="32" height="32" alt="Tikum Logo">
-          <div class="sidebar-brand-text">
-            <div class="sidebar-brand-title">TIKUM</div>
-            <div class="sidebar-brand-sub">by PT Shinerva Prajna Tejas</div>
-          </div>
-        </a>
-        <button type="button" id="sidebarToggleDesktop" class="sidebar-toggle-btn" aria-label="Ciutkan / Lebarkan Sidebar" title="Ciutkan Sidebar">
-          <i class="fa-solid fa-angles-left"></i>
-        </button>
-        <button type="button" id="sidebarCloseMobile" class="sidebar-toggle-btn" style="display:none;" aria-label="Tutup Sidebar">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+  <aside id="tikum-left-sidebar" class="store-drawer" role="dialog" aria-modal="true" aria-label="Menu TIKUM">
+    <div class="store-drawer-backdrop"></div>
+    <div class="store-drawer-panel">
+      <div class="store-drawer-head">
+        <a class="store-drawer-logo" href="/" aria-label="TIKUM"><img src="/images/tikum-horizontal-light.svg"
+            width="112" height="32" alt="TIKUM"></a>
+        <button type="button" id="tikum-drawer-close" class="store-drawer-close" aria-label="Tutup menu">✕</button>
       </div>
-
-      <div class="sidebar-nav-container">
-        <!-- 1. JELAJAH / DISCOVER -->
-        <div>
-          <p class="sidebar-group-label" data-i18n="nav.groupDiscover">Jelajah</p>
-          <ul class="sidebar-nav-list">
-            <li>
-              <a href="/" class="sidebar-nav-item ">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-house"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.home">Beranda</span>
-              </a>
-            </li>
-            <li>
-              <a href="/offers" class="sidebar-nav-item ">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-ticket"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.events">Katalog Event</span>
-              </a>
-            </li>
-            <li>
-              <a href="/events?category=MUSIC" class="sidebar-nav-item">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-music"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.concerts">Konser &amp; K-Pop</span>
-              </a>
-            </li>
-            <li>
-              <a href="/events?category=SPORT" class="sidebar-nav-item">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-futbol"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.sports">Olahraga &amp; Stand-Up</span>
-              </a>
-            </li>
-            <li>
-              <a href="/past-events" class="sidebar-nav-item active">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-box-archive"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.pastEvents">Arsip Event</span>
-              </a>
-            </li>
-            <li>
-              <a href="/blog" class="sidebar-nav-item ">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-newspaper"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.blog">Blog &amp; Panduan</span>
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <!-- 2. TRANSAKSI / TRANSACTIONS -->
-        <div>
-          <p class="sidebar-group-label" data-i18n="nav.groupTransactions">Transaksi</p>
-          <ul class="sidebar-nav-list">
-            <li>
-              <a href="/create" class="sidebar-nav-item " style="color:var(--color-brand-primary); font-weight:700;">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-circle-plus"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.submitListing">Buat Deal Link</span>
-              </a>
-            </li>
-            <li>
-              <a href="/track" class="sidebar-nav-item ">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-magnifying-glass-location"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.track">Lacak Transaksi</span>
-              </a>
-            </li>
-            <li>
-              <a href="/pay" class="sidebar-nav-item ">
-                <span class="sidebar-nav-icon"><i class="fa-solid fa-shield-halved"></i></span>
-                <span class="sidebar-nav-label" data-i18n="nav.pricingAndFees">Perlindungan &amp; Biaya</span>
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <!-- 3. BANTUAN & LEGAL / SUPPORT & LEGAL -->
-        <details class="sidebar-legal-details">
-          <summary class="sidebar-legal-summary">
-            <span>Bantuan &amp; Legal</span>
-            <i class="fa-solid fa-chevron-down" style="font-size:10px;"></i>
-          </summary>
-          <ul class="sidebar-nav-list" style="margin-top:6px;">
-            <li><a href="/panduan-pembeli" class="sidebar-nav-item"><span class="sidebar-nav-icon"><i class="fa-solid fa-book-open"></i></span><span class="sidebar-nav-label">Panduan Pembeli</span></a></li>
-            <li><a href="/ticket-verification" class="sidebar-nav-item"><span class="sidebar-nav-icon"><i class="fa-solid fa-qrcode"></i></span><span class="sidebar-nav-label">Verifikasi &amp; PIC</span></a></li>
-            <li><a href="/faq" class="sidebar-nav-item "><span class="sidebar-nav-icon"><i class="fa-solid fa-circle-question"></i></span><span class="sidebar-nav-label" data-i18n="footer.faq">FAQ</span></a></li>
-            <li><a href="/terms" class="sidebar-nav-item "><span class="sidebar-nav-icon"><i class="fa-solid fa-file-contract"></i></span><span class="sidebar-nav-label" data-i18n="footer.terms">Syarat &amp; Ketentuan</span></a></li>
-            <li><a href="/privacy" class="sidebar-nav-item "><span class="sidebar-nav-icon"><i class="fa-solid fa-user-shield"></i></span><span class="sidebar-nav-label" data-i18n="footer.privacyPolicy">Privasi (UU PDP)</span></a></li>
-            <li><a href="/refund-policy" class="sidebar-nav-item "><span class="sidebar-nav-icon"><i class="fa-solid fa-rotate-left"></i></span><span class="sidebar-nav-label" data-i18n="footer.refundPolicy">Refund &amp; Sengketa</span></a></li>
-            <li><a href="/contact" class="sidebar-nav-item "><span class="sidebar-nav-icon"><i class="fa-solid fa-address-book"></i></span><span class="sidebar-nav-label" data-i18n="footer.contactUs">Kontak Resmi</span></a></li>
-          </ul>
-        </details>
+      <nav class="store-drawer-nav" aria-label="Navigasi utama">
+        <a class="store-nav-item" href="/"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 16.5 14" />
+          </svg><span data-i18n="nav.exploreTickets">Jelajah Event</span></a>
+        <a class="store-nav-item store-nav-accent" href="/deal/create"><svg class="store-nav-icon" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M12 5v14" />
+            <path d="M5 12h14" />
+          </svg><span data-i18n="nav.sellTicket">Jual Tiket</span></a>
+        <a class="store-nav-item" href="/login"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg><span data-i18n="nav.account">Tiket &amp; Akun Saya</span></a>
+        <a class="store-nav-item" href="/cara-kerja"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg><span data-i18n="footer.how">Cara Kerja</span></a>
+        <a class="store-nav-item" href="/faq"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg><span>FAQ &amp; Bantuan</span></a>
+      </nav>
+      <div class="store-drawer-footer">
+        <button type="button" class="store-theme-toggle" data-store-theme aria-label="Ganti tema terang atau gelap"><span
+            aria-hidden="true" data-theme-icon>☀</span> <span data-theme-label>Gelap</span></button>
+        <p>TIKUM · Harga wajar, aman sampai venue</p>
       </div>
+    </div>
+  </aside>
 
-      <div class="sidebar-footer-info">
-        <div style="color:#10B981; font-weight:700; margin-bottom:2px;"><i class="fa-solid fa-circle-check"></i> Pra-Peluncuran</div>
-        <div>Listing Only Mode Active</div>
-      </div>
-    </aside>
+  <main id="mainContent" class="store-wrap pe-main">
+    <section class="pe-head">
+      <div class="pe-kicker" data-i18n="footer.pastEvents">Arsip Event</div>
+      <h1 data-i18n="pastEvents.pageTitle">Arsip Event Selesai &amp; Dibatalkan</h1>
+      <p data-i18n="pastEvents.pageSubtitle">Dokumentasi historis event yang telah selesai atau dibatalkan. Pembelian dan listing baru ditutup otomatis setelah tanggal event lewat.</p>
+    </section>
 
-    <!-- Main Content Wrapper -->
-    <div id="appMainWrapper">
-      <!-- Zero-Overlap 64px Slim Topbar -->
-      <header id="appTopbar" class="app-topbar tikum-shared-header" data-header-variant="marketplace">
-        <div class="topbar-left">
-          <button type="button" id="sidebarToggleMobile" class="topbar-hamburger-btn" aria-label="Buka Menu Navigasi">
-            <i class="fa-solid fa-bars"></i>
-          </button>
-          <a href="/" class="brand" style="text-decoration:none; display:flex; align-items:center; gap:8px;">
-            <span class="tikum-logo-slot" aria-label="TIKUM">
-              <img src="/images/tikum-brand-horizontal.svg" class="tikum-logo-img" width="196" height="42" alt="Tikum">
-            </span>
-            <div class="brand-title">Tikum</div>
-          </a>
-        </div>
-
-        <div class="topbar-center">
-          <ul class="topbar-nav-links">
-            <li><a href="/offers?category=CONCERT" class="topbar-nav-link" data-i18n="nav.concerts">Konser &amp; Musik</a></li>
-            <li><a href="/offers?category=SPORTS" class="topbar-nav-link" data-i18n="nav.sports">Olahraga</a></li>
-            <li><a href="/offers?category=FESTIVAL" class="topbar-nav-link" data-i18n="nav.festivals">Festival</a></li>
-            <li class="city-dropdown-wrap">
-              <a href="javascript:void(0)" class="topbar-nav-link" aria-haspopup="true">
-                <span data-i18n="nav.cities">Kota</span> <i class="fa-solid fa-chevron-down" style="font-size:10px; margin-left:2px;"></i>
-              </a>
-              <div class="city-dropdown-menu">
-                <a href="/offers?city=Jakarta" class="city-dropdown-item" data-i18n="nav.jakarta">Jakarta</a>
-                <a href="/offers?city=Bandung" class="city-dropdown-item" data-i18n="nav.bandung">Bandung</a>
-                <a href="/offers?city=Surabaya" class="city-dropdown-item" data-i18n="nav.surabaya">Surabaya</a>
-                <a href="/offers?city=Bali" class="city-dropdown-item" data-i18n="nav.bali">Bali</a>
-                <a href="/offers" class="city-dropdown-item" data-i18n="nav.allCities">Semua Kota</a>
-              </div>
-            </li>
-          </ul>
-          <input type="search" id="topbarSearchInput" class="topbar-search-input" style="display:none;" placeholder="Cari..." aria-label="Cari event">
-        </div>
-
-        <div class="topbar-right">
-          <a href="/deal" class="btn-topbar-deal"><i class="fa-solid fa-arrow-up-right-from-square" style="font-size:11.5px; opacity:0.85;"></i> <span data-i18n="nav.dealRoomLookup">Buka Deal</span></a>
-          <a href="/deal/create" class="btn-topbar-seller"><i class="fa-solid fa-plus"></i> <span data-i18n="nav.sellTicket">Jual Tiket</span></a>
-          <div id="authHeaderContainer">
-            <button id="btnLoginSignUp" class="btn-auth-header" onclick="if(typeof openAuthModal==='function') openAuthModal(); else window.location.href='/login';" aria-label="Login / Sign Up" data-i18n="nav.signIn">Masuk</button>
-          </div>
-          <button class="lang-toggle-btn lang-switcher-pill" onclick="if(window.TikumI18n) window.TikumI18n.toggleLang(); else if(typeof toggleLang==='function') toggleLang();" id="langToggle" aria-label="Ganti Bahasa / Switch Language" title="Ganti Bahasa / Switch Language">
-            <span class="lang-pill-item lang-active font-bold text-emerald-400">ID</span><span class="lang-divider text-slate-500 mx-1">|</span><span class="lang-pill-item lang-inactive text-slate-400">EN</span>
-          </button>
-        </div>
-      </header>
-
-  <!-- Main Archive Header -->
-  <div class="archive-header">
-    <div class="archive-badge"><i class="fa-solid fa-box-archive"></i> Arsip Historis Terverifikasi</div>
-    <h1 class="archive-title" data-i18n="pastEvents.pageTitle">Arsip Event Selesai &amp; Dibatalkan</h1>
-    <p class="archive-subtitle">
-      Koleksi permanen event resmi di Indonesia yang tanggal pelaksanaannya telah berlalu atau mengalami pembatalan resmi. Seluruh data faktual, atribusi sumber, dan dokumentasi turnstile venue tetap dilindungi dan dapat diakses publik. Transaksi resale baru dan pembelian tiket ditutup secara otomatis demi perlindungan konsumen.
-    </p>
-
-    <!-- Filters & Search -->
-    <div class="archive-controls">
-      <div class="search-input-wrap">
-        <i class="fa-solid fa-magnifying-glass"></i>
-        <input type="text" id="searchPastInput" class="search-input" placeholder="Cari artis, nama event, venue, atau promotor..." oninput="debounceSearch()">
-      </div>
-      <select id="categoryFilter" class="filter-select" onchange="loadArchivedEvents()">
-        <option value="" data-i18n="pastEvents.categoryAll">Semua Kategori</option>
-        <option value="CONCERT">Konser &amp; Musik</option>
-        <option value="COMEDY">Stand Up Comedy</option>
-        <option value="FESTIVAL" data-i18n="pastEvents.categoryFestival">Festival Musik</option>
-        <option value="SPORTS" data-i18n="pastEvents.categorySports">Olahraga</option>
-      </select>
-      <select id="cityFilter" class="filter-select" onchange="loadArchivedEvents()">
+    <section class="pe-filters" aria-label="Filter arsip event">
+      <input type="search" id="searchPastInput" class="pe-input pe-search-field"
+        data-i18n-placeholder="pastEvents.searchPlaceholder"
+        placeholder="Cari event, artis, venue, atau kota..." aria-label="Cari arsip event"
+        oninput="scheduleFilter()">
+      <select id="cityFilter" class="pe-select" aria-label="Filter kota" onchange="loadArchivedEvents(1)">
         <option value="" data-i18n="nav.allCities">Semua Kota</option>
         <option value="Jakarta">Jakarta</option>
+        <option value="Tangerang">Tangerang</option>
         <option value="Bandung">Bandung</option>
         <option value="Surabaya">Surabaya</option>
-        <option value="Tangerang">Tangerang</option>
         <option value="Bali">Bali</option>
       </select>
-      <select id="yearFilter" class="filter-select" onchange="loadArchivedEvents()">
+      <select id="categoryFilter" class="pe-select" aria-label="Filter kategori" onchange="loadArchivedEvents(1)">
+        <option value="" data-i18n="pastEvents.categoryAll">Semua Kategori</option>
+        <option value="CONCERT">Konser</option>
+        <option value="FESTIVAL">Festival</option>
+        <option value="COMEDY">Komedi / Standup</option>
+        <option value="THEATER">Teater</option>
+        <option value="SPORTS">Olahraga</option>
+      </select>
+      <select id="yearFilter" class="pe-select" aria-label="Filter tahun" onchange="loadArchivedEvents(1)">
         <option value="">Semua Tahun</option>
         <option value="2026">2026</option>
         <option value="2025">2025</option>
         <option value="2024">2024</option>
         <option value="2023">2023</option>
+        <option value="2018">2018</option>
       </select>
-      <select id="statusFilter" class="filter-select" onchange="loadArchivedEvents()">
+      <select id="statusFilter" class="pe-select" aria-label="Filter status" onchange="loadArchivedEvents(1)">
         <option value="">Semua Status</option>
-        <option value="PAST">Selesai (Completed)</option>
-        <option value="CANCELLED">Dibatalkan (Cancelled)</option>
+        <option value="PAST" data-i18n="pastEvents.statusConcluded">Selesai</option>
+        <option value="CANCELLED" data-i18n="pastEvents.statusCancelled">Dibatalkan</option>
       </select>
-    </div>
-  </div>
+    </section>
 
-  <!-- Event Grid -->
-  <main class="archive-grid" id="archivedGrid">
-    <div class="empty-state">
-      <i class="fa-solid fa-spinner fa-spin"></i>
-      <p>Memuat arsip event resmi...</p>
+    <div class="pe-meta-bar">
+      <span id="archiveSummary" role="status">Memuat arsip event...</span>
+      <a href="/events" style="color:var(--accent);text-decoration:none;font-weight:600;"
+        data-i18n="nav.events">Lihat Event Aktif →</a>
     </div>
+
+    <section id="archivedGrid" class="pe-grid" aria-live="polite">
+      <div class="pe-empty">Memuat arsip event resmi...</div>
+    </section>
+
+    <nav id="archivePagination" class="archive-pagination" aria-label="Halaman arsip" hidden>
+      <button type="button" id="archivePrevious" class="archive-page-btn" aria-label="Sebelumnya">←</button>
+      <span id="archivePageStatus" role="status"></span>
+      <button type="button" id="archiveNext" class="archive-page-btn" aria-label="Berikutnya">→</button>
+    </nav>
   </main>
-  <nav id="archivePagination" aria-label="Halaman arsip / Archive pages" hidden style="text-align:center; margin:20px auto;">
-    <button type="button" id="archivePrevious" class="filter-select" style="min-width:44px;min-height:44px" aria-label="Sebelumnya / Previous">←</button>
-    <span id="archivePageStatus" role="status"></span>
-    <button type="button" id="archiveNext" class="filter-select" style="min-width:44px;min-height:44px" aria-label="Berikutnya / Next">→</button>
-  </nav>
 
-  <!-- Minimalist 2-Tier Footer (Eliminating 17-link stack) -->
-      <footer id="appFooter" class="app-footer site-footer">
-        <div class="footer-tier-1">
-          <div class="footer-col-brand">
-            <div style="margin-bottom: 14px;">
-              <img src="/images/tikum-brand-horizontal.svg" class="tikum-logo-img footer-logo-light" width="196" height="42" alt="TIKUM">
-            </div>
-            <h3>
-              <span>TIKUM — by PT SHINERVA PRAJNA TEJAS</span>
-            </h3>
-            <p data-i18n="footer.aboutBrand">
-              Pasar tiket event terverifikasi yang dioperasikan di bawah naungan PT SHINERVA PRAJNA TEJAS. Dilengkapi verifikasi sumber resmi dan asistensi staf di venue acara terkonfirmasi.
-            </p>
-            <address>
-              <strong data-i18n="footer.operationalOffice">Kantor Operasional &amp; Surat:</strong><br>
-              PT SHINERVA PRAJNA TEJAS<br>
-              Jl. Pasirluyu No. 79, Bandung 40254, Indonesia
-            </address>
-          </div>
-
-          <div class="footer-col-contact">
-            <div class="footer-col-title" data-i18n="footer.officialContact">Kontak Resmi</div>
-            <div class="footer-contact-item">
-              <strong data-i18n="footer.customerSupport">Customer Support:</strong>
-              <a href="mailto:support@tikum.app">support@tikum.app</a>
-            </div>
-            <div class="footer-contact-item">
-              <strong data-i18n="footer.phoneAndWa">WhatsApp:</strong>
-              <a href="https://wa.me/6281299927378" target="_blank" rel="noopener noreferrer">+62 812-9992-7378</a>
-            </div>
-            <div class="footer-contact-item">
-              <span data-i18n="footer.supportHours">Jam Layanan:</span>
-              <span data-i18n="footer.supportHoursValue">Senin - Minggu 09:00 - 21:00 WIB</span>
-            </div>
-            <div style="font-size:12px; color:var(--color-text-muted); margin-top:6px;" data-i18n="footer.picVenueNote">
-              (Event PIC bertugas di venue pada jam operasional gerbang acara terkonfirmasi)
-            </div>
-          </div>
-
-          <div class="footer-col-links">
-            <div class="footer-col-title" data-i18n="footer.servicesAndLegal">Tautan Esensial</div>
-            <div class="footer-essential-grid">
-              <a href="/terms" class="footer-essential-link" data-i18n="footer.terms">Syarat &amp; Ketentuan</a>
-              <a href="/privacy" class="footer-essential-link" data-i18n="footer.privacyPolicy">Privasi (UU PDP)</a>
-              <a href="/refund-policy" class="footer-essential-link" data-i18n="footer.refundPolicy">Refund &amp; Sengketa</a>
-              <a href="/past-events" class="footer-essential-link" data-i18n="footer.pastEvents">Arsip Event</a>
-              <a href="/faq" class="footer-essential-link" data-i18n="footer.faq">FAQ / Bantuan</a>
-              <a href="/blog" class="footer-essential-link" data-i18n="footer.blog">Blog &amp; Panduan</a>
-            </div>
-          </div>
-        </div>
-
-        <div class="footer-tier-2">
-          <div class="footer-legal-uu">
-            <span data-i18n="footer.copyrightNotice">© 2026 PT SHINERVA PRAJNA TEJAS. Seluruh hak cipta dilindungi undang-undang. TIKUM adalah platform marketplace tiket terverifikasi.</span>
-            <span style="display:block; font-size:11.5px; color:#64748b; margin-top:4px;">Bahasa Indonesia adalah bahasa pengendali hukum berdasarkan UU No. 24/2009.</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:12px;">
-            <button id="footerLangToggle" class="footer-lang-toggle lang-switcher-pill lang-toggle-btn" onclick="if(window.TikumI18n) window.TikumI18n.toggleLang();" aria-label="Ganti Bahasa / Switch Language" title="Ganti Bahasa / Switch Language">
-              <span class="lang-pill-item lang-active font-bold text-emerald-400">ID</span><span class="lang-divider text-slate-500 mx-1">|</span><span class="lang-pill-item lang-inactive text-slate-400">EN</span>
-            </button>
-          </div>
-        </div>
-      </footer>
-    </div> <!-- /#appMainWrapper -->
-  </div> <!-- /#appShell -->
+  <footer class="store-footer store-wrap">
+    <div>
+      <strong>TIKUM — by PT SHINERVA PRAJNA TEJAS</strong><br>
+      Jl. Pasirluyu No. 79, Pasirluyu, Regol, Kota Bandung 40254
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap">
+      <a href="/events" data-i18n="nav.events">Katalog Event</a>
+      <a href="/deal" data-i18n="nav.dealRoomLookup">Buka Deal</a>
+      <a href="/deal/create" data-i18n="nav.sellTicket">Jual Tiket</a>
+      <a href="/terms" data-i18n="footer.terms">Syarat &amp; Ketentuan</a>
+      <a href="/privacy" data-i18n="footer.privacy">Privasi</a>
+    </div>
+  </footer>
 
   <script>
-    let searchTimer = null;
-
-    function debounceSearch() {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(loadArchivedEvents, 300);
-    }
-
-    function formatDate(dateStr) {
-      if (!dateStr) return '-';
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des'];
-      return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str).replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
-      }[m]));
-    }
-
+    const FALLBACK_POSTER = '/assets/storefront-fallback.svg';
     let archivePage = 1;
     let archiveRequest = 0;
-    async function loadArchivedEvents(page = 1) {
-      if (typeof page !== 'number') page = 1;
-      const request = ++archiveRequest;
-      const pagination = document.getElementById('archivePagination');
-      pagination.hidden = true;
+    let filterTimer = null;
+
+    function escapeHtml(text) {
+      return String(text || '').replace(/[&<>"']/g, function (m) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
+      });
+    }
+
+    function scheduleFilter() {
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(function () { loadArchivedEvents(1); }, 180);
+    }
+
+    function formatDisplayDate(dateStr, isEn) {
+      if (!dateStr) return 'TBA';
+      const parsed = new Date(String(dateStr).slice(0, 10) + 'T00:00:00+07:00');
+      if (Number.isNaN(parsed.getTime())) return String(dateStr);
+      return parsed.toLocaleDateString(isEn ? 'en-US' : 'id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+    }
+
+    async function loadArchivedEvents(page) {
+      if (typeof page !== 'number' || page < 1) page = 1;
+      const requestId = ++archiveRequest;
       const grid = document.getElementById('archivedGrid');
+      const pagination = document.getElementById('archivePagination');
+      const summary = document.getElementById('archiveSummary');
+      pagination.hidden = true;
+
       const q = (document.getElementById('searchPastInput').value || '').trim();
       const category = document.getElementById('categoryFilter').value;
       const city = document.getElementById('cityFilter').value;
@@ -593,129 +513,103 @@
       if (status) params.set('status', status);
 
       try {
-        const res = await fetch(`/api/events/archived?${params.toString()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const res = await fetch('/api/events/archived?' + params.toString());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        if (request !== archiveRequest) return;
+        if (requestId !== archiveRequest) return;
+
         archivePage = data.page || 1;
         const lastPage = data.total_pages || 1;
         pagination.hidden = lastPage <= 1;
         document.getElementById('archivePrevious').disabled = archivePage <= 1;
         document.getElementById('archiveNext').disabled = archivePage >= lastPage;
-        document.getElementById('archivePageStatus').textContent = `${archivePage} / ${lastPage}`;
-        const events = data.events || [];
-        const isEn = window.TikumI18n && window.TikumI18n.getLang() === 'en';
+        document.getElementById('archivePageStatus').textContent = archivePage + ' / ' + lastPage;
 
-        if (!events.length) {
-          grid.innerHTML = `
-            <div class="empty-state">
-              <i class="fa-solid fa-box-open"></i>
-              <h3>${isEn ? 'No archived events match' : 'Tidak ada event arsip yang cocok'}</h3>
-              <p>${isEn ? 'Try using more general keywords or adjust your filters.' : 'Coba gunakan kata kunci pencarian yang lebih umum atau sesuaikan filter Anda.'}</p>
-            </div>
-          `;
+        const events = Array.isArray(data.events) ? data.events : [];
+        const lang = window.TikumI18n && typeof window.TikumI18n.getLang === 'function' ? window.TikumI18n.getLang() : 'id';
+        const isEn = lang === 'en';
+        const total = Number.isFinite(data.total) ? data.total : events.length;
+
+        summary.textContent = isEn
+          ? total + ' archived events recorded'
+          : total + ' event tercatat dalam arsip';
+
+        if (events.length === 0) {
+          grid.innerHTML =
+            '<div class="pe-empty">' +
+            (isEn ? 'No archived events match these filters.' : 'Tidak ada event arsip yang sesuai dengan filter ini.') +
+            '</div>';
           return;
         }
 
-        grid.innerHTML = events.map(e => {
-          const isCancelled = (e.status || e.lifecycle_status || '').toUpperCase() === 'CANCELLED';
-          const badgeClass = isCancelled ? 'status-badge cancelled' : 'status-badge past';
-          const badgeText = isCancelled ? (isEn ? 'CANCELLED' : 'DIBATALKAN') : (isEn ? 'CONCLUDED' : 'SELESAI');
-          const title = escapeHtml(e.title || e.canonical_name || e.name || 'Event');
-          const venue = escapeHtml(e.venue_name || e.venue || 'Venue');
-          const cityStr = escapeHtml(e.city || e.venue_city || '');
-          const loc = [venue, cityStr].filter(Boolean).join(' · ');
-          const dateStr = formatDate(e.start_date || e.date);
-          const slug = e.slug || e.id || e.event_id;
-          const img = e.image_url || e.poster_url || '/assets/placeholder-event.svg';
-          const promoter = escapeHtml(e.promoter || e.organizer_name || 'Promotor Resmi');
+        grid.innerHTML = events.map(function (ev) {
+          const title = escapeHtml(ev.canonical_name || ev.title || ev.name || 'Event');
+          const venue = escapeHtml(ev.venue_name || ev.venue || 'Venue');
+          const cityName = escapeHtml(ev.city || ev.venue_city || '');
+          const categoryLabel = escapeHtml(ev.event_type || ev.category || 'EVENT');
+          const dateLabel = escapeHtml(formatDisplayDate(ev.start_date || ev.date, isEn));
+          const isCancelled = String(ev.status || ev.lifecycle_status || '').toUpperCase() === 'CANCELLED';
+          const badgeText = isCancelled ? (isEn ? 'Cancelled' : 'Dibatalkan') : (isEn ? 'Ended' : 'Selesai');
+          const officialOrigin = ['OFFICIAL_PROMOTER', 'PRIMARY_TICKETING', 'CLOUD_MIRROR'].includes(ev.image_origin_type) && !ev.is_fallback_image;
+          const rawImg = officialOrigin && [ev.poster_url, ev.image_url, ev.banner_url].find(function (u) {
+            return /^https:\/\//i.test(u || '') || /^\/(?!\/)/.test(u || '');
+          });
+          const imgSrc = rawImg || FALLBACK_POSTER;
+          const slug = encodeURIComponent(ev.slug || ev.id || ev.event_id || '');
 
-          return `
-            <article class="archive-card">
-              <div class="card-thumb">
-                <img src="${escapeHtml(img)}" alt="${title}" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null; this.src='/assets/placeholder-event.svg';">
-                <span class="${badgeClass}">${badgeText}</span>
-              </div>
-              <div class="card-body">
-                <div class="event-date-row"><i class="fa-regular fa-calendar"></i> ${dateStr}</div>
-                <h3 class="event-title">${title}</h3>
-                <div class="event-venue"><i class="fa-solid fa-location-dot"></i> ${loc}</div>
-                <div class="archive-notice">
-                  <i class="fa-solid fa-lock"></i> <strong>Event ${badgeText.toLowerCase()}:</strong> ${isEn ? 'Sales & resale transactions permanently closed.' : 'Penjualan &amp; transaksi resale ditutup permanen.'}
-                </div>
-                <div class="card-actions">
-                  <a href="/events/${slug}" class="btn-detail">${isEn ? 'History Details →' : 'Detail Histori →'}</a>
-                </div>
-              </div>
-            </article>
-          `;
+          return (
+            '<article class="archive-card" data-event-id="' + escapeHtml(ev.id || ev.event_id || '') + '">' +
+              '<div class="archive-media">' +
+                '<img src="' + escapeHtml(imgSrc) + '" alt="' + title + '" width="640" height="360" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src=\'' + FALLBACK_POSTER + '\';">' +
+                '<span class="archive-badge' + (isCancelled ? ' is-cancelled' : '') + '">' + badgeText + '</span>' +
+              '</div>' +
+              '<div class="archive-body">' +
+                '<div class="archive-cat">' + categoryLabel + '</div>' +
+                '<h2 class="archive-title">' + title + '</h2>' +
+                '<div class="archive-details">' +
+                  '<span>' + dateLabel + '</span>' +
+                  '<span>' + venue + (cityName ? ' · ' + cityName : '') + '</span>' +
+                '</div>' +
+                '<div class="archive-actions">' +
+                  '<span class="archive-closed-note">' + (isEn ? 'Archive only · Sales closed' : 'Arsip saja · Penjualan ditutup') + '</span>' +
+                  '<a href="/events/' + slug + '?include_past=true" class="archive-detail-link">' + (isEn ? 'History Details →' : 'Detail Histori →') + '</a>' +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
         }).join('');
       } catch (err) {
-        if (request !== archiveRequest) return;
+        if (requestId !== archiveRequest) return;
         console.error('Failed loading archived events:', err);
-        grid.innerHTML = `
-          <div class="empty-state">
-            <i class="fa-solid fa-triangle-exclamation" style="color:#EF4444;"></i>
-            <h3>Gagal memuat arsip event</h3>
-            <p>Terjadi kesalahan saat menghubungi server. Silakan coba beberapa saat lagi.</p>
-          </div>
-        `;
+        summary.textContent = '';
+        grid.innerHTML = '<div class="pe-empty">Gagal memuat arsip event. Silakan muat ulang halaman.</div>';
       }
     }
 
-    document.addEventListener('DOMContentLoaded', loadArchivedEvents);
-    document.getElementById('archivePrevious').addEventListener('click', () => loadArchivedEvents(archivePage - 1));
-    document.getElementById('archiveNext').addEventListener('click', () => loadArchivedEvents(archivePage + 1));
-  </script>
-
-  <script>
-    function initAppShell() {
-      const shell = document.getElementById('appShell');
-      const toggleDesktop = document.getElementById('sidebarToggleDesktop');
-      const toggleMobile = document.getElementById('sidebarToggleMobile');
-      const closeMobile = document.getElementById('sidebarCloseMobile');
-      const backdrop = document.getElementById('sidebarBackdrop');
-
-      if (localStorage.getItem('tikum_sidebar_collapsed') === 'true' && window.innerWidth >= 1024) {
-        if (shell) shell.classList.add('sidebar-collapsed');
-      }
-
-      if (toggleDesktop) {
-        toggleDesktop.addEventListener('click', function() {
-          if (!shell) return;
-          const isCollapsed = shell.classList.toggle('sidebar-collapsed');
-          localStorage.setItem('tikum_sidebar_collapsed', isCollapsed ? 'true' : 'false');
-        });
-      }
-
-      function openSidebar() {
-        if (!shell) return;
-        shell.classList.add('sidebar-open');
-        document.body.style.overflow = 'hidden';
-      }
-
-      function closeSidebar() {
-        if (!shell) return;
-        shell.classList.remove('sidebar-open');
-        document.body.style.overflow = '';
-      }
-
-      if (toggleMobile) toggleMobile.addEventListener('click', openSidebar);
-      if (closeMobile) closeMobile.addEventListener('click', closeSidebar);
-      if (backdrop) backdrop.addEventListener('click', closeSidebar);
-
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && shell && shell.classList.contains('sidebar-open')) {
-          closeSidebar();
+    document.addEventListener('DOMContentLoaded', function () {
+      const langBtn = document.getElementById('langToggle');
+      if (window.TikumI18n && typeof window.TikumI18n.getLang === 'function') {
+        langBtn.textContent = window.TikumI18n.getLang().toUpperCase();
+        if (typeof window.TikumI18n.applyLanguage === 'function') {
+          window.TikumI18n.applyLanguage();
         }
+      }
+      langBtn.addEventListener('click', function () {
+        if (!window.TikumI18n) return;
+        const next = window.TikumI18n.getLang() === 'en' ? 'id' : 'en';
+        window.TikumI18n.setLang(next);
+        langBtn.textContent = next.toUpperCase();
+        loadArchivedEvents(archivePage);
       });
-    }
-
-    document.addEventListener('DOMContentLoaded', initAppShell);
+      document.getElementById('archivePrevious').addEventListener('click', function () {
+        loadArchivedEvents(archivePage - 1);
+      });
+      document.getElementById('archiveNext').addEventListener('click', function () {
+        loadArchivedEvents(archivePage + 1);
+      });
+      loadArchivedEvents(1);
+    });
   </script>
-
-  <script src="/js/i18n.js"></script>
-  <script src="/js/header-shared.js"></script>
-  <script src="/js/motion.js"></script>
 </body>
+
 </html>

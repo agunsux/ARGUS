@@ -92,7 +92,7 @@ assert.ok(headerSharedCss.includes('object-fit: contain'), 'header-shared.css mu
 // 1.5 Logo usage across all 5 core routes
 for (const route of CORE_ROUTES) {
   const html = fs.readFileSync(path.join(__dirname, route.file), 'utf8');
-  const expectedLogo = route.path === '/' ? 'tikum-horizontal-light.svg' : 'tikum-brand-horizontal.svg';
+  const expectedLogo = (route.path === '/' || route.path === '/deal/create') ? 'tikum-horizontal-light.svg' : 'tikum-brand-horizontal.svg';
   assert.ok(html.includes(expectedLogo), `${route.file} must render ${expectedLogo} in header/footer`);
   assert.ok(!html.includes('/assets/tikum-mark-2color.svg'), `${route.file} must not use legacy mark`);
 }
@@ -392,12 +392,12 @@ assert.ok(!authHeaderCss.includes('background: #E36F45') && !authHeaderCss.inclu
 assert.ok(styleCss.includes('.btn-topbar-deal'), 'style.css must define .btn-topbar-deal');
 for (const route of CORE_ROUTES) {
   const html = fs.readFileSync(path.join(__dirname, route.file), 'utf8');
-  if (route.path === '/') {
-    // Storefront navbar: one solid seller CTA, sign-in, theme toggle, mobile menu, no topbar deal pill.
-    assert.ok(html.includes('class="store-cta"'), 'index.html must keep the single solid seller CTA');
-    assert.ok(html.includes('data-store-theme'), 'index.html must keep the theme toggle');
-    assert.ok(html.includes('id="tikum-hamburger-btn"') && html.includes('id="tikum-left-sidebar"'), 'index.html must keep the mobile left sidebar drawer');
-    assert.ok(!html.includes('class="btn-topbar-deal"'), 'index.html must not restore the legacy topbar deal pill');
+  if (route.path === '/' || route.path === '/deal/create') {
+    // Storefront navbar: one solid seller CTA, sign-in, theme toggle, left sidebar drawer, no topbar deal pill.
+    assert.ok(html.includes('class="store-cta"'), `${route.file} must keep the single solid seller CTA`);
+    assert.ok(html.includes('data-store-theme'), `${route.file} must keep the theme toggle`);
+    assert.ok(html.includes('id="tikum-hamburger-btn"') && html.includes('id="tikum-left-sidebar"'), `${route.file} must keep the shared left sidebar drawer`);
+    assert.ok(!html.includes('class="btn-topbar-deal"'), `${route.file} must not restore the legacy topbar deal pill`);
     continue;
   }
   assert.ok(html.includes('class="btn-topbar-deal"'), `${route.file} must have .btn-topbar-deal subtle link in header`);

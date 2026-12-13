@@ -1681,7 +1681,53 @@ router.get('/api/discovery/event-policy-registry/:id', (req, res) => {
  * GET /api/events/archived and GET /api/discovery/events/archived
  * Phase 9: Returns preserved archived events (not shown on default homepage)
  */
-function handleGetArchivedEvents(req, res) {
+function stripHeavyArchiveFields(event) {
+  if (!event || typeof event !== 'object') return event;
+  const { observations, raw_observations, raw_payload, ...rest } = event;
+  let cleanedMetadata = rest.metadata;
+  if (cleanedMetadata && typeof cleanedMetadata === 'object') {
+    const { observations: _metaObs, raw_observations: _metaRaw, evidence_blobs: _blobs, ...metaRest } = cleanedMetadata;
+    cleanedMetadata = metaRest;
+  }
+  return { ...rest, metadata: cleanedMetadata };
+}
+
+async function mergeArchivedCatalogEvents(now = new Date()) {
+  const hygiene = require('./CatalogHygienePolicy');
+  const todayWib = hygiene.getTodayWibIso(now instanceof Date ? now : new Date(now));
+  const registryEvents = canonicalRegistry.getAllEvents();
+  let repoArchived = [];
+  try {
+    const repo = getCatalogRepository();
+    if (repo && typeof repo.getArchivedEvents === 'function') {
+      if (!repo.initialized && typeof repo.init === 'function') {
+        await repo.init().catch(() => {});
+      }
+      const rows = await repo.getArchivedEvents(now);
+      if (Array.isArray(rows)) repoArchived = rows;
+    }
+  } catch (_) {}
+
+  const byKey = new Map();
+  for (const ev of registryEvents) {
+    if (!ev) continue;
+    const key = String(ev.id || ev.event_id || ev.slug || '');
+    if (key) byKey.set(key, ev);
+  }
+  for (const ev of repoArchived) {
+    if (!ev) continue;
+    const key = String(ev.id || ev.event_id || ev.slug || '');
+    if (key) byKey.set(key, { ...(byKey.get(key) || {}), ...ev });
+  }
+
+  return {
+    allEvents: Array.from(byKey.values()),
+    todayWib,
+    hygiene
+  };
+}
+
+async function handleGetArchivedEvents(req, res) {
   // Edge Cache: Archived events rarely change
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
 
@@ -1689,7 +1735,7 @@ function handleGetArchivedEvents(req, res) {
     ? new Date(req.query.now || req.headers['x-simulate-clock'] || process.env.SIMULATE_NOW)
     : new Date();
 
-  let allEvents = canonicalRegistry.getAllEvents();
+  const { allEvents, todayWib, hygiene } = await mergeArchivedCatalogEvents(now);
   if (allEvents.length === 0) {
     const pastRes = EventLifecycleService.getPastEvents({
       page: req.query.page,
@@ -1721,14 +1767,9 @@ function handleGetArchivedEvents(req, res) {
   }
 
   let archived = allEvents.filter(e => {
-    return e.archive_status === 'ARCHIVED' ||
-      e.archive_status === 'ARCHIVED_WITH_OPEN_OPERATIONS' ||
-      (e.status || '').toUpperCase() === 'ARCHIVED' ||
-      (e.lifecycle_status || '').toUpperCase() === 'ARCHIVED' ||
-      (e.lifecycle_status || '').toUpperCase() === 'PAST' ||
-      (e.lifecycle_status || '').toUpperCase() === 'CANCELLED' ||
-      (e.status || '').toUpperCase() === 'CANCELLED' ||
-      EventTemporalLifecycleEngine.isEventArchived(e, now);
+    return hygiene.isArchivedOrPastRecord(e, todayWib) ||
+      EventTemporalLifecycleEngine.isEventArchived(e, now) ||
+      EventLifecycleService.isEventPast(e, now);
   });
 
   const { q, artist, venue, city, category, status, year, from_date, to_date } = req.query;
@@ -1771,7 +1812,7 @@ function handleGetArchivedEvents(req, res) {
     const sTerm = status.trim().toUpperCase();
     if (sTerm === 'CANCELLED') {
       archived = archived.filter(e => (e.status || e.lifecycle_status || '').toUpperCase() === 'CANCELLED');
-    } else if (sTerm === 'PAST' || sTerm === 'COMPLETED' || sTerm === 'ARCHIVED') {
+    } else if (sTerm === 'PAST' || sTerm === 'PAST_EVENT' || sTerm === 'COMPLETED' || sTerm === 'ARCHIVED') {
       archived = archived.filter(e => (e.status || e.lifecycle_status || '').toUpperCase() !== 'CANCELLED');
     }
   }
@@ -1794,20 +1835,23 @@ function handleGetArchivedEvents(req, res) {
   // Sort chronological descending (most recent past event first)
   archived.sort((a, b) => (b.start_date || b.date || '0000').localeCompare(a.start_date || a.date || '0000'));
 
-  // Ensure resale and buying are flagged as disabled for historical integrity
-  const enrichedArchived = archived.map(e => ({
-    ...e,
-    ...catalogPresentation(e),
-    resale_listing_enabled: false,
-    hero_page: false,
-    hero_candidate: false,
-    routing_bucket: 'STANDARD_CATALOG',
-    is_past: true,
-    resale_available: false,
-    resale_inventory_count: 0,
-    purchasing_enabled: false,
-    lifecycle_status: (e.status || e.lifecycle_status || '').toUpperCase() === 'CANCELLED' ? 'CANCELLED' : 'PAST'
-  }));
+  // Ensure resale and buying are flagged as disabled for historical integrity and keep payload lightweight
+  const enrichedArchived = archived.map(e => {
+    const clean = stripHeavyArchiveFields(e);
+    return {
+      ...clean,
+      ...catalogPresentation(clean),
+      resale_listing_enabled: false,
+      hero_page: false,
+      hero_candidate: false,
+      routing_bucket: 'STANDARD_CATALOG',
+      is_past: true,
+      resale_available: false,
+      resale_inventory_count: 0,
+      purchasing_enabled: false,
+      lifecycle_status: (clean.status || clean.lifecycle_status || '').toUpperCase() === 'CANCELLED' ? 'CANCELLED' : 'PAST'
+    };
+  });
 
   const total = enrichedArchived.length;
   if (req.query.page !== undefined || req.query.limit !== undefined) {
