@@ -8,7 +8,8 @@ const { articleRepository } = require('../content/ArticleRepository');
 const { TechnicalSEOService } = require('../seo/TechnicalSEOService');
 const { VenueRegistry } = require('../discovery/VenueRegistry');
 const { CityRegistry } = require('../discovery/CityRegistry');
-const { renderSharedHeadAssets, renderSharedHeader, renderSharedFooterScripts, resolveRequestLocale } = require('../ui/sharedHeader');
+const { renderSharedFooterScripts, resolveRequestLocale } = require('../ui/sharedHeader');
+const { renderSidebarHeader, styles, themeScript, drawerScript } = require('../ui/sidebarStorefront');
 const { renderFooterHtml } = require('../config/businessProfile');
 
 const BASE = 'https://tikum.app';
@@ -60,8 +61,8 @@ function markdown(body) {
   }).join('\n');
 }
 function layout({ lang, title, head = '', body }) {
-  return `<!doctype html><html lang="${lang}" class="dark-mode"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><title>${escape(title)} · TIKUM</title>${renderSharedHeadAssets()}<link rel="stylesheet" href="/css/blog-studio.css"><link rel="alternate" type="application/rss+xml" href="${BASE}/blog/rss.xml">${head}</head><body class="dark-mode blog-page">
-${renderSharedHeader({ locale: lang, variant: 'public', activeNav: 'blog' })}${body}${renderFooterHtml(lang)}${renderSharedFooterScripts()}</body></html>`;
+  return `<!doctype html><html lang="${lang}" data-storefront data-sidebar-parity><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)} · TIKUM</title>${themeScript}${drawerScript}<link rel="stylesheet" href="/css/tikum-tokens.css"><link rel="stylesheet" href="/css/header-shared.css"><link rel="stylesheet" href="/css/blog-studio.css"><link rel="alternate" type="application/rss+xml" href="${BASE}/blog/rss.xml">${styles}${head}</head><body class="blog-page">
+${renderSidebarHeader(lang)}${body}${renderFooterHtml(lang)}${renderSharedFooterScripts()}</body></html>`;
 }
 function renderArticle(p, lang, events = [], preview = false) {
   const canonical = url(p.slug), title = escape(p.title), summary = escape(p.tldr);
