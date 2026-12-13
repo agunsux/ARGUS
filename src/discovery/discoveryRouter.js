@@ -1,3 +1,4 @@
+const sidebarStorefront = require('../ui/sidebarStorefront');
 /**
  * ARGUS Discovery Router (Epic: Event Discovery & SEO Engine)
  * 
@@ -851,7 +852,7 @@ router.get('/events', (req, res) => {
       : `<div style="grid-column:1/-1; text-align:center; padding:60px; color:#CBD5E1;" data-i18n="discovery.noFilterResults">${esc(t('discovery.noFilterResults', locale))}</div>`);
 
   const html = `<!DOCTYPE html>
-<html lang="${locale}">
+<html lang="${locale}" data-storefront data-sidebar-parity>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -859,11 +860,15 @@ router.get('/events', (req, res) => {
   <meta name="description" content="${esc(t('discovery.catalogMetaDesc', locale))}">
   <link rel="canonical" href="https://tikum.app/events">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  ${renderSharedHeadAssets()}
+  ${sidebarStorefront.themeScript}
+  ${sidebarStorefront.drawerScript}
+  <link rel="stylesheet" href="/css/tikum-tokens.css">
+  <link rel="stylesheet" href="/css/header-shared.css">
   <link rel="stylesheet" href="/css/style.css">
+  ${sidebarStorefront.styles}
 </head>
-<body class="dark-mode">
-  ${renderSharedHeader({ variant: HEADER_VARIANTS.MARKETPLACE, activeNav: 'events', locale })}
+<body>
+  ${sidebarStorefront.renderSidebarHeader(locale)}
 
   <main class="container" style="padding-top:40px; padding-bottom:60px;">
     <div style="text-align:center; max-width:700px; margin:0 auto 24px;">

@@ -15,6 +15,7 @@
  */
 
 const express = require('express');
+const { renderSidebarTemplate, renderSidebarHeader, styles, themeScript, drawerScript } = require('../ui/sidebarStorefront');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const router = express.Router();
@@ -24,10 +25,7 @@ const { renderFooterHtml, businessProfile } = require('../config/businessProfile
 const { t, normalizeLocale } = require('../i18n');
 const { getTrustCopy } = require('./trustPagesLocales');
 const {
-  HEADER_VARIANTS,
-  renderSharedHeadAssets,
   renderSharedFooterScripts,
-  renderSharedHeader,
   resolveRequestLocale
 } = require('../ui/sharedHeader');
 
@@ -56,8 +54,7 @@ const termsTemplate = readFileSync(path.join(__dirname, '../../public/terms.html
 const createTemplate = readFileSync(path.join(__dirname, '../../public/create.html'), 'utf8');
 router.get('/terms', (req, res) => {
   const lang = resolveRequestLang(req);
-  res.vary('Cookie').type('html').send(termsTemplate
-    .replace('<html lang="id"', `<html lang="${lang}"`)
+  res.vary('Cookie').type('html').send(renderSidebarTemplate(termsTemplate, { locale: lang })
     .replace(/<!-- PIC_COVERAGE_START -->[\s\S]*?<!-- PIC_COVERAGE_END -->/, () => renderPicCoverage(lang)));
 });
 
@@ -68,23 +65,6 @@ router.get(['/create', '/deal/create'], (req, res) => {
     .replace('<body>', req.user ? '<body data-auth="1">' : '<body data-auth="0">')
     .replace(/(data-i18n="picCoverage\.(\w+)"[^>]*>)[^<]*/g, (_, tag, key) => tag + escHtml(t(`picCoverage.${key}`, lang))));
 });
-
-function renderTrustNavHeader(activePath = '', lang = 'id') {
-  const loc = normalizeLocale(lang);
-  return renderSharedHeader({
-    variant: HEADER_VARIANTS.PUBLIC,
-    activeNav: activePath === '/blog' ? 'blog' : 'trust',
-    locale: loc,
-    links: [
-      { href: '/events', icon: 'fa-calendar-days', key: 'nav.events', label: escHtml(t('nav.events', loc)) },
-      { href: '/blog', icon: 'fa-newspaper', key: 'nav.blog', label: escHtml(t('nav.blog', loc)), active: activePath === '/blog' },
-      { href: '/how-it-works', icon: 'fa-circle-nodes', key: 'footer.how', label: escHtml(t('footer.how', loc)), active: activePath === '/how-it-works' },
-      { href: '/buyer-protection', icon: 'fa-shield-heart', key: 'footer.buyerProt', label: escHtml(t('footer.buyerProt', loc)), active: activePath === '/buyer-protection' },
-      { href: '/ticket-verification', icon: 'fa-qrcode', key: 'footer.verifInfo', label: escHtml(t('footer.verifInfo', loc)), active: activePath === '/ticket-verification' },
-      { href: '/create', icon: 'fa-plus-circle', key: 'nav.sellTicket', label: escHtml(t('nav.sellTicket', loc)), cta: true }
-    ]
-  });
-}
 
 function renderTrustLayout({ lang = 'id', title, description, canonicalPath, h1, h1Key, subtitle, subtitleKey, breadcrumbKey, breadcrumbs, faqPairs = [], contentHtml }) {
   const loc = normalizeLocale(lang);
@@ -114,18 +94,22 @@ function renderTrustLayout({ lang = 'id', title, description, canonicalPath, h1,
   ` : '';
 
   return `<!DOCTYPE html>
-<html lang="${loc}" data-theme="dark">
+<html lang="${loc}" data-storefront data-sidebar-parity>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   ${headMeta}
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  ${renderSharedHeadAssets()}
+  ${themeScript}
+  ${drawerScript}
+  <link rel="stylesheet" href="/css/tikum-tokens.css">
+  <link rel="stylesheet" href="/css/header-shared.css">
   <link rel="stylesheet" href="/css/style.css">
   ${canonicalPath === '/buyer-protection' || canonicalPath === '/panduan-pembeli' ? '<link rel="stylesheet" href="/css/pic-coverage.css">' : ''}
+  ${styles}
 </head>
-<body class="dark-mode">
-  ${renderTrustNavHeader(canonicalPath, loc)}
+<body>
+  ${renderSidebarHeader(loc)}
   <main class="container" style="padding-top:40px; padding-bottom:60px; max-width:920px;">
     <nav style="font-size:13px; color:var(--palette-secondary-text, #CBD5E1); margin-bottom:20px;">
       <a href="/" style="color:var(--palette-warm-sand, #F3EBDD); text-decoration:none;" data-i18n="nav.home">${escHtml(t('nav.home', loc))}</a> &rsaquo;
@@ -170,8 +154,8 @@ router.get(['/how-it-works', '/cara-kerja'], (req, res) => {
         <div style="display:flex; gap:14px; align-items:flex-start;">
           <div style="width:36px; height:36px; border-radius:50%; ${idx === 3 ? 'background:#10b981;' : 'background:var(--palette-primary-blue, #15365B); border:1px solid rgba(227,111,69,0.55);'} color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:800; flex-shrink:0;">${idx + 1}</div>
           <div>
-            <h3 style="font-size:18px; font-weight:700; color:#f8fafc; margin:0 0 6px;">${step.title}</h3>
-            <p style="color:#cbd5e1; font-size:14px; line-height:1.6; margin:0;">${step.desc}</p>
+            <h3 style="font-size:18px; font-weight:700; color:var(--text-primary); margin:0 0 6px;">${step.title}</h3>
+            <p style="color:var(--text-muted); font-size:14px; line-height:1.6; margin:0;">${step.desc}</p>
           </div>
         </div>
       </div>

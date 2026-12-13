@@ -1,0 +1,43 @@
+/* Adapter for existing page content; storefront.css owns the canonical colors. */
+:root[data-storefront][data-sidebar-parity] {
+  background: var(--bg-base);
+  --palette-midnight-navy: var(--bg-base);
+  --palette-surface: var(--bg-surface);
+  --palette-primary-blue: var(--bg-elevated);
+  --palette-soft-white: var(--text-primary);
+  --palette-warm-sand: var(--text-primary);
+  --palette-secondary-text: var(--text-muted);
+  --palette-text-secondary: var(--text-muted);
+  --palette-terracotta: var(--accent);
+  --bg-page: var(--bg-base);
+  --card-bg: var(--bg-surface);
+  --text-main: var(--text-primary);
+  --text-secondary: var(--text-muted);
+  --primary: var(--focus);
+  --primary-hover: var(--accent-hover);
+  --border-color: var(--border-subtle);
+  --surface: var(--bg-surface);
+  --cyan: var(--focus);
+  --terra-600: var(--cta-aa);
+  --terra-700: var(--cta-aa);
+}
+[data-sidebar-parity] body { background: var(--bg-base) !important; color: var(--text-primary); }
+[data-sidebar-parity] .store-nav { position: relative; z-index: 3; }
+[data-sidebar-parity] .store-drawer { z-index: 12000; }
+[data-sidebar-parity] .store-footer nav { flex-wrap: wrap; }
+[data-sidebar-parity] .store-nav .theme-button { min-width: 44px; min-height: 44px; font-size: .875rem; }
+[data-sidebar-parity] main { min-width: 0; overflow-wrap: anywhere; }
+[data-sidebar-parity] main :is(input, textarea, select) { max-width: 100%; font-size: max(16px, 1rem) !important; }
+[data-sidebar-parity] :is(main, .dashboard-tools) :is(button, .btn, .auth-btn, .role-switch-btn, summary) { min-width: 44px; min-height: 44px; }
+[data-sidebar-parity] .dashboard-tools { background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle); }
+[data-sidebar-parity] .dashboard-tools :is(.dash-header-inner, .header-right, .role-switcher) { flex-wrap: wrap; }
+[data-sidebar-parity] .dashboard-tools .user-pill { min-width: 0; overflow-wrap: anywhere; }
+[data-sidebar-parity] .blog-page :is(.blog-card, .blog-note, .blog-summary, .blog-filter input, .blog-filter select, .blog-filter button) {
+  background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-subtle);
+}
+[data-sidebar-parity] .blog-page :is(.blog-wrap a, .blog-kicker) { color: var(--focus); }
+[data-sidebar-parity] .blog-page .blog-meta { color: var(--text-muted); }
+[data-sidebar-parity] .prelaunch-notice {
+  padding: 16px 20px; margin-block: 16px 24px; border-inline-start: 3px solid var(--accent);
+  border-radius: 8px; background: var(--bg-surface); color: var(--text-primary);
+}

@@ -112,6 +112,16 @@ app.use(require('./blog/blogRouter').createPublicRouter());
 // Institutional and static file delivery
 const publicDir = path.resolve(__dirname, '../public');
 const sendFileOpts = { dotfiles: 'allow' };
+const { readFileSync } = require('node:fs');
+const { renderSidebarTemplate } = require('./ui/sidebarStorefront');
+const { resolveRequestLocale } = require('./i18n');
+const sidebarPage = file => {
+  const template = readFileSync(path.join(publicDir, `${file}.html`), 'utf8');
+  return (req, res) => res.set('Cache-Control', 'private, no-store').vary('Cookie').vary('Authorization')
+    .type('html').send(renderSidebarTemplate(template, { locale: resolveRequestLocale(req), signedIn: Boolean(req.user) }));
+};
+const buyerSidebar = sidebarPage('buyer-dashboard');
+const sellerSidebar = sidebarPage('seller-dashboard');
 
 // Scope the image policy to the public storefront, not account/payment routes.
 app.get(['/', '/index.html', '/events', '/events/:slug'], (req, res, next) => {
@@ -182,7 +192,7 @@ app.get(['/app/buyer', '/buyer-dashboard.html'], (req, res) => {
     });
   }
 
-  return res.sendFile(path.join(publicDir, 'buyer-dashboard.html'), sendFileOpts);
+  return buyerSidebar(req, res);
 });
 
 // Seller Dashboard surface (protected)
@@ -207,7 +217,7 @@ app.get(['/app/seller', '/seller-dashboard.html'], (req, res) => {
     });
   }
 
-  return res.sendFile(path.join(publicDir, 'seller-dashboard.html'), sendFileOpts);
+  return sellerSidebar(req, res);
 });
 
 // Dedicated admin login surface (public)
@@ -255,6 +265,23 @@ app.get(['/admin', '/admin.html'], (req, res) => {
 });
 
 // Serve front-end files
+app.get(['/register', '/signup', '/signup.html'], sidebarPage('signup'));
+app.get(['/login', '/login.html'], sidebarPage('login'));
+app.get(['/account', '/account.html'], sidebarPage('account'));
+const profileSidebar = sidebarPage('profile');
+app.get(['/profile', '/profile.html'], (req, res) => {
+  if (!req.user) return res.redirect(302, `/login?next=${encodeURIComponent(req.originalUrl)}`);
+  return profileSidebar(req, res);
+});
+app.get(['/deal', '/pay', '/pay.html', '/deal/:id', '/pay/:id'], (req, res, next) => {
+  if (req.path === '/deal/create') return next();
+  return paySidebar(req, res);
+});
+const paySidebar = sidebarPage('pay');
+for (const page of ['faq', 'contact', 'privacy', 'refund-policy']) {
+  app.get([`/${page}`, `/${page}.html`], sidebarPage(page));
+}
+app.get('/terms.html', (req, res) => res.redirect(302, '/terms'));
 app.use(express.static(publicDir, sendFileOpts));
 
 // Mount Trust APIs
@@ -337,23 +364,13 @@ app.get('/admin/inbox', (req, res) => res.redirect(302, '/admin?tab=inbox'));
 const { businessProfile } = require('./config/businessProfile');
 app.get('/api/business-profile', (req, res) => res.json(businessProfile));
 
-app.get(['/register', '/signup'], (req, res) => res.sendFile(path.join(publicDir, 'signup.html'), sendFileOpts));
-app.get('/login', (req, res) => res.sendFile(path.join(publicDir, 'login.html'), sendFileOpts));
-app.get(['/profile', '/profile.html'], (req, res) => res.sendFile(path.join(publicDir, 'profile.html'), sendFileOpts));
 app.get('/verify-email', (req, res, next) => {
   req.url = '/verify-email' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '');
   require('./api/authRouter')(req, res, next);
 });
-app.get('/account', (req, res) => res.sendFile(path.join(publicDir, 'account.html'), sendFileOpts));
-app.get(['/deal/:id', '/pay/:id'], (req, res) => res.sendFile(path.join(publicDir, 'pay.html'), sendFileOpts));
-app.get(['/deal', '/pay'], (req, res) => res.sendFile(path.join(publicDir, 'pay.html'), sendFileOpts));
 app.get('/offers', (req, res) => res.sendFile(path.join(publicDir, 'offers.html'), sendFileOpts));
 app.get('/track/:id', (req, res) => res.sendFile(path.join(publicDir, 'track.html'), sendFileOpts));
 app.get('/track', (req, res) => res.sendFile(path.join(publicDir, 'track.html'), sendFileOpts));
-app.get('/privacy', (req, res) => res.sendFile(path.join(publicDir, 'privacy.html'), sendFileOpts));
-app.get('/faq', (req, res) => res.sendFile(path.join(publicDir, 'faq.html'), sendFileOpts));
-app.get('/contact', (req, res) => res.sendFile(path.join(publicDir, 'contact.html'), sendFileOpts));
-app.get(['/refund-policy', '/refund-policy.html'], (req, res) => res.sendFile(path.join(publicDir, 'refund-policy.html'), sendFileOpts));
 app.get(['/past-events', '/past-events.html'], (req, res) => res.sendFile(path.join(publicDir, 'past-events.html'), sendFileOpts));
 app.get(['/refunds', '/refund'], (req, res) => res.redirect('/refund-policy'));
 app.get('/baton', (req, res) => res.sendFile(path.join(publicDir, 'baton.html'), sendFileOpts));
