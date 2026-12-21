@@ -280,7 +280,7 @@ async function main() {
       if (d && d.action === 'UPDATE') {
         await client.query(`
           UPDATE canonical_events
-          SET lifecycle_status = $2,
+          SET lifecycle_status = $2::text,
               public_visibility = FALSE,
               homepage_visibility = FALSE,
               metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('status', $2::text),

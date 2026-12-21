@@ -420,6 +420,17 @@ async function reqJson(server, method, path, { headers = {}, body = null } = {})
       assert.equal(archRes.json.events.some(e => e.id === dupMergedRow.id), false);
     });
 
+    await check('HTTP /api/events/home-feed returns 200 with BTS eligible_show_dates (no ReferenceError)', async () => {
+      process.env.SIMULATE_NOW = '2026-12-21T05:00:00Z';
+      const hfRes = await reqJson(server, 'GET', '/api/events/home-feed?now=2026-12-21T05:00:00Z');
+      assert.equal(hfRes.status, 200);
+      const list = Array.isArray(hfRes.json.events) ? hfRes.json.events : [];
+      const found = list.find(e => e.id === btsEvent.id);
+      assert(found, 'BTS should appear in home-feed on 2026-12-21');
+      assert.deepEqual(found.eligible_show_dates, ['2026-12-29']);
+      assert.equal(found.resale_listing_enabled, false);
+    });
+
     await check('Both listing endpoints reject 2026-12-26, 2026-12-27, and 2026-12-28 with HTTP 400 on 2026-12-21', async () => {
       process.env.SIMULATE_NOW = '2026-12-21T05:00:00Z';
       const endpoints = ['/api/mvp/listings', '/api/mvp/seller/listing'];

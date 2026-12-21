@@ -2027,7 +2027,13 @@ router.get('/api/events/home-feed', (req, res) => {
     const reference = require('./EventOffersJsonLd').officialReferencePrice(e);
     const temporal = EventTemporalLifecycleEngine.computeTemporalAttributes(e);
     const presentation = catalogPresentation(e, todayWib);
-    const activeListings = presentation.resale_listing_enabled ? getActiveResaleListings(e.event_id || e.id) : [];
+    const eligibleShowDates = hygiene.getEligibleShowDates(e, todayWib);
+    const normalizedShowDates = hygiene.normalizeShowDates(e);
+    const isReadOnlyWindow = hygiene.isReadOnlyWindowEvent(e, todayWib);
+    const lastShowDate = hygiene.getLastShowDateWib(e);
+    const isPastEvent = Boolean(lastShowDate && lastShowDate < todayWib);
+    const effectiveResaleEnabled = isReadOnlyWindow || isPastEvent ? false : presentation.resale_listing_enabled;
+    const activeListings = effectiveResaleEnabled ? getActiveResaleListings(e.event_id || e.id) : [];
     const resolvedImg = EventVisualProvenanceService.resolveCatalogEventImageProvenance(e, e.metadata || {});
 
     // Image Verification Gate check for homepage display
