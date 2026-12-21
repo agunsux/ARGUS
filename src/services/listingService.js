@@ -250,7 +250,8 @@ class ListingService {
     status = null,
     sellerNotes = null,
     bookingCode = null,
-    ticketReference = null
+    ticketReference = null,
+    showDate = null
   }) {
     const normalizedFulfillment = requireValidFulfillmentType(fulfillmentType);
 
@@ -274,11 +275,62 @@ class ListingService {
     }
 
     const hygiene = require('../discovery/CatalogHygienePolicy');
-    if (!hygiene.isPublicWindowEvent(event)) {
-      const err = new Error(`Event ${eventId} is not eligible for active resale`);
-      err.code = 'EVENT_ALREADY_PASSED';
-      err.status = 400;
-      throw err;
+    const nowClock = (process.env.NODE_ENV === 'test' && process.env.SIMULATE_NOW)
+      ? new Date(process.env.SIMULATE_NOW)
+      : new Date();
+    const todayWib = hygiene.getTodayWibIso(nowClock);
+    const { from: windowFrom, through: windowThrough } = hygiene.eventWindow(todayWib);
+    const officialShowDates = hygiene.normalizeShowDates(event);
+    const rawSelectedShowDate = showDate !== null && showDate !== undefined && String(showDate).trim() !== ''
+      ? String(showDate).trim()
+      : null;
+    let selectedShowDate = null;
+
+    if (officialShowDates.length > 0) {
+      if (!rawSelectedShowDate) {
+        const err = new Error(`Event ${eventId} has multiple official show dates; show_date is required (${officialShowDates.join(', ')}).`);
+        err.code = 'SHOW_DATE_REQUIRED';
+        err.status = 400;
+        throw err;
+      }
+      if (!hygiene.isValidIsoDate(rawSelectedShowDate) || !officialShowDates.includes(rawSelectedShowDate)) {
+        const err = new Error(`Invalid show_date '${rawSelectedShowDate}' for event ${eventId}. Official show dates: ${officialShowDates.join(', ')}.`);
+        err.code = 'INVALID_SHOW_DATE';
+        err.status = 400;
+        throw err;
+      }
+      if (rawSelectedShowDate < windowFrom || rawSelectedShowDate > windowThrough) {
+        const err = new Error(`Selected show_date '${rawSelectedShowDate}' is outside the allowed H+7–H+120 listing window (${windowFrom} to ${windowThrough}).`);
+        err.code = 'LISTING_WINDOW_CLOSED';
+        err.status = 400;
+        throw err;
+      }
+      if (!hygiene.isEligibleForActiveResale(event, todayWib) || event.public_visibility === false) {
+        const err = new Error(`Event ${eventId} is not eligible for active resale`);
+        err.code = 'EVENT_ALREADY_PASSED';
+        err.status = 400;
+        throw err;
+      }
+      selectedShowDate = rawSelectedShowDate;
+    } else {
+      if (rawSelectedShowDate) {
+        const singleDate = hygiene.getEffectiveEventDateWib(event);
+        if (!hygiene.isValidIsoDate(rawSelectedShowDate) || (singleDate && rawSelectedShowDate !== singleDate)) {
+          const err = new Error(`Invalid show_date '${rawSelectedShowDate}' for event ${eventId}.`);
+          err.code = 'INVALID_SHOW_DATE';
+          err.status = 400;
+          throw err;
+        }
+        selectedShowDate = rawSelectedShowDate;
+      } else {
+        selectedShowDate = hygiene.getEffectiveEventDateWib(event);
+      }
+      if (!hygiene.isPublicWindowEvent(event, todayWib)) {
+        const err = new Error(`Event ${eventId} is not eligible for active resale`);
+        err.code = 'EVENT_ALREADY_PASSED';
+        err.status = 400;
+        throw err;
+      }
     }
     const controls = require('../discovery/EventMerchandisingPolicy').controls(event);
     if (!controls.resale_listing_enabled || (controls.transfer_policy === 'BELOW_FACE_VALUE_ONLY' && !(Number(price) < Number(faceValue)))) {
@@ -477,6 +529,7 @@ class ListingService {
         evidence_bundle_id: evidenceBundleId || null,
         quantity: qty,
         seat_info: seatInfo,
+        show_date: selectedShowDate || null,
         seller_notes: sellerNotes || null,
         booking_code_hash_sha256: bookingCodeHash || null
       }
@@ -516,6 +569,7 @@ class ListingService {
       expires_at: null,
       metadata: {
         evidence_bundle_id: evidenceBundleId || null,
+        show_date: selectedShowDate || null,
         seller_notes: sellerNotes || null,
         user_created_event: isUserCreatedEvent,
         quantity: qty,
