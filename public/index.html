@@ -17,11 +17,13 @@
   <meta name="description"
     content="Temukan event, periksa status tiket, dan ketahui ketersediaan resale sebelum membeli. Platform penemuan event berbayar dan bertiket di Indonesia dengan verifikasi sumber resmi.">
   <link rel="canonical" href="https://tikum.app/">
-  <link rel="alternate" hreflang="id" href="https://tikum.app/">
+  <link rel="alternate" hreflang="id-ID" href="https://tikum.app/?lang=id-ID">
   <link rel="alternate" hreflang="en" href="https://tikum.app/?lang=en">
-  <link rel="alternate" hreflang="ms" href="https://tikum.app/?lang=ms">
-  <link rel="alternate" hreflang="tl" href="https://tikum.app/?lang=tl">
-  <link rel="alternate" hreflang="th" href="https://tikum.app/?lang=th">
+  <link rel="alternate" hreflang="th-TH" href="https://tikum.app/?lang=th-TH">
+  <link rel="alternate" hreflang="vi-VN" href="https://tikum.app/?lang=vi-VN">
+  <link rel="alternate" hreflang="fil-PH" href="https://tikum.app/?lang=fil-PH">
+  <link rel="alternate" hreflang="ms-MY" href="https://tikum.app/?lang=ms-MY">
+  <link rel="alternate" hreflang="zh-Hans" href="https://tikum.app/?lang=zh-Hans">
   <link rel="alternate" hreflang="x-default" href="https://tikum.app/">
 
   <!-- OpenGraph / Facebook -->
@@ -171,6 +173,7 @@
     ]
   }
   </script>
+  <script defer src="/js/i18n.js"></script>
   <script defer src="/js/storefront.js"></script>
   <script defer src="/js/storefront-drawer.js"></script>
 </head>
@@ -206,6 +209,18 @@
         <a class="store-nav-item" href="/faq" data-copy="faq"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>FAQ &amp; Bantuan</a>
       </nav>
       <div class="store-drawer-footer">
+        <label class="store-lang-field" for="tikum-drawer-lang">
+          <span class="store-lang-label">Bahasa / Language</span>
+          <select id="tikum-drawer-lang" class="store-lang-select" data-tikum-lang-select aria-label="Pilih bahasa / Select language">
+            <option value="id" lang="id-ID">Bahasa Indonesia</option>
+            <option value="en" lang="en">English</option>
+            <option value="th" lang="th-TH">ไทย</option>
+            <option value="vi" lang="vi-VN">Tiếng Việt</option>
+            <option value="tl" lang="fil-PH">Filipino</option>
+            <option value="ms" lang="ms-MY">Bahasa Melayu</option>
+            <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+          </select>
+        </label>
         <button type="button" class="store-theme-toggle" data-store-theme aria-label="Ganti tema terang atau gelap"><span aria-hidden="true" data-theme-icon>☀</span> <span data-theme-label>Gelap</span></button>
         <p>TIKUM · Harga wajar, aman sampai venue</p>
       </div>
@@ -247,7 +262,7 @@
   <footer class="store-wrap store-footer">
     <p>PT Shinerva Prajna Tejas</p>
     <nav aria-label="Tautan footer"><a href="/cara-kerja" data-copy="how">Cara Kerja</a><a href="/faq">FAQ</a><a href="/deal" data-copy="deal">Amankan Deal Sosmed</a><a href="/blog">Blog</a><a href="/terms" data-copy="terms">Syarat &amp; Ketentuan</a><a href="/privacy" data-copy="privacy">Privasi</a></nav>
-    <select id="storeLanguage" aria-label="Bahasa / Language"><option value="id">Indonesia</option><option value="en">English</option><option value="ms">Melayu</option><option value="tl">Filipino</option><option value="th">ไทย</option></select>
+    <select id="storeLanguage" class="store-lang-select" data-tikum-lang-select aria-label="Bahasa / Language"><option value="id" lang="id-ID">Bahasa Indonesia</option><option value="en" lang="en">English</option><option value="th" lang="th-TH">ไทย</option><option value="vi" lang="vi-VN">Tiếng Việt</option><option value="tl" lang="fil-PH">Filipino</option><option value="ms" lang="ms-MY">Bahasa Melayu</option><option value="zh-Hans" lang="zh-Hans">简体中文</option></select>
   </footer>
 </body>
 </html>

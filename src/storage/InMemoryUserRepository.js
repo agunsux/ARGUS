@@ -315,7 +315,10 @@ class InMemoryUserRepository extends UserRepository {
         name: user.name,
         display_name: user.display_name,
         role: user.role,
-        status: user.status
+        status: user.status,
+        metadata: {
+          preferred_locale: (user.metadata && user.metadata.preferred_locale) || null
+        }
       }
     };
   }

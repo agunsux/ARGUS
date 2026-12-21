@@ -156,13 +156,27 @@
                 </div>
               </div>
 
-              <div class="form-group" style="margin-bottom:0;">
+              <div class="form-group" style="margin-bottom:16px;">
                 <label for="profAddress"><span data-i18n="profile.cityOrAddress">Alamat Lengkap</span> <span
                     style="font-size:11.5px; color:var(--text-muted); font-weight:normal;">(Opsional untuk Pembeli,
                     Wajib untuk Penjual)</span></label>
                 <textarea id="profAddress" class="form-control" rows="2"
                   placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan"
                   style="resize:vertical;"></textarea>
+              </div>
+
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="profileLanguageSelect" data-i18n="settings.language">Bahasa Tampilan / Display Language</label>
+                <select id="profileLanguageSelect" class="form-control store-lang-select" data-tikum-lang-select aria-label="Pilih bahasa / Select language">
+                  <option value="id" lang="id-ID">Bahasa Indonesia</option>
+                  <option value="en" lang="en">English</option>
+                  <option value="th" lang="th-TH">ไทย</option>
+                  <option value="vi" lang="vi-VN">Tiếng Việt</option>
+                  <option value="tl" lang="fil-PH">Filipino</option>
+                  <option value="ms" lang="ms-MY">Bahasa Melayu</option>
+                  <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+                </select>
+                <span style="font-size:11px; color:var(--text-dim);">Pilihan bahasa manual selalu diprioritaskan lintas halaman dan perangkat.</span>
               </div>
             </div>
 
@@ -316,6 +330,19 @@
       document.getElementById('profCity').value = p.city || '';
       document.getElementById('profAddress').value = p.address || '';
 
+      const langSel = document.getElementById('profileLanguageSelect');
+      if (langSel) {
+        const savedExplicit = (() => {
+          try { return new URLSearchParams(location.search).get('lang') || localStorage.getItem('tikum_locale'); } catch (_) { return null; }
+        })();
+        if (p.preferred_locale && !savedExplicit && window.TikumI18n && typeof window.TikumI18n.setLocale === 'function') {
+          window.TikumI18n.setLocale(p.preferred_locale, { skipServerSync: true });
+        }
+        langSel.value = (window.TikumI18n && typeof window.TikumI18n.getLang === 'function')
+          ? window.TikumI18n.getLang()
+          : (p.preferred_locale || 'id');
+      }
+
       if (p.payout_bank_name) {
         document.getElementById('profBankName').value = p.payout_bank_name;
       }
@@ -420,6 +447,7 @@
         whatsapp: document.getElementById('profWhatsapp').value.trim(),
         city: document.getElementById('profCity').value.trim(),
         address: document.getElementById('profAddress').value.trim(),
+        preferred_locale: document.getElementById('profileLanguageSelect') ? document.getElementById('profileLanguageSelect').value : undefined,
         payout_bank_name: bankName,
         payout_account_number: acctNum,
         payout_account_holder: acctHolder,

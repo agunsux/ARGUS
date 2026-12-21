@@ -25,7 +25,8 @@
 [data-sidebar-parity] .store-nav { position: relative; z-index: 3; }
 [data-sidebar-parity] .store-drawer { z-index: 12000; }
 [data-sidebar-parity] .store-footer nav { flex-wrap: wrap; }
-[data-sidebar-parity] .store-nav .theme-button { min-width: 44px; min-height: 44px; font-size: .875rem; }
+[data-sidebar-parity] .store-nav .theme-button { min-width: 44px; min-height: 44px; font-size: .875rem; padding-inline: 12px; white-space: nowrap; }
+[data-sidebar-parity] .store-drawer-footer { display: grid; gap: 10px; }
 [data-sidebar-parity] main { min-width: 0; overflow-wrap: anywhere; }
 [data-sidebar-parity] main :is(input, textarea, select) { max-width: 100%; font-size: max(16px, 1rem) !important; }
 [data-sidebar-parity] :is(main, .dashboard-tools) :is(button, .btn, .auth-btn, .role-switch-btn, summary) { min-width: 44px; min-height: 44px; }

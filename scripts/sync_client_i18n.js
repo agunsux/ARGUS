@@ -1,19 +1,24 @@
 /**
- * TIKUM — Safe Five-Language i18n Synchronization Engine
+ * TIKUM — Safe Seven-Language i18n Synchronization & Lazy-Bundle Compiler
  *
- * Atomically compiles and validates `src/i18n/dictionaries/{id,en,ms,tl,th}.js`
- * and injects them between unambiguous markers in `public/js/i18n.js`.
- * Rejects missing locales, parity drift, empty leaves, or invalid JS syntax
- * without modifying the previous client bundle.
+ * Atomically validates `src/i18n/dictionaries/{id,en,th,vi,tl,ms,zh-Hans}.js`,
+ * writes per-locale lazy-loaded JSON bundles to `public/js/i18n/locales/{code}.json`,
+ * and injects only compact manifest/metadata between markers in `public/js/i18n.js`
+ * (eliminating the ~1.1 MB inline client bundle bloat while keeping full parity).
+ *
+ * Rejects missing locales, parity drift, empty leaves, placeholder mismatch,
+ * corrupted UTF-8 / mojibake ('???', '\uFFFD', 'â€”', 'â€'), or invalid JS syntax
+ * without modifying previous valid artifacts.
  */
 
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { CANONICAL_LOCALES, PHASE1_LOCALES, FUTURE_LOCALES, NAMESPACES, SECTION_TO_NAMESPACE } = require('../src/i18n/config');
 
-const CANONICAL_LOCALES = ['id', 'en', 'ms', 'tl', 'th'];
 const START_MARKER = '// <I18N_DICTIONARIES_START>';
 const END_MARKER = '// <I18N_DICTIONARIES_END>';
+const MOJIBAKE_RE = /\?{3,}|\uFFFD|â€”|â€/;
 
 function collectLeaves(obj, prefix = '') {
   const leaves = {};
@@ -34,11 +39,8 @@ function extractPlaceholders(str) {
   return (String(str).match(/\{\{?[^}]+\}\}?/g) || []).sort().join(',');
 }
 
-function indentBlock(str) {
-  return str
-    .split('\n')
-    .map((line, idx) => (idx === 0 ? line : `  ${line}`))
-    .join('\n');
+function detectMojibake(str) {
+  return MOJIBAKE_RE.test(String(str));
 }
 
 function validateDictionaries(dictsByLocale, locales = CANONICAL_LOCALES) {
@@ -75,6 +77,9 @@ function validateDictionaries(dictsByLocale, locales = CANONICAL_LOCALES) {
       if (typeof val !== 'string' || val.trim().length === 0) {
         throw new Error(`[i18n-sync] Empty or non-string translation in '${locale}' at key '${k}'`);
       }
+      if (detectMojibake(val)) {
+        throw new Error(`[i18n-sync] Corrupted UTF-8 / mojibake detected in '${locale}' at key '${k}'`);
+      }
       const expectedPh = extractPlaceholders(baseLeaves[k]);
       const actualPh = extractPlaceholders(val);
       if (expectedPh !== actualPh) {
@@ -83,12 +88,31 @@ function validateDictionaries(dictsByLocale, locales = CANONICAL_LOCALES) {
     }
   }
 
+  // Ensure every top-level section is mapped to one of the 18 canonical namespaces
+  const unmappedSections = Object.keys(baseDict).filter(sec => !SECTION_TO_NAMESPACE[sec]);
+  if (unmappedSections.length > 0 && locales.length === CANONICAL_LOCALES.length && Object.keys(baseDict).length > 10) {
+    throw new Error(`[i18n-sync] Unmapped top-level sections in namespace registry: ${unmappedSections.join(', ')}`);
+  }
+
   return baseKeys.length;
+}
+
+function writeAtomic(targetPath, content) {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  const tmpPath = `${targetPath}.tmp.${process.pid}.${Date.now()}`;
+  try {
+    fs.writeFileSync(tmpPath, content, 'utf8');
+    fs.renameSync(tmpPath, targetPath);
+  } catch (err) {
+    try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (_) { /* ignore */ }
+    throw err;
+  }
 }
 
 function sync(options = {}) {
   const dictionariesDir = options.dictionariesDir || path.join(__dirname, '../src/i18n/dictionaries');
   const clientI18nPath = options.clientI18nPath || path.join(__dirname, '../public/js/i18n.js');
+  const localesOutDir = options.localesOutDir || path.join(path.dirname(clientI18nPath), 'i18n', 'locales');
   const locales = options.locales || CANONICAL_LOCALES;
 
   if (!Array.isArray(locales) || locales.length !== CANONICAL_LOCALES.length || CANONICAL_LOCALES.some(l => !locales.includes(l))) {
@@ -118,31 +142,43 @@ function sync(options = {}) {
     throw new Error('[i18n-sync] Missing or invalid dictionary markers in public/js/i18n.js. Aborting without modifying target.');
   }
 
-  const entries = locales.map((locale) => {
-    const json = JSON.stringify(dictsByLocale[locale], null, 2);
-    return `    ${JSON.stringify(locale)}: ${indentBlock(json)}`;
-  });
-
+  // Write compact manifest block into public/js/i18n.js (no 1.1 MB inline dump!)
+  const manifestData = {
+    locales: CANONICAL_LOCALES,
+    keyCount,
+    bundleBaseUrl: '/js/i18n/locales',
+    filipinoAlias: { publicTag: 'fil-PH', canonicalKey: 'tl' },
+    reservedFutureLocales: FUTURE_LOCALES.map(l => l.code),
+    namespaces: Object.keys(NAMESPACES)
+  };
   const before = clientContent.slice(0, startIdx + START_MARKER.length);
   const after = clientContent.slice(endIdx);
-  const generatedBlock = `\n  const translations = {\n${entries.join(',\n')}\n  };\n  `;
+  const generatedBlock = `\n  const I18N_BUNDLE_MANIFEST = ${JSON.stringify(manifestData, null, 2)};\n  `;
   const updatedContent = (before + generatedBlock + after).replace(/\r\n?/g, '\n');
 
   // Validate syntax in memory before touching disk
   new vm.Script(updatedContent, { filename: 'public/js/i18n.js' });
 
-  // Atomic write via temp file in the same directory
-  const tmpPath = `${clientI18nPath}.tmp.${process.pid}.${Date.now()}`;
-  try {
-    fs.writeFileSync(tmpPath, updatedContent, 'utf8');
-    fs.renameSync(tmpPath, clientI18nPath);
-  } catch (err) {
-    try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (_) { /* ignore cleanup */ }
-    throw err;
+  // Emit per-locale lazy JSON bundles atomically
+  let totalLocaleBytes = 0;
+  for (const locale of locales) {
+    const jsonPayload = JSON.stringify(dictsByLocale[locale]);
+    const outPath = path.join(localesOutDir, `${locale}.json`);
+    writeAtomic(outPath, jsonPayload);
+    totalLocaleBytes += Buffer.byteLength(jsonPayload, 'utf8');
   }
+  // Emit public manifest JSON
+  writeAtomic(path.join(localesOutDir, 'manifest.json'), JSON.stringify({
+    ...manifestData,
+    supported: PHASE1_LOCALES.map(({ code, bcp47, hreflang, intlTag, name, native, short, pill, dir }) =>
+      ({ code, bcp47, hreflang, intlTag, name, native, short, pill, dir }))
+  }, null, 2));
 
-  console.log(`[i18n-sync] Synced ${locales.length} locales (${locales.join(', ')}) with ${keyCount} keys each into ${path.basename(clientI18nPath)} (${(updatedContent.length / 1024).toFixed(1)} KB).`);
-  return { locales, keyCount, bytes: Buffer.byteLength(updatedContent, 'utf8') };
+  // Atomic update of client runtime
+  writeAtomic(clientI18nPath, updatedContent);
+
+  console.log(`[i18n-sync] Synced ${locales.length} locales (${locales.join(', ')}) x ${keyCount} keys -> runtime ${(updatedContent.length / 1024).toFixed(1)} KB + lazy JSON ${(totalLocaleBytes / 1024).toFixed(1)} KB total.`);
+  return { locales, keyCount, runtimeBytes: Buffer.byteLength(updatedContent, 'utf8'), totalLocaleBytes, localesOutDir };
 }
 
 if (require.main === module) {
@@ -159,5 +195,6 @@ module.exports = {
   CANONICAL_LOCALES,
   collectLeaves,
   validateDictionaries,
+  detectMojibake,
   sync
 };

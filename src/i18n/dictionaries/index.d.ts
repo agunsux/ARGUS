@@ -463,9 +463,11 @@ export interface TikumDictionarySchema {
 
 declare const id: TikumDictionarySchema;
 declare const en: TikumDictionarySchema;
-declare const ms: TikumDictionarySchema;
-declare const tl: TikumDictionarySchema;
 declare const th: TikumDictionarySchema;
+declare const vi: TikumDictionarySchema;
+declare const tl: TikumDictionarySchema;
+declare const ms: TikumDictionarySchema;
+declare const zhHans: TikumDictionarySchema;
 
-export { id, en, ms, tl, th };
+export { id, en, th, vi, tl, ms, zhHans };
 export default TikumDictionarySchema;

@@ -86,6 +86,10 @@
 .store-theme-toggle{display:inline-flex;align-items:center;gap:9px;width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-elevated);color:var(--text-primary);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .store-theme-toggle:hover{background:var(--bg-base)}
 .store-theme-toggle [data-theme-icon]{font-size:17px;line-height:1;width:20px;text-align:center}
+.store-lang-field{display:grid;gap:6px;margin-bottom:10px}
+.store-lang-label{font-size:12px;font-weight:700;color:var(--text-muted);letter-spacing:.02em}
+.store-lang-select{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-elevated);color:var(--text-primary);font:inherit;font-size:max(16px,1rem);cursor:pointer}
+.store-footer .store-lang-select{width:auto;min-width:150px;margin-left:auto;border-radius:30px;padding:0 14px;font-size:14px}
 .store-drawer-footer p{margin:12px 0 0;font-size:12px;color:var(--text-muted);text-align:center;line-height:1.4}
 
 /* Storefront pages own their navigation; never show the legacy shared drawer. */

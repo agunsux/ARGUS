@@ -141,6 +141,53 @@
     overlay.querySelectorAll('.store-drawer-logo').forEach((link) => {
       link.addEventListener('click', () => closeDrawer({ restoreFocus: false }));
     });
+
+    // Wire native-label language selectors inside drawer and footer so pages without header-shared.js also switch live.
+    const langSelects = Array.from(document.querySelectorAll('#tikum-drawer-lang, #footerLangSelect, select[data-tikum-lang-select]'));
+    const syncSelects = (code) => {
+      const raw = String(code || '').toLowerCase();
+      const norm = (raw === 'fil' || raw.indexOf('fil-') === 0 || raw.indexOf('tl-') === 0) ? 'tl'
+        : (raw === 'zh' || raw === 'zh-cn' || raw === 'zh-sg' || raw.indexOf('zh-hans') === 0) ? 'zh-Hans'
+        : (raw === 'in' || raw.indexOf('id-') === 0) ? 'id'
+        : raw.split('-')[0];
+      langSelects.forEach((sel) => {
+        if (Array.from(sel.options).some((o) => o.value === norm)) sel.value = norm;
+      });
+    };
+    const activeInitial = (window.TikumI18n && typeof window.TikumI18n.getLang === 'function')
+      ? window.TikumI18n.getLang()
+      : (document.documentElement.getAttribute('data-locale') || document.documentElement.lang || 'id');
+    syncSelects(activeInitial);
+
+    langSelects.forEach((sel) => {
+      if (sel.getAttribute('data-drawer-lang-bound') === '1') return;
+      sel.setAttribute('data-drawer-lang-bound', '1');
+      sel.addEventListener('change', () => {
+        const nextCode = sel.value;
+        if (window.TikumHeaderShared && typeof window.TikumHeaderShared.applySelectedLocale === 'function') {
+          window.TikumHeaderShared.applySelectedLocale(nextCode);
+        } else if (window.TikumI18n && typeof window.TikumI18n.setLocale === 'function') {
+          window.TikumI18n.setLocale(nextCode, { syncUrl: true });
+        } else {
+          try {
+            localStorage.setItem('tikum_locale', nextCode);
+            localStorage.setItem('tikum_lang', nextCode);
+          } catch (_) {}
+          document.cookie = 'tikum_locale=' + encodeURIComponent(nextCode) + ';path=/;max-age=31536000;SameSite=Lax';
+          document.cookie = 'tikum_lang=' + encodeURIComponent(nextCode) + ';path=/;max-age=31536000;SameSite=Lax';
+          document.documentElement.setAttribute('data-locale', nextCode);
+          const bcpMap = { id: 'id-ID', en: 'en', th: 'th-TH', vi: 'vi-VN', tl: 'fil-PH', ms: 'ms-MY', 'zh-Hans': 'zh-Hans' };
+          document.documentElement.lang = bcpMap[nextCode] || nextCode;
+          window.dispatchEvent(new CustomEvent('tikum:locale-change', { detail: { locale: nextCode, bcp47: bcpMap[nextCode] || nextCode, lang: nextCode } }));
+        }
+        syncSelects(nextCode);
+      });
+    });
+
+    window.addEventListener('tikum:locale-change', (event) => {
+      const next = event && event.detail && (event.detail.locale || event.detail.lang);
+      if (next) syncSelects(next);
+    });
   }
 
   if (document.readyState === 'loading') {

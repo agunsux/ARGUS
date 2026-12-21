@@ -9,7 +9,9 @@
  */
 
 const { renderFooterHtml } = require('../config/businessProfile');
-const { t } = require('../i18n');
+const { t, normalizeLocale, getLocaleMeta, PHASE1_LOCALES } = require('../i18n');
+const { renderLocaleSelect } = require('../ui/sidebarStorefront');
+const { buildLocalizedEventView } = require('./EventLocalizationService');
 const { isRegularPicArea } = require('../../public/js/pic-coverage');
 const { HEADER_VARIANTS, renderSharedHeadAssets, renderSharedFooterScripts, renderSharedHeader } = require('../ui/sharedHeader');
 const { EventTemporalLifecycleEngine } = require('./EventTemporalLifecycleEngine');
@@ -105,7 +107,11 @@ class EventSEOService {
    * Generates complete SSR HTML for the event landing page.
    */
   static renderEventPageHtml(event, activeListings = [], relatedEvents = [], locale = 'id') {
-    const isEn = locale === 'en';
+    const activeLocale = normalizeLocale(locale);
+    const localeMeta = getLocaleMeta(activeLocale);
+    const isEn = activeLocale !== 'id';
+    const localizedView = buildLocalizedEventView(event, activeLocale);
+    const loc = localizedView.localized;
     const isHeroEvent = (event.id === 'ev-can-fd86cf7d' || (event.title && event.title.includes('Morgan Jay')));
     const isPastOrConcluded = !isHeroEvent && !EventTemporalLifecycleEngine.isEventUpcoming(event);
     const validRelated = (relatedEvents || []).filter(e => EventTemporalLifecycleEngine.isEventUpcoming(e));
@@ -113,9 +119,9 @@ class EventSEOService {
     const jsonLd = JSON.stringify(schema).replace(/</g, '\\u003c');
     const reference = canShowOffers(event) ? officialReferencePrice(event) : null;
     const referenceHtml = reference ? `<p class="event-official-reference-price">
-      <strong>${isEn ? 'Verified official reference price' : 'Harga referensi resmi terverifikasi'}:</strong>
-      ${reference.currency} ${formatPrice(reference.low, locale)}${reference.high > reference.low ? ` – ${reference.currency} ${formatPrice(reference.high, locale)}` : ''}.
-      ${isEn ? 'This is not a TIKUM listing. Check the official provider for primary ticket availability.' : 'Ini bukan listing TIKUM. Cek ketersediaan tiket primer pada kanal resmi.'}
+      <strong>${activeLocale === 'id' ? 'Harga referensi resmi terverifikasi' : 'Verified official reference price'}:</strong>
+      ${reference.currency} ${formatPrice(reference.low, activeLocale)}${reference.high > reference.low ? ` – ${reference.currency} ${formatPrice(reference.high, activeLocale)}` : ''}.
+      ${activeLocale === 'id' ? 'Ini bukan listing TIKUM. Cek ketersediaan tiket primer pada kanal resmi.' : 'This is not a TIKUM listing. Check the official provider for primary ticket availability.'}
     </p>` : '';
     const isPrelaunch = isPrelaunchListingMode();
     const checkoutOpen = !isPrelaunch && !isPaymentGatewayFrozen() && canShowOffers(event);
@@ -129,15 +135,19 @@ class EventSEOService {
     );
     const title = event.seo_title || (event.metadata && event.metadata.seo_title) || (
       hasActiveListings
-        ? `${event.canonical_name} — Jadwal, Lokasi, Tiket Resmi & Resale Terverifikasi | Tikum`
-        : `${event.canonical_name} — Jadwal, Venue & Info Tiket | Tikum`
+        ? `${loc.event_title} — Jadwal, Lokasi, Tiket Resmi & Resale Terverifikasi | Tikum`
+        : `${loc.event_title} — Jadwal, Venue & Info Tiket | Tikum`
     );
-    const metaDesc = event.seo_description || (event.metadata && event.metadata.seo_description) || (
+    const metaDesc = (localizedView.fallback_applied ? null : loc.localized_seo_description) || event.seo_description || (event.metadata && event.metadata.seo_description) || (
       hasActiveListings
-        ? `Informasi lengkap ${event.canonical_name} di ${event.venue_name}, ${event.city} tanggal ${event.start_date || event.date}. Cek ketersediaan tiket resmi dan perlindungan transfer tiket resale aman Tikum.`
-        : `Cari informasi ${event.canonical_name} pada ${event.start_date || event.date} di ${event.venue_name}, ${event.city}. Cek detail jadwal, venue, dan status tiket dari sumber resmi.`
+        ? `Informasi lengkap ${loc.event_title} di ${loc.venue_display_name}, ${loc.city_display_name} tanggal ${event.start_date || event.date}. Cek ketersediaan tiket resmi dan perlindungan transfer tiket resale aman Tikum.`
+        : `Cari informasi ${loc.event_title} pada ${event.start_date || event.date} di ${loc.venue_display_name}, ${loc.city_display_name}. Cek detail jadwal, venue, dan status tiket dari sumber resmi.`
     );
     const canonicalUrl = `https://tikum.app/events/${encodeURIComponent(event.slug)}`;
+    const hreflangLinks = [
+      ...PHASE1_LOCALES.map(entry => `<link rel="alternate" hreflang="${entry.hreflang}" href="${canonicalUrl}?lang=${encodeURIComponent(entry.bcp47)}">`),
+      `<link rel="alternate" hreflang="x-default" href="${canonicalUrl}">`
+    ].join('\n  ');
 
     let robotsDirective = 'noindex, follow';
     if ((event.verification_status === 'VERIFIED' || event.verification_status === 'PRIMARY_SOURCE_VERIFIED') && event.is_verified && event.status !== 'CANCELLED' && event.status !== 'POSTPONED') {
@@ -500,7 +510,7 @@ class EventSEOService {
     }
 
     return `<!DOCTYPE html>
-<html lang="${locale}" data-theme="dark" data-storefront>
+<html lang="${localeMeta.bcp47}" data-default-locale="${activeLocale}" data-locale="${activeLocale}" data-theme="dark" data-storefront>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -508,6 +518,7 @@ class EventSEOService {
   <meta name="description" content="${metaDesc}">
   <meta name="robots" content="${robotsDirective}">
   <link rel="canonical" href="${canonicalUrl}">
+  ${hreflangLinks}
   
   <!-- OpenGraph / Facebook -->
   <meta property="og:type" content="website">
@@ -556,26 +567,26 @@ class EventSEOService {
 </head>
 <body class="store-event">
 
-  ${renderSharedHeader({ variant: HEADER_VARIANTS.MARKETPLACE, activeNav: 'events', locale, storefrontDrawer: true })}
+  ${renderSharedHeader({ variant: HEADER_VARIANTS.MARKETPLACE, activeNav: 'events', locale: activeLocale, storefrontDrawer: true })}
 
   <main class="event-seo-container">
-    <div class="event-theme-row"><button type="button" class="theme-button" data-store-theme aria-label="${isEn ? 'Light theme' : 'Tema terang'}"><span aria-hidden="true">☀</span></button></div>
+    <div class="event-theme-row"><button type="button" class="theme-button" data-store-theme aria-label="${activeLocale === 'id' ? 'Tema terang' : 'Light theme'}"><span aria-hidden="true">☀</span></button></div>
     ${isPrelaunch ? `
     <div class="prelaunch-notice-banner" style="background:#fffbeb; border:1.5px solid #f59e0b; border-radius:10px; padding:16px 20px; margin-bottom:20px; display:flex; gap:14px; align-items:flex-start;">
       <i class="fa-solid fa-circle-info" style="font-size:22px; color:#d97706; margin-top:2px; flex-shrink:0;"></i>
       <div>
-        <strong style="display:block; font-size:14.5px; font-weight:800; color:#92400e; margin-bottom:4px;" data-i18n="prelaunch.title">${isEn ? 'TIKUM is in pre-launch preparation.' : 'TIKUM sedang dalam tahap persiapan peluncuran.'}</strong>
+        <strong style="display:block; font-size:14.5px; font-weight:800; color:#92400e; margin-bottom:4px;" data-i18n="prelaunch.title">${t('prelaunch.title', activeLocale)}</strong>
         <p style="margin:0; font-size:13px; line-height:1.5; color:#78350f;" data-i18n="prelaunch.bannerDesc">
-          ${isEn ? 'Prospective sellers can submit ticket listings for review. Purchasing, checkout, and payments are not yet available. Submitting a listing does not guarantee tickets are verified or that transactions can take place.' : 'Calon penjual sudah dapat mengajukan listing tiket untuk ditinjau. Pembelian, checkout, dan pembayaran belum tersedia. Pengajuan listing tidak menjamin tiket telah terverifikasi atau transaksi dapat dilakukan.'}
+          ${t('prelaunch.bannerDesc', activeLocale)}
         </p>
       </div>
     </div>
     ` : ''}
     <nav style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
-      <a href="/" style="color: #94a3b8; text-decoration: none;" data-i18n="nav.home">${isEn ? 'Home' : 'Beranda'}</a> &rsaquo;
-      <a href="/events" style="color: #94a3b8; text-decoration: none;" data-i18n="nav.events">${isEn ? 'Events' : 'Event'}</a> &rsaquo;
-      <a href="/events/city/${encodeURIComponent(city.toLowerCase())}" style="color: #94a3b8; text-decoration: none;">${city}</a> &rsaquo; 
-      <span style="color: #f8fafc;">${event.canonical_name}</span>
+      <a href="/" style="color: #94a3b8; text-decoration: none;" data-i18n="nav.home">${t('nav.home', activeLocale)}</a> &rsaquo;
+      <a href="/events" style="color: #94a3b8; text-decoration: none;" data-i18n="nav.events">${t('nav.events', activeLocale)}</a> &rsaquo;
+      <a href="/events/city/${encodeURIComponent(city.toLowerCase())}" style="color: #94a3b8; text-decoration: none;">${loc.city_display_name}</a> &rsaquo;
+      <span style="color: #f8fafc;">${loc.event_title}</span>
     </nav>
 
     <article class="event-hero">
@@ -605,19 +616,19 @@ class EventSEOService {
         `;
       })()}
       <div class="badge-row">
-        <span class="badge badge-primary">${category}</span>
+        <span class="badge badge-primary">${loc.category_label}</span>
         ${isVerified ? `<span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Terverifikasi Tikum (${confidence}%)</span>` : `<span class="badge badge-warning"><i class="fa-solid fa-clock"></i> Dalam Verifikasi (${confidence}%)</span>`}
       </div>
 
-      <h1 style="font-size: 28px; font-weight: 800; margin: 12px 0;">${event.canonical_name}</h1>
+      <h1 style="font-size: 28px; font-weight: 800; margin: 12px 0;">${loc.event_title}</h1>
       
       <div class="event-meta-strip">
         <div class="event-meta-item"><i class="fa-solid fa-calendar-day" style="color: #38bdf8;"></i> <span>${dateFormatted}</span></div>
-        <div class="event-meta-item"><i class="fa-solid fa-location-dot" style="color: #f43f5e;"></i> <span>${venue}, ${city}</span></div>
+        <div class="event-meta-item"><i class="fa-solid fa-location-dot" style="color: #f43f5e;"></i> <span>${loc.venue_display_name}, ${loc.city_display_name}</span></div>
         <div class="event-meta-item"><i class="fa-solid fa-user-group" style="color: #a855f7;"></i> <span>Penyelenggara: ${event.organizer_name}</span></div>
       </div>
 
-      <p style="color: #cbd5e1; line-height: 1.6; margin-top: 16px;">${event.description}</p>
+      <p style="color: #cbd5e1; line-height: 1.6; margin-top: 16px;">${loc.event_description}</p>
 
       <!-- Supply-Demand Bridge & Social Share Bar -->
       <div style="margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(203,213,225,0.2); display: flex; flex-direction: column; gap: 12px;">
@@ -816,22 +827,24 @@ class EventSEOService {
     <div class="store-drawer-backdrop"></div>
     <div class="store-drawer-panel">
       <div class="store-drawer-head">
-        <a class="store-drawer-logo" href="${isEn ? '/?lang=en' : '/'}" aria-label="TIKUM"><img src="/images/tikum-horizontal-light.svg" width="112" height="32" alt="TIKUM"></a>
-        <button type="button" id="tikum-drawer-close" class="store-drawer-close" aria-label="${isEn ? 'Close menu' : 'Tutup menu'}">✕</button>
+        <a class="store-drawer-logo" href="${activeLocale !== 'id' ? `/?lang=${encodeURIComponent(localeMeta.bcp47)}` : '/'}" aria-label="TIKUM"><img src="/images/tikum-horizontal-light.svg" width="112" height="32" alt="TIKUM"></a>
+        <button type="button" id="tikum-drawer-close" class="store-drawer-close" aria-label="${t('accessibility.closeModalAria', activeLocale, 'Close menu')}">✕</button>
       </div>
       <nav class="store-drawer-nav" aria-label="Navigasi utama">
-        <a class="store-nav-item" href="${isEn ? '/?lang=en' : '/'}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16.5 14"/></svg>${isEn ? 'Explore Events' : 'Jelajah Event'}</a>
-        <a class="store-nav-item store-nav-accent" href="/deal/create${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>${isEn ? 'Sell Tickets' : 'Jual Tiket'}</a>
-        <a class="store-nav-item" href="/login${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${isEn ? 'My Tickets and Account' : 'Tiket & Akun Saya'}</a>
-        <a class="store-nav-item" href="/cara-kerja${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>${isEn ? 'How It Works' : 'Cara Kerja'}</a>
-        <a class="store-nav-item" href="/faq${isEn ? '?lang=en' : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>${isEn ? 'FAQ & Help' : 'FAQ & Bantuan'}</a>
+        <a class="store-nav-item" href="${activeLocale !== 'id' ? `/?lang=${encodeURIComponent(localeMeta.bcp47)}` : '/'}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16.5 14"/></svg><span data-i18n="nav.events">${t('nav.events', activeLocale)}</span></a>
+        <a class="store-nav-item store-nav-accent" href="/deal/create${activeLocale !== 'id' ? `?lang=${encodeURIComponent(localeMeta.bcp47)}` : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span data-i18n="nav.sellTicket">${t('nav.sellTicket', activeLocale)}</span></a>
+        <a class="store-nav-item" href="/login${activeLocale !== 'id' ? `?lang=${encodeURIComponent(localeMeta.bcp47)}` : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span data-i18n="nav.account">${t('nav.account', activeLocale)}</span></a>
+        <a class="store-nav-item" href="/cara-kerja${activeLocale !== 'id' ? `?lang=${encodeURIComponent(localeMeta.bcp47)}` : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span data-i18n="footer.how">${t('footer.how', activeLocale)}</span></a>
+        <a class="store-nav-item" href="/faq${activeLocale !== 'id' ? `?lang=${encodeURIComponent(localeMeta.bcp47)}` : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span data-i18n="footer.faq">${t('footer.faq', activeLocale)}</span></a>
       </nav>
       <div class="store-drawer-footer">
-        <button type="button" class="store-theme-toggle" data-store-theme aria-label="${isEn ? 'Toggle light or dark theme' : 'Ganti tema terang atau gelap'}"><span aria-hidden="true" data-theme-icon>☀</span> <span data-theme-label>${isEn ? 'Dark' : 'Gelap'}</span></button>
-        <p>TIKUM · ${isEn ? 'Fair prices, safe until the venue' : 'Harga wajar, aman sampai venue'}</p>
+        <label class="store-lang-field" for="tikum-drawer-lang"><span class="store-lang-label">Bahasa / Language</span>${renderLocaleSelect('tikum-drawer-lang', activeLocale, 'store-lang-select')}</label>
+        <button type="button" class="store-theme-toggle" data-store-theme aria-label="${activeLocale === 'id' ? 'Ganti tema terang atau gelap' : 'Toggle light or dark theme'}"><span aria-hidden="true" data-theme-icon>☀</span> <span data-theme-label>${activeLocale === 'id' ? 'Gelap' : 'Dark'}</span></button>
+        <p>TIKUM · ${activeLocale === 'id' ? 'Harga wajar, aman sampai venue' : 'Fair prices, safe until the venue'}</p>
       </div>
     </div>
   </aside>
+  <script src="/js/i18n.js" defer></script>
   <script src="/js/storefront-drawer.js" defer></script>
 </body>
 </html>`;

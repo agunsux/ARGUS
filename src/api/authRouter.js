@@ -321,7 +321,8 @@ router.get('/me', requireAuth, (req, res) => {
       role: req.user.role,
       status: req.user.status || 'ACTIVE',
       created_at: req.user.created_at,
-      last_login_at: req.user.last_login_at
+      last_login_at: req.user.last_login_at,
+      preferred_locale: (req.user.metadata && req.user.metadata.preferred_locale) || null
     }
   });
 });
@@ -389,6 +390,7 @@ router.get('/me/profile', requireAuth, async (req, res) => {
         payout_account_holder: payoutAccountHolder,
         seller_identity_submitted: sellerIdentitySubmitted,
         seller_profile_complete: sellerProfileComplete,
+        preferred_locale: meta.preferred_locale || null,
         role: user.role || 'BUYER'
       }
     });
@@ -422,6 +424,14 @@ router.put('/me/profile', requireAuth, async (req, res) => {
     }
     if (body.address !== undefined) {
       meta.address = String(body.address).trim().slice(0, 255);
+    }
+    if (body.preferred_locale !== undefined && body.preferred_locale !== '') {
+      const { parseStrictLocale } = require('../i18n');
+      const parsedLocale = parseStrictLocale(String(body.preferred_locale));
+      if (!parsedLocale) {
+        return res.status(400).json({ success: false, error: 'Unsupported locale.', code: 'UNSUPPORTED_LOCALE' });
+      }
+      meta.preferred_locale = parsedLocale;
     }
 
     // User table updates
@@ -515,6 +525,7 @@ router.put('/me/profile', requireAuth, async (req, res) => {
         whatsapp,
         city: meta.city || '',
         address: meta.address || '',
+        preferred_locale: meta.preferred_locale || null,
         buyer_profile_complete: buyerProfileComplete,
         seller_kyc_status: sellerProfile?.kyc_status || 'UNVERIFIED',
         identity_doc_ref: identityDocRefMasked,
@@ -523,6 +534,7 @@ router.put('/me/profile', requireAuth, async (req, res) => {
         payout_account_holder: payoutAccountHolder,
         seller_identity_submitted: sellerIdentitySubmitted,
         seller_profile_complete: sellerProfileComplete,
+        preferred_locale: meta.preferred_locale || null,
         role: user.role || 'BUYER'
       }
     });
@@ -1002,6 +1014,43 @@ router.post('/verify', async (req, res) => {
 });
 
 /**
+ * PUT /api/auth/me/preferences/locale
+ * Persists authenticated user's explicit language preference across sessions/devices.
+ * Rejects unsupported and reserved future locales (km-KH, my-MM, lo-LA).
+ */
+router.put('/me/preferences/locale', requireAuth, async (req, res) => {
+  try {
+    const { parseStrictLocale, getLocaleMeta } = require('../i18n');
+    const rawLocale = req.body && (req.body.locale || req.body.lang);
+    const parsed = parseStrictLocale(typeof rawLocale === 'string' ? rawLocale : '');
+    if (!parsed) {
+      return res.status(400).json({ success: false, error: 'Unsupported or reserved locale.', code: 'UNSUPPORTED_LOCALE' });
+    }
+    const userRepo = getUserRepository();
+    const user = await userRepo.getUserById(req.user.id) || req.user;
+    const meta = { ...(user.metadata && typeof user.metadata === 'object' ? user.metadata : {}), preferred_locale: parsed };
+    await userRepo.updateUser(req.user.id, { metadata: meta });
+    const memUser = (state.users || []).find(u => u.id === req.user.id);
+    if (memUser) memUser.metadata = { ...(memUser.metadata || {}), preferred_locale: parsed };
+
+    const locMeta = getLocaleMeta(parsed);
+    const cookieOpts = ['Path=/', 'SameSite=Lax', 'Max-Age=31536000'];
+    res.setHeader('Set-Cookie', [
+      `tikum_locale=${encodeURIComponent(parsed)}; ${cookieOpts.join('; ')}`,
+      `tikum_lang=${encodeURIComponent(parsed)}; ${cookieOpts.join('; ')}`
+    ]);
+    return res.status(200).json({
+      success: true,
+      preferred_locale: parsed,
+      bcp47: locMeta.bcp47,
+      native: locMeta.native
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to save locale preference.', code: 'LOCALE_SAVE_FAILED' });
+  }
+});
+
+/**
  * GET /api/auth/session
  * Returns trusted identity & active session metadata.
  */
@@ -1015,7 +1064,8 @@ router.get('/session', authenticate, (req, res) => {
       email: req.user.email,
       role: req.user.role,
       status: req.user.status || 'ACTIVE',
-      created_at: req.user.created_at
+      created_at: req.user.created_at,
+      preferred_locale: (req.user.metadata && req.user.metadata.preferred_locale) || null
     },
     session: {
       created_at: req.session.created_at,

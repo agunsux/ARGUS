@@ -360,6 +360,23 @@
         </a>
       </div>
 
+      <!-- Language Preference Setting -->
+      <div class="info-tile" style="margin-bottom: 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+        <div>
+          <div class="info-tile-label" data-i18n="settings.language">Bahasa Tampilan / Display Language</div>
+          <div style="font-size: 12.5px; color: var(--text-muted); margin-top: 2px;">Preferensi bahasa disimpan di perangkat dan akun Anda.</div>
+        </div>
+        <select id="accountLanguageSelect" class="store-lang-select" data-tikum-lang-select aria-label="Pilih bahasa / Select language" style="min-width: 190px; width: auto;">
+          <option value="id" lang="id-ID">Bahasa Indonesia</option>
+          <option value="en" lang="en">English</option>
+          <option value="th" lang="th-TH">ไทย</option>
+          <option value="vi" lang="vi-VN">Tiếng Việt</option>
+          <option value="tl" lang="fil-PH">Filipino</option>
+          <option value="ms" lang="ms-MY">Bahasa Melayu</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+        </select>
+      </div>
+
       <!-- Actions Bar -->
       <div class="actions-bar">
         <span style="font-size: 13px; color: var(--text-muted);">
@@ -412,6 +429,16 @@
               : user.created_at;
             document.getElementById('memberSinceText').innerHTML = 
               `<i class="fa-regular fa-calendar-check" style="color: var(--primary);"></i> <span>${formatted}</span>`;
+          }
+
+          const accLangSel = document.getElementById('accountLanguageSelect');
+          const savedExplicit = (() => {
+            try { return new URLSearchParams(location.search).get('lang') || localStorage.getItem('tikum_locale'); } catch (_) { return null; }
+          })();
+          if (user.preferred_locale && !savedExplicit && window.TikumI18n && typeof window.TikumI18n.setLocale === 'function') {
+            window.TikumI18n.setLocale(user.preferred_locale, { skipServerSync: true });
+          } else if (accLangSel && window.TikumI18n && typeof window.TikumI18n.getLang === 'function') {
+            accLangSel.value = window.TikumI18n.getLang();
           }
 
           loadingView.style.display = 'none';
