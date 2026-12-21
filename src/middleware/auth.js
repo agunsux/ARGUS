@@ -135,7 +135,14 @@ async function resolveUserAsync(req) {
               result.user.status = 'SUSPENDED';
               req.user.status = 'SUSPENDED';
             }
-            state.users[idx] = { ...state.users[idx], ...result.user };
+            state.users[idx] = {
+              ...state.users[idx],
+              ...result.user,
+              metadata: {
+                ...(state.users[idx].metadata || {}),
+                ...(result.user.metadata || {})
+              }
+            };
           } else {
             state.users.push(result.user);
           }

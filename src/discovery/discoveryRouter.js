@@ -20,6 +20,7 @@ const { AdminEventControlService } = require('./AdminEventControlService');
 const { EventNormalizationService } = require('./EventNormalizationService');
 const { EventDeduplicationService } = require('./EventDeduplicationService');
 const { EventSEOService } = require('./EventSEOService');
+const { attachLocalization } = require('./EventLocalizationService');
 const { ListingService } = require('../services/listingService');
 const { apmiPromoterRegistry } = require('./ApmiPromoterRegistry');
 const { promoterRegistry, PROMOTER_STATUS, PROMOTER_AUTHORITY } = require('./PromoterDiscoveryRegistry');
@@ -1296,6 +1297,7 @@ router.get('/promoters/apmi/:slug', (req, res) => {
  * - Filtering: q, city, province, category, artist, venue, promoter, date_from, date_to, verified_only, status
  */
 function handleGetEvents(req, res) {
+  const locale = resolveRequestLocale(req);
   const {
     q, city, province, country, category, category_group, artist, venue, promoter,
     date_from, date_to, verified_only, status, include_past, scope,
@@ -1525,7 +1527,7 @@ function handleGetEvents(req, res) {
       start_time: e.start_time || (e.event_start_at ? e.event_start_at.split('T')[1]?.substring(0, 5) : null),
       end_time: e.end_time || (e.event_end_at ? e.event_end_at.split('T')[1]?.substring(0, 5) : null)
     };
-  });
+  }).map(item => attachLocalization(item, locale));
 
   // Sorting
   const sortMode = String(sort).toLowerCase().trim();
@@ -1918,6 +1920,7 @@ router.get('/api/discovery/events/past', handleGetArchivedEvents);
  * - festivals
  */
 router.get('/api/events/home-feed', (req, res) => {
+  const locale = resolveRequestLocale(req);
   // Do not serve yesterday's catalog (or a simulated clock response) from the edge.
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
@@ -2059,7 +2062,7 @@ router.get('/api/events/home-feed', (req, res) => {
 
     const cov = hygiene.classifyEventCoverage(e);
 
-    return {
+    return attachLocalization({
       ...e,
       ...resolvedImg,
       event_id: e.event_id || e.id,
@@ -2135,7 +2138,7 @@ router.get('/api/events/home-feed', (req, res) => {
       official_ticket_status: presentation.ticket_status || 'UNKNOWN',
       start_time: e.start_time || (temporal.event_start_at ? temporal.event_start_at.split('T')[1]?.substring(0, 5) : null),
       end_time: e.end_time || (temporal.event_end_at ? temporal.event_end_at.split('T')[1]?.substring(0, 5) : null)
-    };
+    }, locale);
   }
 
   // Segregate pools by temporal window
@@ -2334,7 +2337,7 @@ router.get('/api/discovery/events/:slugOrId', (req, res) => {
   event = { ...event, ...EventVisualProvenanceService.resolveCatalogEventImageProvenance(event, event.metadata || {}) };
 
   const isPastOrConcluded = !EventTemporalLifecycleEngine.isEventUpcoming(event, now);
-  event = { ...event, ...catalogPresentation(event) };
+  event = attachLocalization({ ...event, ...catalogPresentation(event) }, resolveRequestLocale(req));
   const activeListings = isPastOrConcluded || !event.resale_listing_enabled ? [] : getActiveResaleListings(event.event_id);
   const demands = demandCapture.getDemandForEvent(event.event_id);
 

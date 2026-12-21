@@ -586,7 +586,8 @@ class PostgresUserRepository extends UserRepository {
         u.name,
         u.display_name,
         u.role,
-        u.status
+        u.status,
+        u.metadata->>'preferred_locale' AS preferred_locale
       FROM sessions s
       JOIN users u ON s.user_id = u.id
       WHERE (s.session_token_hash = $1 OR s.session_token_hash = $2)
@@ -617,7 +618,10 @@ class PostgresUserRepository extends UserRepository {
         name: row.name,
         display_name: row.display_name,
         role: row.role,
-        status: row.status
+        status: row.status,
+        metadata: {
+          preferred_locale: row.preferred_locale || null
+        }
       }
     };
   }

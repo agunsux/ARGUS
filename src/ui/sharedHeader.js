@@ -1,10 +1,10 @@
 /**
- * TIKUM Shared Header Architecture (6 Variants, 5 Languages, Dark Mode Locked)
+ * TIKUM Shared Header Architecture (6 Variants, 7 Phase-1 Languages, Dark Mode Locked)
  * Renders consistent SSR chrome and brand logo slots for Express routes without a frontend framework.
  * Zero customer-facing ARGUS references (ARGUS Trust Engine strictly isolated to admin variant).
  */
 
-const { normalizeLocale, resolveRequestLocale } = require('../i18n');
+const { normalizeLocale, resolveRequestLocale, getLocaleMeta } = require('../i18n');
 
 const HEADER_VARIANTS = {
   PUBLIC: 'public',
@@ -97,27 +97,49 @@ const SSR_NAV_LABELS = {
     menu: 'Open Navigation Menu',
     close: 'Close Menu'
   },
-  ms: {
-    events: 'Katalog Acara',
-    offers: 'Tawaran Tiket',
-    blog: 'Blog',
-    how: 'Cara Berfungsi',
-    sell: 'Jual Tiket',
-    track: 'Jejak',
-    deal: 'Buka Transaksi',
-    venues: 'Lokasi',
-    cities: 'Bandar',
-    promoters: 'Penganjur APMI',
-    buyerProt: 'Perlindungan Pembeli',
-    verification: 'Pengesahan Tiket',
-    escrow: 'Dana Terlindung',
-    disputes: 'Penyelesaian Pertikaian',
-    buyerDash: 'Papan Pemuka Pembeli',
-    sellerDash: 'Papan Pemuka Penjual',
-    signIn: 'Log Masuk / Daftar',
+  th: {
+    events: 'แคตตาล็อกงานอีเวนต์',
+    offers: 'ข้อเสนอราคา',
+    blog: 'บล็อก',
+    how: 'วิธีการทำงาน',
+    sell: 'ขายบัตร',
+    track: 'ติดตามดีล',
+    deal: 'เปิดห้องดีล',
+    venues: 'สถานที่จัดงาน',
+    cities: 'เมือง',
+    promoters: 'ผู้จัดงาน APMI',
+    buyerProt: 'การคุ้มครองผู้ซื้อ',
+    verification: 'การตรวจสอบบัตร',
+    escrow: 'การคุ้มครองเอสโครว์',
+    disputes: 'การระงับข้อพิพาท',
+    buyerDash: 'แดชบอร์ดผู้ซื้อ',
+    sellerDash: 'แดชบอร์ดผู้ขาย',
+    signIn: 'เข้าสู่ระบบ / สมัครสมาชิก',
     adminTitle: 'TIKUM Operations Console — ARGUS Trust Engine',
-    menu: 'Buka Menu Navigasi',
-    close: 'Tutup Menu'
+    menu: 'เปิดเมนูนำทาง',
+    close: 'ปิดเมนู'
+  },
+  vi: {
+    events: 'Danh mục sự kiện',
+    offers: 'Đề nghị giá',
+    blog: 'Blog',
+    how: 'Cách hoạt động',
+    sell: 'Bán vé',
+    track: 'Theo dõi giao dịch',
+    deal: 'Mở Deal Room',
+    venues: 'Địa điểm',
+    cities: 'Thành phố',
+    promoters: 'Đơn vị tổ chức APMI',
+    buyerProt: 'Bảo vệ người mua',
+    verification: 'Xác minh vé',
+    escrow: 'Thanh toán được bảo vệ',
+    disputes: 'Giải quyết tranh chấp',
+    buyerDash: 'Bảng điều khiển người mua',
+    sellerDash: 'Bảng điều khiển người bán',
+    signIn: 'Đăng nhập / Đăng ký',
+    adminTitle: 'TIKUM Operations Console — ARGUS Trust Engine',
+    menu: 'Mở menu điều hướng',
+    close: 'Đóng menu'
   },
   tl: {
     events: 'Mga Kaganapan',
@@ -141,27 +163,49 @@ const SSR_NAV_LABELS = {
     menu: 'Buksan ang Menu',
     close: 'Isara ang Menu'
   },
-  th: {
-    events: 'แคตตาล็อกงานอีเวนต์',
-    offers: 'ข้อเสนอราคา',
-    blog: 'บล็อก',
-    how: 'วิธีการทำงาน',
-    sell: 'ขายบัตร',
-    track: 'ติดตามดีล',
-    deal: 'เปิดห้องดีล',
-    venues: 'สถานที่จัดงาน',
-    cities: 'เมือง',
-    promoters: 'ผู้จัดงาน APMI',
-    buyerProt: 'การคุ้มครองผู้ซื้อ',
-    verification: 'การตรวจสอบบัตร',
-    escrow: 'การคุ้มครองเอสโครว์',
-    disputes: 'การระงับข้อพิพาท',
-    buyerDash: 'แดชบอร์ดผู้ซื้อ',
-    sellerDash: 'แดชบอร์ดผู้ขาย',
-    signIn: 'เข้าสู่ระบบ / สมัครสมาชิก',
+  ms: {
+    events: 'Katalog Acara',
+    offers: 'Tawaran Tiket',
+    blog: 'Blog',
+    how: 'Cara Berfungsi',
+    sell: 'Jual Tiket',
+    track: 'Jejak',
+    deal: 'Buka Transaksi',
+    venues: 'Lokasi',
+    cities: 'Bandar',
+    promoters: 'Penganjur APMI',
+    buyerProt: 'Perlindungan Pembeli',
+    verification: 'Pengesahan Tiket',
+    escrow: 'Dana Terlindung',
+    disputes: 'Penyelesaian Pertikaian',
+    buyerDash: 'Papan Pemuka Pembeli',
+    sellerDash: 'Papan Pemuka Penjual',
+    signIn: 'Log Masuk / Daftar',
     adminTitle: 'TIKUM Operations Console — ARGUS Trust Engine',
-    menu: 'เปิดเมนูนำทาง',
-    close: 'ปิดเมนู'
+    menu: 'Buka Menu Navigasi',
+    close: 'Tutup Menu'
+  },
+  'zh-Hans': {
+    events: '活动目录',
+    offers: '报价与议价',
+    blog: '博客',
+    how: '运作方式',
+    sell: '出售门票',
+    track: '追踪交易',
+    deal: '打开交易室',
+    venues: '场馆',
+    cities: '城市',
+    promoters: 'APMI 主办方',
+    buyerProt: '买家保障',
+    verification: '门票核验',
+    escrow: '资金托管保护',
+    disputes: '争议处理',
+    buyerDash: '买家控制台',
+    sellerDash: '卖家控制台',
+    signIn: '登录 / 注册',
+    adminTitle: 'TIKUM Operations Console — ARGUS Trust Engine',
+    menu: '打开导航菜单',
+    close: '关闭菜单'
   }
 };
 
@@ -199,7 +243,6 @@ function getDefaultLinksForVariant(variant, labels, activeNav = '') {
       { href: '/track', icon: 'fa-magnifying-glass', key: 'nav.track', label: labels.track }
     ];
   }
-  // Default: HEADER_VARIANTS.PUBLIC
   return [
     { href: '/events', icon: 'fa-calendar-days', key: 'nav.events', label: labels.events, active: activeNav === 'events' },
     { href: '/offers', icon: 'fa-handshake', key: 'nav.offers', label: labels.offers, active: activeNav === 'offers' },
@@ -223,7 +266,8 @@ function renderSharedHeader(options = {}) {
   } = options;
 
   const lang = normalizeLocale(locale);
-  const labels = SSR_NAV_LABELS[lang] || SSR_NAV_LABELS.id;
+  const meta = getLocaleMeta(lang);
+  const labels = SSR_NAV_LABELS[lang] || SSR_NAV_LABELS.en || SSR_NAV_LABELS.id;
   const navItems = Array.isArray(links) && links.length ? links : getDefaultLinksForVariant(variant, labels, activeNav);
 
   const headerClass = variant === HEADER_VARIANTS.AUTH
@@ -256,8 +300,6 @@ function renderSharedHeader(options = {}) {
     ? `<span style="font-size:12px; color:var(--palette-warm-sand, #F3EBDD); font-weight:700; margin-left:6px;">ARGUS Trust Engine</span>`
     : '';
 
-  // Storefront surfaces hand navigation to the shared Left Sidebar Drawer
-  // (markup rendered by the page) instead of the legacy header drawer.
   const mobileToggleHtml = storefrontDrawer
     ? `<button type="button" id="tikum-hamburger-btn" class="store-hamburger" aria-controls="tikum-left-sidebar" aria-expanded="false" aria-label="${labels.menu}"><span aria-hidden="true">☰</span></button>`
     : `<button type="button" class="tikum-mobile-toggle" aria-controls="${drawerId}" aria-expanded="false" aria-label="${labels.menu}"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>`;
@@ -296,7 +338,7 @@ function renderSharedHeader(options = {}) {
       </nav>
       <div class="nav-controls" style="display:inline-flex; align-items:center; gap:8px;">
         ${authBtnHtml}
-        <button id="${langBtnId}" type="button" class="lang-toggle-btn tikum-lang-btn" aria-label="Select Language">${lang.toUpperCase()}</button>
+        <button id="${langBtnId}" type="button" class="lang-toggle-btn tikum-lang-btn" data-active-lang="${lang}" aria-label="Select Language (${meta.native})" title="${meta.native}">${meta.native}</button>
       </div>
     </div>
   </header>${mobileDrawerHtml}`;

@@ -1,153 +1,179 @@
+'use strict';
+
 /**
- * TIKUM — Centralized i18n Dictionary Hub (5 Canonical Locales: id, en, ms, tl, th)
- * Zero-Architecture, Non-Destructive Localization Service
+ * TIKUM — Centralized i18n Dictionary Hub (Phase 1: 7 Languages)
+ * Single source of truth configured in ./config.js:
+ *   id (id-ID), en (en), th (th-TH), vi (vi-VN), tl (fil-PH adapter), ms (ms-MY), zh-Hans (zh-Hans)
+ * Reserved future locales (NOT active in Phase 1): km-KH, my-MM, lo-LA
  */
 
-const id = require('./dictionaries/id');
-const en = require('./dictionaries/en');
-const ms = require('./dictionaries/ms');
-const tl = require('./dictionaries/tl');
-const th = require('./dictionaries/th');
+const config = require('./config');
 
-const CANONICAL_LOCALES = ['id', 'en', 'ms', 'tl', 'th'];
-
-const dictionaries = {
-  id,
-  en,
-  ms,
-  tl,
-  th
+const DICTIONARY_LOADERS = {
+  id: () => require('./dictionaries/id'),
+  en: () => require('./dictionaries/en'),
+  th: () => require('./dictionaries/th'),
+  vi: () => require('./dictionaries/vi'),
+  tl: () => require('./dictionaries/tl'),
+  ms: () => require('./dictionaries/ms'),
+  'zh-Hans': () => require('./dictionaries/zh-Hans')
 };
 
-const LOCALE_INTL_TAGS = {
-  id: 'id-ID',
-  en: 'en-US',
-  ms: 'ms-MY',
-  tl: 'tl-PH',
-  th: 'th-TH'
-};
+const _loadedCache = Object.create(null);
 
-/**
- * Normalizes locale code strictly to canonical 5 languages ('id' | 'en' | 'ms' | 'tl' | 'th').
- * Accepts 'fil' alias -> canonical 'tl'; invalid/unsupported values fall back to 'id'.
- * @param {string} code
- * @returns {'id' | 'en' | 'ms' | 'tl' | 'th'}
- */
-function normalizeLocale(code) {
-  if (!code || typeof code !== 'string') return 'id';
-  const clean = code.trim().toLowerCase().replace(/_/g, '-');
-  if (clean === 'id' || clean === 'in' || clean.startsWith('id-') || clean.startsWith('in-')) return 'id';
-  if (clean === 'en' || clean.startsWith('en-')) return 'en';
-  if (clean === 'ms' || clean.startsWith('ms-')) return 'ms';
-  if (clean === 'tl' || clean.startsWith('tl-') || clean === 'fil' || clean.startsWith('fil-')) return 'tl';
-  if (clean === 'th' || clean.startsWith('th-')) return 'th';
-  return 'id';
+function loadDictionary(locale) {
+  const code = config.normalizeLocale(locale);
+  if (!_loadedCache[code]) {
+    const loader = DICTIONARY_LOADERS[code] || DICTIONARY_LOADERS.id;
+    _loadedCache[code] = loader();
+  }
+  return _loadedCache[code];
 }
 
-/**
- * Strictly validates a locale code without defaulting invalid values to 'id'.
- * @param {string} code
- * @returns {'id' | 'en' | 'ms' | 'tl' | 'th' | null}
- */
-function parseStrictLocale(code) {
-  if (!code || typeof code !== 'string') return null;
-  const clean = code.trim().toLowerCase().replace(/_/g, '-');
-  if (clean === 'id' || clean === 'in' || clean.startsWith('id-') || clean.startsWith('in-')) return 'id';
-  if (clean === 'en' || clean.startsWith('en-')) return 'en';
-  if (clean === 'ms' || clean.startsWith('ms-')) return 'ms';
-  if (clean === 'tl' || clean.startsWith('tl-') || clean === 'fil' || clean.startsWith('fil-')) return 'tl';
-  if (clean === 'th' || clean.startsWith('th-')) return 'th';
-  return null;
-}
+// Lazy dictionary map preserves `dictionaries[code]` compatibility without eager loading unused locales.
+const dictionaries = new Proxy({}, {
+  get(_target, prop) {
+    if (typeof prop === 'string' && Object.prototype.hasOwnProperty.call(DICTIONARY_LOADERS, prop)) {
+      return loadDictionary(prop);
+    }
+    return undefined;
+  },
+  ownKeys() {
+    return [...config.CANONICAL_LOCALES];
+  },
+  getOwnPropertyDescriptor(_target, prop) {
+    if (typeof prop === 'string' && Object.prototype.hasOwnProperty.call(DICTIONARY_LOADERS, prop)) {
+      return { enumerable: true, configurable: true, value: loadDictionary(prop) };
+    }
+    return undefined;
+  },
+  has(_target, prop) {
+    return typeof prop === 'string' && Object.prototype.hasOwnProperty.call(DICTIONARY_LOADERS, prop);
+  }
+});
 
 /**
- * Resolves Express request locale strictly from query (?lang= / ?locale=) -> cookie (tikum_locale / tikum_lang) -> 'id'.
+ * Resolves Express request locale with deterministic precedence:
+ *   1. URL query (?lang= / ?locale=) — explicit user choice
+ *   2. Cookie (tikum_locale / tikum_lang) — persisted user choice
+ *   3. Authenticated user saved preference (req.user.metadata.preferred_locale)
+ *   4. Country indicator (ID -> 'id', other -> 'en') or Accept-Language (id/in -> 'id', other -> 'en')
+ *   5. Safe default fallback ('id') when no geo/header signal is present
  */
 function resolveRequestLocale(req) {
   if (!req) return 'id';
   const q = req.query || {};
-  const fromQuery = parseStrictLocale(q.lang || q.locale);
+  const fromQuery = config.parseStrictLocale(q.lang || q.locale);
   if (fromQuery) return fromQuery;
 
   const cookieHeader = String((req.headers && req.headers.cookie) || '');
   const match = cookieHeader.match(/(?:^|;\s*)(?:tikum_locale|tikum_lang)=([^;]+)/);
   if (match && match[1]) {
     try {
-      const fromCookie = parseStrictLocale(decodeURIComponent(match[1]));
+      const fromCookie = config.parseStrictLocale(decodeURIComponent(match[1]));
       if (fromCookie) return fromCookie;
     } catch (_) { /* ignore malformed cookie */ }
   }
-  return 'id';
+
+  const userPref = req.user && req.user.metadata && req.user.metadata.preferred_locale;
+  const fromUser = config.parseStrictLocale(userPref);
+  if (fromUser) return fromUser;
+
+  return config.resolveDefaultLocaleFromRequest(req, 'id');
+}
+
+function lookupPath(source, key) {
+  const parts = key.split('.');
+  let current = source;
+  for (const part of parts) {
+    if (current && typeof current === 'object' && part in current) {
+      current = current[part];
+    } else {
+      return undefined;
+    }
+  }
+  return typeof current === 'string' ? current : undefined;
 }
 
 /**
- * Resolves translation by dot-path key with safe fallback hierarchy: requested -> en -> id -> fallback/key.
- * @param {string} key
- * @param {string} [locale='id']
- * @param {string} [fallback]
+ * Resolves translation by dot-path key with deterministic fallback hierarchy:
+ *   requested locale -> en -> id -> fallback/key
+ * Emits deduplicated console warning in dev/test when missing in requested locale.
  */
 function t(key, locale = 'id', fallback = '') {
-  const lang = normalizeLocale(locale);
-  const dict = dictionaries[lang] || dictionaries.id;
-
   if (!key || typeof key !== 'string') return fallback;
-
-  const lookup = (source) => {
-    const parts = key.split('.');
-    let current = source;
-    for (const part of parts) {
-      if (current && typeof current === 'object' && part in current) {
-        current = current[part];
-      } else {
-        return undefined;
-      }
-    }
-    return typeof current === 'string' ? current : undefined;
-  };
-
-  const primary = lookup(dict);
+  const lang = config.normalizeLocale(locale);
+  const primaryDict = loadDictionary(lang);
+  const primary = lookupPath(primaryDict, key);
   if (primary !== undefined) return primary;
+
+  config.warnMissingKey(lang, key);
+
   if (lang !== 'en') {
-    const enVal = lookup(dictionaries.en);
+    const enVal = lookupPath(loadDictionary('en'), key);
     if (enVal !== undefined) return enVal;
   }
   if (lang !== 'id') {
-    const idVal = lookup(dictionaries.id);
+    const idVal = lookupPath(loadDictionary('id'), key);
     if (idVal !== undefined) return idVal;
   }
   return fallback || key;
 }
 
 /**
- * Format IDR currency in compliance with TIKUM rules:
- * - Always exact integer IDR, never convert currencies
- * - Indonesian: Rp 3.000.000
- * - International (en/ms/tl/th): IDR 3,000,000
- * @param {number|string} amount
- * @param {string} [locale='id']
+ * Formats integer IDR currency without ever converting currencies:
+ *   - Indonesian ('id'): Rp 3.000.000
+ *   - International (en, th, vi, tl/fil-PH, ms, zh-Hans): IDR 3,000,000
  */
-function formatCurrency(amount, locale = 'id') {
-  const n = Math.round(Number(amount) || 0);
-  const lang = normalizeLocale(locale);
-  if (lang !== 'id') {
-    return 'IDR ' + n.toLocaleString('en-US');
+function formatCurrency(amount, locale = 'id', currency = 'IDR') {
+  const n = Number(amount);
+  const safeNum = Number.isFinite(n) ? n : 0;
+  const lang = config.normalizeLocale(locale);
+  const curr = String(currency || 'IDR').toUpperCase();
+
+  if (curr === 'IDR') {
+    const rounded = Math.round(safeNum);
+    if (lang !== 'id') {
+      return 'IDR ' + rounded.toLocaleString('en-US');
+    }
+    return 'Rp ' + rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
-  return 'Rp ' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+  const tag = config.LOCALE_INTL_TAGS[lang] || 'en-US';
+  try {
+    return new Intl.NumberFormat(tag, {
+      style: 'currency',
+      currency: curr,
+      maximumFractionDigits: curr === 'VND' ? 0 : 2,
+      minimumFractionDigits: 0
+    }).format(safeNum).replace(/\u00a0/g, ' ');
+  } catch (_) {
+    return `${curr} ${safeNum.toLocaleString('en-US')}`;
+  }
+}
+
+function formatNumber(value, locale = 'id', options) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '0';
+  const lang = config.normalizeLocale(locale);
+  const tag = config.LOCALE_INTL_TAGS[lang] || 'id-ID';
+  try {
+    return new Intl.NumberFormat(tag, options).format(n);
+  } catch (_) {
+    return String(n);
+  }
 }
 
 /**
- * Format Date/Time with explicit timezone clarity (WIB)
- * @param {Date|string} dateInput
- * @param {string} [locale='id']
- * @param {boolean} [includeTime=false]
+ * Formats Date/Time with explicit timezone clarity (WIB / Asia/Jakarta)
  */
 function formatDateTime(dateInput, locale = 'id', includeTime = false) {
   if (!dateInput) return '-';
-  const d = (dateInput instanceof Date) ? dateInput : new Date(dateInput);
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
   if (isNaN(d.getTime())) return String(dateInput);
 
-  const lang = normalizeLocale(locale);
-  const tag = LOCALE_INTL_TAGS[lang] || 'id-ID';
+  const lang = config.normalizeLocale(locale);
+  const tag = config.LOCALE_INTL_TAGS[lang] || 'id-ID';
 
   const dateStr = new Intl.DateTimeFormat(tag, {
     day: 'numeric',
@@ -158,24 +184,64 @@ function formatDateTime(dateInput, locale = 'id', includeTime = false) {
 
   if (!includeTime) return dateStr;
 
-  const hours = String(d.getHours()).padStart(2, '0');
-  const minutes = String(d.getMinutes()).padStart(2, '0');
+  const timeParts = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta'
+  }).format(d);
   const timeSeparator = lang === 'id' ? '.' : ':';
-  return `${dateStr}, ${hours}${timeSeparator}${minutes} WIB`;
+  return `${dateStr}, ${timeParts.replace(':', timeSeparator)} WIB`;
 }
 
-module.exports = {
-  id,
-  en,
-  ms,
-  tl,
-  th,
-  CANONICAL_LOCALES,
+function getNamespaceBundle(namespace, locale = 'id') {
+  const sections = config.NAMESPACES[namespace];
+  if (!sections) return {};
+  const dict = loadDictionary(locale);
+  const bundle = {};
+  for (const sec of sections) {
+    if (dict && Object.prototype.hasOwnProperty.call(dict, sec)) {
+      bundle[sec] = dict[sec];
+    }
+  }
+  return bundle;
+}
+
+const exported = {
+  CANONICAL_LOCALES: config.CANONICAL_LOCALES,
+  PHASE1_LOCALES: config.PHASE1_LOCALES,
+  FUTURE_LOCALES: config.FUTURE_LOCALES,
+  LOCALE_INTL_TAGS: config.LOCALE_INTL_TAGS,
+  LOCALE_BCP47_TAGS: config.LOCALE_BCP47_TAGS,
+  FILIPINO_ADAPTER_MAP: config.FILIPINO_ADAPTER_MAP,
+  NAMESPACES: config.NAMESPACES,
+  SECTION_TO_NAMESPACE: config.SECTION_TO_NAMESPACE,
   dictionaries,
+  loadDictionary,
+  getNamespaceBundle,
+  getNamespaceForKey: config.getNamespaceForKey,
+  getLocaleMeta: config.getLocaleMeta,
+  getSupportedLocales: () => config.PHASE1_LOCALES.map(l => ({ ...l })),
+  getFutureLocales: () => config.FUTURE_LOCALES.map(l => ({ ...l })),
   t,
-  normalizeLocale,
-  parseStrictLocale,
+  normalizeLocale: config.normalizeLocale,
+  parseStrictLocale: config.parseStrictLocale,
   resolveRequestLocale,
+  resolveDefaultLocaleFromRequest: config.resolveDefaultLocaleFromRequest,
   formatCurrency,
-  formatDateTime
+  formatNumber,
+  formatDateTime,
+  getMissingKeyWarnings: config.getMissingKeyWarnings,
+  clearMissingKeyWarnings: config.clearMissingKeyWarnings
 };
+
+// Backwards-compatible lazy getters for direct dictionary imports: const { id, en } = require('./i18n')
+for (const code of config.CANONICAL_LOCALES) {
+  Object.defineProperty(exported, code, {
+    enumerable: true,
+    configurable: false,
+    get: () => loadDictionary(code)
+  });
+}
+
+module.exports = exported;

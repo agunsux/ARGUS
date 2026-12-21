@@ -1,0 +1,121 @@
+{
+  "locales": [
+    "id",
+    "en",
+    "th",
+    "vi",
+    "tl",
+    "ms",
+    "zh-Hans"
+  ],
+  "keyCount": 2295,
+  "bundleBaseUrl": "/js/i18n/locales",
+  "filipinoAlias": {
+    "publicTag": "fil-PH",
+    "canonicalKey": "tl"
+  },
+  "reservedFutureLocales": [
+    "km-KH",
+    "my-MM",
+    "lo-LA"
+  ],
+  "namespaces": [
+    "common",
+    "navigation",
+    "homepage",
+    "events",
+    "event-details",
+    "marketplace",
+    "seller",
+    "buyer",
+    "checkout",
+    "trust-and-safety",
+    "venue",
+    "authentication",
+    "account",
+    "notifications",
+    "disputes",
+    "faq",
+    "legal",
+    "footer"
+  ],
+  "supported": [
+    {
+      "code": "id",
+      "bcp47": "id-ID",
+      "hreflang": "id-ID",
+      "intlTag": "id-ID",
+      "name": "Indonesian",
+      "native": "Bahasa Indonesia",
+      "short": "ID",
+      "pill": "ID",
+      "dir": "ltr"
+    },
+    {
+      "code": "en",
+      "bcp47": "en",
+      "hreflang": "en",
+      "intlTag": "en-US",
+      "name": "English",
+      "native": "English",
+      "short": "EN",
+      "pill": "EN",
+      "dir": "ltr"
+    },
+    {
+      "code": "th",
+      "bcp47": "th-TH",
+      "hreflang": "th-TH",
+      "intlTag": "th-TH",
+      "name": "Thai",
+      "native": "ไทย",
+      "short": "TH",
+      "pill": "TH",
+      "dir": "ltr"
+    },
+    {
+      "code": "vi",
+      "bcp47": "vi-VN",
+      "hreflang": "vi-VN",
+      "intlTag": "vi-VN",
+      "name": "Vietnamese",
+      "native": "Tiếng Việt",
+      "short": "VI",
+      "pill": "VI",
+      "dir": "ltr"
+    },
+    {
+      "code": "tl",
+      "bcp47": "fil-PH",
+      "hreflang": "fil-PH",
+      "intlTag": "fil-PH",
+      "name": "Filipino",
+      "native": "Filipino",
+      "short": "FIL",
+      "pill": "FIL",
+      "dir": "ltr"
+    },
+    {
+      "code": "ms",
+      "bcp47": "ms-MY",
+      "hreflang": "ms-MY",
+      "intlTag": "ms-MY",
+      "name": "Malay",
+      "native": "Bahasa Melayu",
+      "short": "MS",
+      "pill": "MS",
+      "dir": "ltr"
+    },
+    {
+      "code": "zh-Hans",
+      "bcp47": "zh-Hans",
+      "hreflang": "zh-Hans",
+      "intlTag": "zh-Hans",
+      "name": "Simplified Chinese",
+      "native": "简体中文",
+      "short": "中文",
+      "pill": "中文",
+      "dir": "ltr"
+    }
+  ]
+}
