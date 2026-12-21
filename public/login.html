@@ -247,13 +247,13 @@
         <i class="fa-solid fa-envelope-circle-check" style="font-size: 48px; color: var(--primary); margin-bottom: 16px;"></i>
         <h2 style="font-size: 20px; font-weight: 800; margin: 0 0 8px;" data-i18n="auth.checkEmailTitle">Cek email Anda</h2>
         <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5;">
-          <span data-i18n="auth.checkEmailSubtitle">Kami telah mengirim magic link ke alamat email Anda di</span> <strong id="sentEmail">-</strong>.
+          <span data-i18n="auth.checkEmailSubtitle">Jika permintaan memenuhi syarat, periksa inbox</span> <strong id="sentEmail">-</strong>.
         </p>
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.5;">
           <span data-i18n="auth.linkValidity">Tautan ini hanya berlaku selama 15 menit.</span>
         </p>
         <div id="adminNotice" style="display: none; margin-bottom: 20px; padding: 12px; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 6px; font-size: 12px; color: #38bdf8; text-align: left;">
-          <i class="fa-solid fa-user-shield"></i> <strong>Akses Administrator:</strong> Tautan masuk administrator telah dikirim ke inbox <code>admin@tikum.app</code>. Anda juga dapat mengakses portal langsung di <a href="/admin/login" style="color: #38bdf8; text-decoration: underline; font-weight: 600;">Halaman Login Admin</a>.
+          <i class="fa-solid fa-user-shield"></i> <strong>Akses Administrator:</strong>  <a href="/admin/login" style="color: #38bdf8; text-decoration: underline; font-weight: 600;">Halaman Login Admin</a>.
         </div>
         <button class="auth-btn" style="background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color);" onclick="resetForm()">
           <span data-i18n="auth.resendOrChange">Kirim Ulang atau Ganti Email</span>
@@ -304,6 +304,7 @@
       if (!email) return;
 
       submitBtn.disabled = true;
+      const originalButton = submitBtn.innerHTML;
       submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Mengirim...</span>';
       statusBox.style.display = 'none';
 
@@ -324,7 +325,7 @@
           document.getElementById('loginFormView').style.display = 'none';
           document.getElementById('confirmationView').style.display = 'block';
         } else {
-          statusBox.textContent = data.error || data.message || 'Gagal mengirim magic link. Silakan coba lagi.';
+          statusBox.textContent = res.status === 503 ? (document.documentElement.lang.startsWith('en') ? 'Email service unavailable. Please try again later.' : 'Layanan email belum tersedia. Silakan coba lagi nanti.') : data.error || data.message || 'Gagal mengirim magic link. Silakan coba lagi.';
           statusBox.className = 'auth-status-box error';
           statusBox.style.display = 'block';
         }
@@ -334,7 +335,7 @@
         statusBox.style.display = 'block';
       } finally {
         submitBtn.disabled = false;
-        submitBtn.innerHTML = '<span>Kirim Magic Link</span> <i class="fa-solid fa-arrow-right"></i>';
+        submitBtn.innerHTML = originalButton;
       }
     }
 

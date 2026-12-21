@@ -98,3 +98,5 @@
 @media (prefers-reduced-motion:reduce){
   .store-drawer-backdrop,.store-drawer-panel,.store-nav-item{transition:none!important}
 }
+
+.tikum-lang-pair{display:inline-flex;align-items:center;flex:none;color:inherit}.tikum-lang-pair button{font:inherit;font-size:12px;font-weight:700;color:inherit;background:transparent;border:0;min-width:32px;min-height:44px;cursor:pointer}.tikum-lang-pair button+button{border-inline-start:1px solid currentColor}.tikum-lang-pair button[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}

@@ -294,13 +294,9 @@ class MagicLinkService {
     }
 
     if (normEmail === ADMIN_EMAIL || isAdminRole(existingIdentity?.role)) {
-      try {
-        const { AdminMagicLinkService } = require('./adminMagicLinkService');
-        const adminAuthService = new AdminMagicLinkService();
-        await adminAuthService.request(normEmail, ip);
-      } catch (err) {
-        console.error('[MagicLinkService] admin magic link request failed:', err.message);
-      }
+      const { AdminMagicLinkService } = require('./adminMagicLinkService');
+      const adminAuthService = new AdminMagicLinkService();
+      await adminAuthService.request(normEmail, ip);
       return { success: true, message: 'Jika identitas diizinkan, permintaan diproses. Penerimaan email belum dikonfirmasi.', email: normEmail };
     }
 
@@ -400,8 +396,10 @@ class MagicLinkService {
         ip: ip,
         token_id: tokenRecord.id
       }).catch(() => {});
+      if (!delivery?.success) throw new Error('EMAIL_UNAVAILABLE');
     } catch (sendErr) {
-      console.error('[UserAuth] provider acceptance failed');
+      console.error(JSON.stringify({ code: 'EMAIL_UNAVAILABLE', provider: emailService.provider.constructor.name, timestamp: new Date().toISOString() }));
+      throw Object.assign(new Error('Email service unavailable'), { code: 'EMAIL_UNAVAILABLE', status: 503 });
     }
 
     // Generic response preventing email enumeration — NEVER leaks raw token

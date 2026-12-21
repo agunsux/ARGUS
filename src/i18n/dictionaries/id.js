@@ -559,7 +559,7 @@ module.exports = {
     "sending": "Mengirim...",
     "autoCreateNote": "Jika Anda belum memiliki akun, akun baru akan otomatis dibuatkan secara aman saat verifikasi pertama.",
     "checkEmailTitle": "Cek email Anda",
-    "checkEmailSubtitle": "Kami telah mengirim magic link ke alamat email Anda di",
+    "checkEmailSubtitle": "Jika permintaan memenuhi syarat, periksa inbox",
     "linkValidity": "Tautan ini hanya berlaku selama 15 menit.",
     "resend": "Kirim Ulang Magic Link",
     "backToLogin": "Kembali ke Masuk",

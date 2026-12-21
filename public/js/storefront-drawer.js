@@ -68,6 +68,7 @@
       trigger.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = previousOverflow;
       const finish = () => {
+        if (isOpen()) return;
         overlay.setAttribute('aria-hidden', 'true');
         overlay.inert = true;
       };
@@ -144,12 +145,24 @@
 
     // Wire native-label language selectors inside drawer and footer so pages without header-shared.js also switch live.
     const langSelects = Array.from(document.querySelectorAll('#tikum-drawer-lang, #footerLangSelect, select[data-tikum-lang-select]'));
+    const shortcuts = document.querySelectorAll('[data-quick-lang]');
+    shortcuts.forEach(button => button.addEventListener('click', () => {
+      if (window.TikumI18n) {
+        window.TikumI18n.setLocale(button.dataset.quickLang, { syncUrl: true });
+        return;
+      }
+      const select = overlay.querySelector('[data-tikum-lang-select]');
+      if (!select) return;
+      select.value = button.dataset.quickLang;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
     const syncSelects = (code) => {
       const raw = String(code || '').toLowerCase();
       const norm = (raw === 'fil' || raw.indexOf('fil-') === 0 || raw.indexOf('tl-') === 0) ? 'tl'
         : (raw === 'zh' || raw === 'zh-cn' || raw === 'zh-sg' || raw.indexOf('zh-hans') === 0) ? 'zh-Hans'
         : (raw === 'in' || raw.indexOf('id-') === 0) ? 'id'
         : raw.split('-')[0];
+      shortcuts.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.quickLang === norm)));
       langSelects.forEach((sel) => {
         if (Array.from(sel.options).some((o) => o.value === norm)) sel.value = norm;
       });

@@ -10,7 +10,7 @@
 
 const { renderFooterHtml } = require('../config/businessProfile');
 const { t, normalizeLocale, getLocaleMeta, PHASE1_LOCALES } = require('../i18n');
-const { renderLocaleSelect } = require('../ui/sidebarStorefront');
+const { renderLocaleSelect, quickLanguages } = require('../ui/sidebarStorefront');
 const { buildLocalizedEventView } = require('./EventLocalizationService');
 const { isRegularPicArea } = require('../../public/js/pic-coverage');
 const { HEADER_VARIANTS, renderSharedHeadAssets, renderSharedFooterScripts, renderSharedHeader } = require('../ui/sharedHeader');
@@ -106,7 +106,7 @@ class EventSEOService {
   /**
    * Generates complete SSR HTML for the event landing page.
    */
-  static renderEventPageHtml(event, activeListings = [], relatedEvents = [], locale = 'id') {
+  static renderEventPageHtml(event, activeListings = [], relatedEvents = [], locale = 'id', signedIn = false) {
     const activeLocale = normalizeLocale(locale);
     const localeMeta = getLocaleMeta(activeLocale);
     const isEn = activeLocale !== 'id';
@@ -788,6 +788,7 @@ class EventSEOService {
 
     (async function checkEventListingsOwnership() {
       try {
+        if (!${Boolean(signedIn)} || !document.querySelector('.listing-action-cta')) return;
         const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
         if (!res.ok) return;
         const data = await res.json();
@@ -837,7 +838,7 @@ class EventSEOService {
         <a class="store-nav-item" href="/cara-kerja${activeLocale !== 'id' ? `?lang=${encodeURIComponent(localeMeta.bcp47)}` : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span data-i18n="footer.how">${t('footer.how', activeLocale)}</span></a>
         <a class="store-nav-item" href="/faq${activeLocale !== 'id' ? `?lang=${encodeURIComponent(localeMeta.bcp47)}` : ''}"><svg class="store-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span data-i18n="footer.faq">${t('footer.faq', activeLocale)}</span></a>
       </nav>
-      <div class="store-drawer-footer">
+      <div class="store-drawer-footer">${quickLanguages}
         <label class="store-lang-field" for="tikum-drawer-lang"><span class="store-lang-label">Bahasa / Language</span>${renderLocaleSelect('tikum-drawer-lang', activeLocale, 'store-lang-select')}</label>
         <button type="button" class="store-theme-toggle" data-store-theme aria-label="${activeLocale === 'id' ? 'Ganti tema terang atau gelap' : 'Toggle light or dark theme'}"><span aria-hidden="true" data-theme-icon>☀</span> <span data-theme-label>${activeLocale === 'id' ? 'Gelap' : 'Dark'}</span></button>
         <p>TIKUM · ${activeLocale === 'id' ? 'Harga wajar, aman sampai venue' : 'Fair prices, safe until the venue'}</p>

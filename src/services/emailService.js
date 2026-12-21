@@ -522,7 +522,7 @@ class EmailService {
         // Suppress audit log error to guarantee non-blocking secondary effect
       }
 
-      console.error(`[TIKUM:EmailService:SendError] Failed to send email to ${to}:`, err.message);
+      console.error(JSON.stringify({ provider: this.provider.name, code: 'SEND_ERROR', timestamp: new Date().toISOString() }));
       return errorResult;
     }
   }
