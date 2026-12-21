@@ -248,7 +248,7 @@ async function runTests() {
         type: 'email.received',
         created_at: new Date().toISOString(),
         data: {
-          message_id: 'msg-resend-inbound-101',
+          message_id: 'msg-inbound-101',
           from: 'Siti Aminah <siti@customer.id>',
           to: ['support@tikum.app'],
           subject: 'Pertanyaan Refund Tiket Synchronize',
@@ -266,7 +266,7 @@ async function runTests() {
       assert.strictEqual(res.json.success, true);
       assert.strictEqual(res.json.processed, 'INBOUND_STORED');
 
-      const stored = state.inbox_messages.find(m => m.message_id === 'msg-resend-inbound-101');
+      const stored = state.inbox_messages.find(m => m.message_id === 'msg-inbound-101');
       assert.ok(stored, 'Inbound email must exist in inbox_messages');
       assert.strictEqual(stored.sender_name, 'Siti Aminah');
       assert.strictEqual(stored.sender_email, 'siti@customer.id');
@@ -280,12 +280,12 @@ async function runTests() {
     // -------------------------------------------------------------------------
     await checkAsync('7. POST /api/email/webhook: Delivery events update state.email_logs (delivered & bounced)', async () => {
       // Simulate existing email log
-      const testEmailId = 'resend-test-deliv-999';
+      const testEmailId = 'smtp-test-deliv-999';
       state.email_logs.push({
         id: 'eml-test-999',
         message_id: testEmailId,
         provider_message_id: testEmailId,
-        provider: 'resend',
+        provider: 'purelymail',
         type: 'ORDER_CREATED',
         to: 'buyer@test.com',
         status: 'PENDING',

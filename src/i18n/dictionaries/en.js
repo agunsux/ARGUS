@@ -559,7 +559,7 @@ module.exports = {
     "sending": "Sending...",
     "autoCreateNote": "If you do not have an account yet, a new account will be created automatically upon first verification.",
     "checkEmailTitle": "Check your email",
-    "checkEmailSubtitle": "We sent a secure magic link to your email address at",
+    "checkEmailSubtitle": "If your request is eligible, check the inbox for",
     "linkValidity": "This link is valid for 15 minutes only.",
     "resend": "Resend Magic Link",
     "backToLogin": "Back to Sign In",

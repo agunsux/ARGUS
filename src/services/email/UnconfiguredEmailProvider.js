@@ -15,7 +15,7 @@ class UnconfiguredEmailProvider extends EmailProvider {
   /**
    * @param {string} [reason]
    */
-  constructor(reason = 'EMAIL_PROVIDER_NOT_CONFIGURED: RESEND_API_KEY is not configured in production environment') {
+  constructor(reason = 'EMAIL_PROVIDER_NOT_CONFIGURED: Purelymail SMTP credentials (SMTP_PASS or EMAIL_PASS) are not configured in production environment') {
     super('unconfigured');
     this.reason = reason;
   }

@@ -26,8 +26,8 @@ class AdminMagicLinkService {
     await this.store.issue(user.id, tokenHash);
     // Fragment is not sent in HTTP request URLs, access logs, or Referer headers.
     const link = `${require('../config/authOrigin').authOrigin()}/admin/login#token=${token}`;
+    const provider = this.provider || resolveEmailProvider();
     try {
-      const provider = this.provider || resolveEmailProvider();
       const fromAddress = process.env.EMAIL_FROM || (process.env.NODE_ENV === 'test' ? 'TIKUM <no-reply@tikum.app>' : 'TIKUM Admin <admin@tikum.app>');
       const result = await provider.send({ from: fromAddress, to: ADMIN_EMAIL,
         subject: 'TIKUM administrator sign-in',
@@ -41,8 +41,8 @@ class AdminMagicLinkService {
       return ACCEPTED;
     } catch (_) {
       await this.store.cancel(tokenHash).catch(() => {});
-      console.error('[AdminAuth] provider acceptance failed; token cancelled');
-      return ACCEPTED;
+      console.error(JSON.stringify({ code: 'ADMIN_EMAIL_UNAVAILABLE', provider: provider.constructor.name, timestamp: new Date().toISOString() }));
+      throw failure('ADMIN_EMAIL_UNAVAILABLE', 503);
     }
   }
   async verify(token, ip, oldToken) {

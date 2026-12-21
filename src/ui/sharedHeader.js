@@ -337,6 +337,7 @@ function renderSharedHeader(options = {}) {
         ${desktopLinksHtml}
       </nav>
       <div class="nav-controls" style="display:inline-flex; align-items:center; gap:8px;">
+        ${storefrontDrawer ? require('./sidebarStorefront').quickLanguages : ''}
         ${authBtnHtml}
         <button id="${langBtnId}" type="button" class="lang-toggle-btn tikum-lang-btn" data-active-lang="${lang}" aria-label="Select Language (${meta.native})" title="${meta.native}">${meta.native}</button>
       </div>

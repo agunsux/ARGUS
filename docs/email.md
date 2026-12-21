@@ -9,10 +9,9 @@
 Tikum requires a production-grade, coherent email system built around `@tikum.app` as its official institutional identity. A critical architectural distinction is enforced throughout:
 
 > [!IMPORTANT]
-> **API Sending vs. Inbound Routing vs. Real Human Inbox**
-> - **Resend**: Transactional and application delivery engine (API outbound & webhook inbound relay). Resend does *not* provide an IMAP/POP3 webmail mailbox for humans.
-> - **Cloudflare Email Routing**: Inbound DNS MX routing & forwarding engine. Forwarding alone is *not* a mailbox.
-> - **Real Human Inbox**: Operational surface where support staff can open incoming emails, view threads, and send direct replies as `@tikum.app`.
+> **Sole Official Email Provider: Purelymail SMTP**
+> - **Purelymail SMTP (`smtp.purelymail.com:465`, SSL/TLS)**: Sole transactional outbound email provider and mailbox host for `admin@tikum.app` (Resend has been removed completely).
+> - **Real Human Inbox**: Operational surface where support staff can open incoming inquiries in `/admin?tab=inbox` and reply via `@tikum.app`.
 > - **No Gmail Dependency**: Gmail is strictly prohibited as the primary customer-facing email infrastructure.
 
 ---
@@ -181,9 +180,13 @@ Store in production deployment environment (Vercel / Cloud Run / VPS). **Never c
 # Server Runtime
 NODE_ENV=production
 
-# Transactional Email (Resend API)
-RESEND_API_KEY=re_your_api_key_here
-EMAIL_FROM="TIKUM <support@tikum.app>"
+# Transactional Email (Purelymail SMTP)
+SMTP_HOST=smtp.purelymail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=admin@tikum.app
+SMTP_PASS=your_purelymail_app_password
+EMAIL_FROM="TIKUM <admin@tikum.app>"
 EMAIL_REPLY_TO=support@tikum.app
 EMAIL_SUPPORT=support@tikum.app
 EMAIL_ADMIN=admin@tikum.app

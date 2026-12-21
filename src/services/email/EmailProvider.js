@@ -6,7 +6,7 @@
 
 class EmailProvider {
   /**
-   * @param {string} name - Name of the provider (e.g. 'resend', 'test')
+   * @param {string} name - Name of the provider (e.g. 'purelymail', 'test')
    */
   constructor(name = 'base') {
     if (new.target === EmailProvider) {

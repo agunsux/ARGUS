@@ -438,8 +438,8 @@ router.get('/events/:slug', (req, res, next) => {
     return true;
   });
 
-  const html = EventSEOService.renderEventPageHtml(event, listings, related, locale);
-  res.type('html').send(html);
+  const html = EventSEOService.renderEventPageHtml(event, listings, related, locale, Boolean(req.user));
+  res.vary('Cookie').set('Cache-Control', 'private, no-store').type('html').send(html);
 });
 
 /**

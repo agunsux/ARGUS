@@ -183,22 +183,22 @@ router.post('/contact', async (req, res) => {
 });
 
 // -----------------------------------------------------------------------------
-// 2. WEBHOOK: POST /api/email/webhook (Resend Delivery Events & Inbound)
+// 2. WEBHOOK: POST /api/email/webhook (Email Delivery Events & Inbound)
 // -----------------------------------------------------------------------------
 router.post('/email/webhook', async (req, res) => {
   try {
-    const webhookSecret = process.env.EMAIL_WEBHOOK_SECRET || process.env.RESEND_WEBHOOK_SECRET;
+    const webhookSecret = process.env.EMAIL_WEBHOOK_SECRET;
 
     // Cryptographic signature check if webhookSecret configured
     if (webhookSecret) {
-      const svixSignature = req.headers['svix-signature'] || req.headers['x-resend-signature'];
-      if (!svixSignature) {
+      const signature = req.headers['x-email-signature'] || req.headers['svix-signature'];
+      if (!signature) {
         return res.status(401).json({ error: 'Missing webhook signature header', code: 'UNAUTHORIZED' });
       }
       // Basic token / HMAC verification
       const rawBody = req.rawBody ? req.rawBody.toString() : JSON.stringify(req.body);
       const computedHmac = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');
-      if (!svixSignature.includes(computedHmac) && svixSignature !== webhookSecret) {
+      if (!signature.includes(computedHmac) && signature !== webhookSecret) {
         return res.status(401).json({ error: 'Invalid webhook signature', code: 'SIGNATURE_MISMATCH' });
       }
     }

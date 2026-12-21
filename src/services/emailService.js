@@ -1,23 +1,20 @@
 /**
  * Centralized TIKUM Email Service
  * 
- * Free-tier transactional email delivery via Resend API (Zero-Cost First: Rp0/mo)
- * with Cloudflare Email Routing for inbound addresses.
+ * Transactional email delivery via Purelymail SMTP (smtp.purelymail.com:465)
  *
  * Invariants & Features:
  * - Single application-level EmailService abstraction.
- * - Provider abstraction (EmailProvider └── ResendEmailProvider / TestEmailProvider).
+ * - Provider abstraction (EmailProvider └── SmtpEmailProvider / TestEmailProvider / UnconfiguredEmailProvider).
  * - Deterministic idempotency tracking (checked against state.audit_logs, state.notifications & processedKeys).
  * - Non-blocking secondary effect guarantee (email failures never rollback or mutate orders/payments/escrows).
- * - Free-tier guardrails (max 100/day, max 3,000/mo) preventing paid overages.
+ * - Daily/monthly quota guardrails preventing accidental send storms.
  * - Strict environment separation (Production fails safely as NOT_CONFIGURED; never simulates delivery).
- * - In NODE_ENV=test, never makes real HTTP requests to Resend.
+ * - In NODE_ENV=test, never makes real network requests to Purelymail SMTP.
  * - Strict sender and recipient validation (CRLF injection prevention, anti-spoofing).
  * - Structured email logging marked with @PERSISTENCE_BOUNDARY (zero secrets logged).
  */
 
-const https = require('https');
-const { URL } = require('url');
 const { v4: uuidv4 } = require('uuid');
 const { state, recordAuditLog } = require('../database');
 const { businessProfile } = require('../config/businessProfile');
@@ -30,11 +27,10 @@ const {
 } = require('./emailTemplates');
 const {
   EmailProvider,
-  ResendEmailProvider,
+  SmtpEmailProvider,
   TestEmailProvider,
   UnconfiguredEmailProvider,
-  resolveEmailProvider,
-  RESEND_API_URL
+  resolveEmailProvider
 } = require('./email');
 
 // Email identities and defaults
@@ -140,7 +136,7 @@ function recordStructuredEmailLog({
     id,
     email_id: id,
     message_id: providerMessageId || null,
-    provider: provider || 'resend',
+    provider: provider || 'purelymail',
     type: template || 'CUSTOM',
     template: template || 'CUSTOM',
     from: sanitizeHeader(from || DEFAULT_SUPPORT_FROM),
@@ -263,15 +259,6 @@ class EmailService {
   }
 
   /**
-   * Direct HTTP dispatcher preserved for backwards-compatibility with test suites
-   * that mock emailService._sendViaResend directly
-   */
-  _sendViaResend({ from, to, subject, html, text, replyTo, idempotencyKey, apiKey }) {
-    const provider = this.provider instanceof ResendEmailProvider ? this.provider : new ResendEmailProvider();
-    return provider._dispatchHttps({ from, to, subject, html, text, replyTo, idempotencyKey, apiKey });
-  }
-
-  /**
    * Main transactional email dispatch method
    * NON-BLOCKING GUARANTEE: Never throws or interrupts caller execution flow
    */
@@ -288,9 +275,6 @@ class EmailService {
   }) {
     this._checkAndRotateQuotas();
 
-    const isProd = process.env.NODE_ENV === 'production';
-    const isTest = process.env.NODE_ENV === 'test';
-    const apiKey = process.env.RESEND_API_KEY;
     const emailId = `eml-${uuidv4()}`;
     const now = new Date().toISOString();
 
@@ -321,7 +305,7 @@ class EmailService {
           emailId,
           template: template || 'CUSTOM',
           recipient: to,
-          provider: this.provider?.name || 'resend',
+          provider: this.provider?.name || 'purelymail',
           status: 'IDEMPOTENT_SKIPPED',
           createdAt: now
         });
@@ -347,7 +331,7 @@ class EmailService {
           emailId,
           template: template || 'CUSTOM',
           recipient: to,
-          provider: this.provider?.name || 'resend',
+          provider: this.provider?.name || 'purelymail',
           status: 'QUOTA_EXCEEDED',
           createdAt: now,
           failureReason: quotaErr
@@ -380,45 +364,16 @@ class EmailService {
       const effectiveFrom = resolveAndValidateSender(sender, defaultSender);
       const effectiveReplyTo = sanitizeHeader(replyTo || process.env.EMAIL_REPLY_TO || SUPPORT_EMAIL);
 
-      // 6. Dispatch through Provider
-      let dispatchResult;
-
-      // Compatibility bridge: if _sendViaResend is monkey-patched in tests, use monkey-patched method
-      if (this._sendViaResend !== EmailService.prototype._sendViaResend) {
-        try {
-          const res = await this._sendViaResend({
-            from: effectiveFrom,
-            to,
-            subject: renderedSubject,
-            html: renderedHtml,
-            text: renderedText,
-            replyTo: effectiveReplyTo,
-            idempotencyKey,
-            apiKey
-          });
-          dispatchResult = {
-            success: true,
-            status: 'DELIVERED',
-            provider: 'resend',
-            id: res?.body?.id || `resend-${Date.now()}`,
-            delivered: true,
-            to,
-            idempotencyKey
-          };
-        } catch (resendErr) {
-          throw resendErr;
-        }
-      } else {
-        dispatchResult = await this.provider.send({
-          from: effectiveFrom,
-          to,
-          subject: renderedSubject,
-          html: renderedHtml,
-          text: renderedText,
-          replyTo: effectiveReplyTo,
-          idempotencyKey
-        });
-      }
+      // 6. Dispatch through configured Provider (Purelymail SMTP / Test / Unconfigured)
+      const dispatchResult = await this.provider.send({
+        from: effectiveFrom,
+        to,
+        subject: renderedSubject,
+        html: renderedHtml,
+        text: renderedText,
+        replyTo: effectiveReplyTo,
+        idempotencyKey
+      });
 
       // 7. Handle Dispatch Result
       if (dispatchResult.success) {
@@ -505,7 +460,7 @@ class EmailService {
         emailId,
         template: template || 'CUSTOM',
         recipient: to,
-        provider: this.provider?.name || 'resend',
+        provider: this.provider?.name || 'purelymail',
         status: 'FAILED',
         createdAt: now,
         failureReason: err.message
@@ -522,7 +477,7 @@ class EmailService {
         // Suppress audit log error to guarantee non-blocking secondary effect
       }
 
-      console.error(`[TIKUM:EmailService:SendError] Failed to send email to ${to}:`, err.message);
+      console.error(JSON.stringify({ provider: this.provider.name, code: 'SEND_ERROR', timestamp: new Date().toISOString() }));
       return errorResult;
     }
   }
@@ -996,18 +951,18 @@ class EmailService {
 
   getTelemetry() {
     this._checkAndRotateQuotas();
-    const hasKey = Boolean(process.env.RESEND_API_KEY);
+    const hasSmtpCredentials = Boolean((process.env.SMTP_PASS || process.env.EMAIL_PASS || '').trim());
     const isProd = process.env.NODE_ENV === 'production';
 
     let status = 'SANDBOX';
-    if (hasKey) {
+    if (hasSmtpCredentials) {
       status = 'CONFIGURED';
     } else if (isProd) {
       status = 'NOT_CONFIGURED';
     }
 
     return {
-      provider: `Resend Free (${this.provider?.name || 'resend'})`,
+      provider: `Purelymail SMTP (${this.provider?.name || 'purelymail'})`,
       status,
       fromAddress: process.env.EMAIL_FROM || DEFAULT_FROM,
       adminFromAddress: EMAIL_ADMIN_FROM,
@@ -1023,7 +978,7 @@ class EmailService {
       dailyCount: this.dailyCount,
       monthlyCount: this.monthlyCount,
       quotaLimits: QUOTA_LIMITS,
-      hasApiKey: hasKey,
+      hasSmtpCredentials,
       emailLogsCount: (state.email_logs || []).length
     };
   }

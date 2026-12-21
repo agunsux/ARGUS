@@ -25,6 +25,8 @@ function renderLocaleSelect(id, locale, cls = 'store-lang-select') {
   return `<select id="${esc(id)}" class="${esc(cls)}" data-tikum-lang-select aria-label="Pilih bahasa / Select language">${options}</select>`;
 }
 
+const quickLanguages = '<div class="tikum-lang-pair" role="group" aria-label="Bahasa / Language"><button type="button" data-quick-lang="id" aria-label="Bahasa Indonesia">ID</button><button type="button" data-quick-lang="en" aria-label="English">EN</button></div>';
+
 function renderSidebarHeader(locale = 'id', signedIn = false, { language = true } = {}) {
   const active = normalizeLocale(locale);
   const meta = getLocaleMeta(active);
@@ -33,6 +35,7 @@ function renderSidebarHeader(locale = 'id', signedIn = false, { language = true 
     <button type="button" id="tikum-hamburger-btn" class="store-hamburger" aria-controls="tikum-left-sidebar" aria-expanded="false" aria-label="Menu TIKUM">☰</button>
     <a href="/" class="store-logo">${logo}</a>
     <nav class="desktop-links" aria-label="Navigasi utama">${['events', 'how', 'faq'].map(name => link(name, active)).join('')}</nav>
+    ${quickLanguages}
     ${language ? `<button type="button" id="btnLangToggle" class="lang-toggle-btn theme-button" data-active-lang="${esc(active)}" aria-label="Bahasa / Language (${esc(meta.native)})" title="${esc(meta.native)}">${esc(meta.native)}</button>` : ''}
     ${link('account', active, 'desktop-login', signedIn)}${link('sell', active, 'store-cta')}
   </div></header>
@@ -40,7 +43,7 @@ function renderSidebarHeader(locale = 'id', signedIn = false, { language = true 
     <div class="store-drawer-backdrop"></div><div class="store-drawer-panel">
       <div class="store-drawer-head"><a href="/" class="store-drawer-logo">${logo}</a><button type="button" id="tikum-drawer-close" class="store-drawer-close" aria-label="Tutup menu">×</button></div>
       <nav class="store-drawer-nav" aria-label="Navigasi utama">${['home', 'sell', 'archive', 'account', 'how', 'faq'].map(name => link(name, active, `store-nav-item${name === 'sell' ? ' store-nav-accent' : ''}`, signedIn)).join('')}</nav>
-      <div class="store-drawer-footer">
+      <div class="store-drawer-footer">${quickLanguages}
         <label class="store-lang-field" for="tikum-drawer-lang"><span class="store-lang-label" data-i18n="settings.language">Bahasa / Language</span>${renderLocaleSelect('tikum-drawer-lang', active, 'store-lang-select')}</label>
         <button type="button" class="store-theme-toggle" data-store-theme><span data-theme-icon aria-hidden="true"></span><span data-theme-label>Tema / Theme</span></button>
       </div>
@@ -66,4 +69,4 @@ function renderSidebarTemplate(template, { locale = 'id', signedIn = false } = {
     .replace('<!-- TIKUM_SIDEBAR_FOOTER -->', () => renderSidebarFooter(active));
 }
 
-module.exports = { renderSidebarHeader, renderSidebarFooter, renderSidebarTemplate, renderLocaleSelect, styles, themeScript, drawerScript };
+module.exports = { quickLanguages, renderSidebarHeader, renderSidebarFooter, renderSidebarTemplate, renderLocaleSelect, styles, themeScript, drawerScript };

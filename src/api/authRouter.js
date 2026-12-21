@@ -911,6 +911,8 @@ router.post('/password-reset/confirm', async (req, res) => {
  */
 router.post('/magic-link', async (req, res) => {
   const { email, redirectUrl } = req.body || {};
+  const { resolveRequestLocale } = require('../i18n');
+  const locale = resolveRequestLocale(req);
   const ip = req.ip || req.connection?.remoteAddress || '127.0.0.1';
   const userAgent = req.headers['user-agent'] || null;
 
@@ -919,7 +921,8 @@ router.post('/magic-link', async (req, res) => {
       email,
       ip,
       userAgent,
-      redirectUrl
+      redirectUrl,
+      lang: locale
     });
 
     res.status(200).json(result);

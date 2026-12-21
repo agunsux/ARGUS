@@ -271,7 +271,7 @@ class MagicLinkService {
    * Generates secure token, stores token hash in durable UserRepository & local state, dispatches email.
    * Prevents user enumeration by always returning uniform generic response.
    */
-  static async requestMagicLink({ email, ip = '127.0.0.1', userAgent = null, redirectUrl = '/' }) {
+  static async requestMagicLink({ email, ip = '127.0.0.1', userAgent = null, redirectUrl = '/', lang = 'id' }) {
     if (!this.validateEmail(email)) {
       const err = new Error('Invalid email address format');
       err.code = 'INVALID_EMAIL';
@@ -294,13 +294,9 @@ class MagicLinkService {
     }
 
     if (normEmail === ADMIN_EMAIL || isAdminRole(existingIdentity?.role)) {
-      try {
-        const { AdminMagicLinkService } = require('./adminMagicLinkService');
-        const adminAuthService = new AdminMagicLinkService();
-        await adminAuthService.request(normEmail, ip);
-      } catch (err) {
-        console.error('[MagicLinkService] admin magic link request failed:', err.message);
-      }
+      const { AdminMagicLinkService } = require('./adminMagicLinkService');
+      const adminAuthService = new AdminMagicLinkService();
+      await adminAuthService.request(normEmail, ip);
       return { success: true, message: 'Jika identitas diizinkan, permintaan diproses. Penerimaan email belum dikonfirmasi.', email: normEmail };
     }
 
@@ -361,34 +357,47 @@ class MagicLinkService {
       });
     }
 
-    // 2. Outbound transactional email dispatch via EmailService
+    // 2. Outbound transactional email dispatch via EmailService (honors caller locale: id vs international en)
+    const isEnMail = String(lang || 'id').toLowerCase() !== 'id';
+    const mailSubject = isEnMail ? 'Your Tikum sign-in link' : 'Tautan masuk Tikum Anda';
+    const mailHeading = isEnMail ? 'Sign in to Tikum' : 'Masuk ke Tikum';
+    const mailIntro = isEnMail
+      ? 'Sign in to your Tikum account using the button below.'
+      : 'Masuk ke akun Tikum Anda dengan tombol berikut.';
+    const mailCta = isEnMail ? 'SIGN IN TO TIKUM' : 'MASUK KE TIKUM';
+    const mailExpiry = isEnMail
+      ? 'This link is valid for 15 minutes and can only be used once.'
+      : 'Link ini hanya berlaku selama 15 menit dan hanya dapat digunakan sekali.';
+    const mailIgnore = isEnMail
+      ? 'If you did not request this link, please ignore this email.'
+      : 'Jika Anda tidak meminta link ini, abaikan email ini.';
     try {
       const delivery = await emailService.sendEmail({
         to: normEmail,
-        subject: 'Your Tikum login link',
+        subject: mailSubject,
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 540px; margin: 0 auto; padding: 32px 20px; color: #111827;">
             <div style="margin-bottom: 24px;">
               <span style="font-weight: 800; font-size: 20px; letter-spacing: -0.03em; color: #1DB954;">TIKUM</span>
             </div>
-            <h1 style="font-size: 20px; font-weight: 700; margin: 0 0 16px; color: #111827;">Masuk ke Tikum</h1>
+            <h1 style="font-size: 20px; font-weight: 700; margin: 0 0 16px; color: #111827;">${mailHeading}</h1>
             <p style="font-size: 15px; line-height: 1.6; color: #4B5563; margin: 0 0 24px;">
-              Masuk ke akun Tikum Anda dengan tombol berikut.
+              ${mailIntro}
             </p>
             <div style="margin: 28px 0;">
               <a href="${magicLinkUrl}" style="background-color: #1DB954; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 6px; font-weight: 600; font-size: 15px; display: inline-block;">
-                MASUK KE TIKUM
+                ${mailCta}
               </a>
             </div>
             <p style="font-size: 13px; color: #6B7280; line-height: 1.5; margin: 24px 0 8px;">
-              Link ini hanya berlaku selama 15 menit dan hanya dapat digunakan sekali.
+              ${mailExpiry}
             </p>
             <p style="font-size: 13px; color: #9CA3AF; line-height: 1.5; margin: 0;">
-              Jika Anda tidak meminta link ini, abaikan email ini.
+              ${mailIgnore}
             </p>
           </div>
         `,
-        text: `Masuk ke akun Tikum Anda dengan tombol berikut.\n\nMASUK KE TIKUM: ${magicLinkUrl}\n\nLink ini hanya berlaku selama 15 menit dan hanya dapat digunakan sekali.\nJika Anda tidak meminta link ini, abaikan email ini.`
+        text: `${mailIntro}\n\n${mailCta}: ${magicLinkUrl}\n\n${mailExpiry}\n${mailIgnore}`
       });
 
       // Provider acceptance is neither delivery nor mailbox receipt.
@@ -400,8 +409,10 @@ class MagicLinkService {
         ip: ip,
         token_id: tokenRecord.id
       }).catch(() => {});
+      if (!delivery?.success) throw new Error('EMAIL_UNAVAILABLE');
     } catch (sendErr) {
-      console.error('[UserAuth] provider acceptance failed');
+      console.error(JSON.stringify({ code: 'EMAIL_UNAVAILABLE', provider: emailService.provider.constructor.name, timestamp: new Date().toISOString() }));
+      throw Object.assign(new Error('Email service unavailable'), { code: 'EMAIL_UNAVAILABLE', status: 503 });
     }
 
     // Generic response preventing email enumeration — NEVER leaks raw token

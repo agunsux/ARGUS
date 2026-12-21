@@ -1,8 +1,8 @@
 /**
- * TIKUM & ARGUS — Comprehensive Email Infrastructure Test Suite (Cloudflare + Resend)
+ * TIKUM & ARGUS — Comprehensive Email Infrastructure Test Suite (Purelymail SMTP Only)
  * 
  * Verifies all 17 required checks from EPIC: TIKUM EMAIL INFRASTRUCTURE
- * 1. Resend provider loads correctly
+ * 1. Purelymail SMTP provider loads correctly
  * 2. Missing API key fails safely
  * 3. Production provider never runs in NODE_ENV=test
  * 4. Test provider captures outbound email
@@ -39,11 +39,10 @@ const {
 } = require('./src/services/emailService');
 const {
   EmailProvider,
-  ResendEmailProvider,
+  SmtpEmailProvider,
   TestEmailProvider,
   UnconfiguredEmailProvider,
-  resolveEmailProvider,
-  RESEND_API_URL
+  resolveEmailProvider
 } = require('./src/services/email');
 const {
   renderTemplate,
@@ -141,30 +140,34 @@ async function runTests() {
     emailService.resetState();
 
     // -------------------------------------------------------------------------
-    // 1. Resend provider loads correctly
+    // 1. Purelymail SMTP provider loads correctly
     // -------------------------------------------------------------------------
-    check('1. Resend provider loads correctly with provider boundary interface', () => {
-      const provider = new ResendEmailProvider({ apiKey: 're_test_dummy' });
-      assert.ok(provider instanceof EmailProvider, 'ResendEmailProvider must inherit from EmailProvider');
-      assert.strictEqual(provider.name, 'resend');
-      assert.strictEqual(provider.apiUrl, 'https://api.resend.com/emails');
-      assert.strictEqual(provider.getApiKey(), 're_test_dummy');
+    check('1. Purelymail SMTP provider loads correctly with provider boundary interface', () => {
+      const provider = new SmtpEmailProvider({ pass: 'smtp_test_dummy' });
+      assert.ok(provider instanceof EmailProvider, 'SmtpEmailProvider must inherit from EmailProvider');
+      assert.strictEqual(provider.name, 'purelymail');
+      assert.strictEqual(provider.host, 'smtp.purelymail.com');
+      assert.strictEqual(provider.port, 465);
+      assert.strictEqual(provider.secure, true);
+      assert.strictEqual(provider.isConfigured(), true);
     });
 
     // -------------------------------------------------------------------------
-    // 2. Missing API key fails safely (FAIL CLOSED in production)
+    // 2. Missing SMTP credentials fail safely (FAIL CLOSED in production)
     // -------------------------------------------------------------------------
-    await checkAsync('2. Missing API key fails safely in production (NOT_CONFIGURED, never simulates delivery)', async () => {
+    await checkAsync('2. Missing SMTP credentials fail safely in production (NOT_CONFIGURED, never simulates delivery)', async () => {
       const originalEnv = process.env.NODE_ENV;
-      const originalKey = process.env.RESEND_API_KEY;
+      const originalSmtpPass = process.env.SMTP_PASS;
+      const originalEmailPass = process.env.EMAIL_PASS;
       try {
         process.env.NODE_ENV = 'production';
-        delete process.env.RESEND_API_KEY;
+        delete process.env.SMTP_PASS;
+        delete process.env.EMAIL_PASS;
 
         // A. Direct provider instantiation fails closed
-        const provider = new ResendEmailProvider();
+        const provider = new SmtpEmailProvider();
         const result = await provider.send({
-          from: 'TIKUM <no-reply@tikum.app>',
+          from: 'TIKUM <admin@tikum.app>',
           to: 'buyer@example.com',
           subject: 'Test Subject',
           text: 'Body text'
@@ -172,19 +175,17 @@ async function runTests() {
 
         assert.strictEqual(result.success, false);
         assert.strictEqual(result.status, 'NOT_CONFIGURED');
-        assert.strictEqual(result.code, 'EMAIL_PROVIDER_NOT_CONFIGURED');
+        assert.strictEqual(result.code, 'SMTP_CREDENTIALS_MISSING');
         assert.strictEqual(result.delivered, false);
-        assert.ok(result.error.includes('RESEND_API_KEY is not configured'));
-        assert.ok(result.error.includes('EMAIL_PROVIDER_NOT_CONFIGURED'));
 
-        // B. Factory resolution in production without key: FAILS CLOSED
+        // B. Factory resolution in production without SMTP credentials: FAILS CLOSED
         const resolvedProd = resolveEmailProvider({ NODE_ENV: 'production' });
         assert.ok(!(resolvedProd instanceof TestEmailProvider), 'Production MUST NEVER instantiate TestEmailProvider');
-        assert.ok(resolvedProd instanceof UnconfiguredEmailProvider, 'Production without key must instantiate UnconfiguredEmailProvider');
+        assert.ok(resolvedProd instanceof UnconfiguredEmailProvider, 'Production without SMTP_PASS must instantiate UnconfiguredEmailProvider');
         assert.strictEqual(resolvedProd.name, 'unconfigured');
 
         const resolvedResult = await resolvedProd.send({
-          from: 'TIKUM <no-reply@tikum.app>',
+          from: 'TIKUM <admin@tikum.app>',
           to: 'buyer@example.com',
           subject: 'Test Subject',
           text: 'Body text'
@@ -194,21 +195,31 @@ async function runTests() {
         assert.strictEqual(resolvedResult.code, 'EMAIL_PROVIDER_NOT_CONFIGURED');
         assert.strictEqual(resolvedResult.delivered, false);
 
-        // C. Factory resolution in development without key: sandbox TestEmailProvider is acceptable
+        // C. Factory resolution in development without credentials: sandbox TestEmailProvider is acceptable
         const resolvedDev = resolveEmailProvider({ NODE_ENV: 'development' });
-        assert.ok(resolvedDev instanceof TestEmailProvider, 'Development without key may instantiate TestEmailProvider');
+        assert.ok(resolvedDev instanceof TestEmailProvider, 'Development without credentials may instantiate TestEmailProvider');
 
-        // D. Factory resolution in production with key: instantiates ResendEmailProvider
-        const resolvedWithKey = resolveEmailProvider({ NODE_ENV: 'production', RESEND_API_KEY: 're_valid_looking_key' });
-        assert.ok(resolvedWithKey instanceof ResendEmailProvider, 'Production with key must instantiate ResendEmailProvider');
-        assert.strictEqual(resolvedWithKey.getApiKey(), 're_valid_looking_key');
+        // D. Factory resolution in production with SMTP_PASS: instantiates SmtpEmailProvider (Purelymail only)
+        const resolvedWithSmtp = resolveEmailProvider({
+          NODE_ENV: 'production',
+          SMTP_HOST: 'smtp.purelymail.com',
+          SMTP_PORT: '465',
+          SMTP_USER: 'admin@tikum.app',
+          SMTP_PASS: 'smtp_valid_looking_pass'
+        });
+        assert.ok(resolvedWithSmtp instanceof SmtpEmailProvider, 'Production with SMTP_PASS must instantiate SmtpEmailProvider');
+        assert.strictEqual(resolvedWithSmtp.name, 'purelymail');
 
-        // E. Factory resolution in test: instantiates TestEmailProvider (network isolation)
-        const resolvedTest = resolveEmailProvider({ NODE_ENV: 'test' });
+        // E. Factory resolution ignores legacy RESEND_API_KEY in production (Purelymail-only)
+        const resolvedResendIgnored = resolveEmailProvider({ NODE_ENV: 'production', RESEND_API_KEY: 're_legacy_ignored' });
+        assert.ok(resolvedResendIgnored instanceof UnconfiguredEmailProvider, 'Legacy RESEND_API_KEY must be ignored and fail closed');
+
+        // F. Factory resolution in test: instantiates TestEmailProvider (network isolation)
+        const resolvedTest = resolveEmailProvider({ NODE_ENV: 'test', SMTP_PASS: 'smtp_test_pass' });
         assert.ok(resolvedTest instanceof TestEmailProvider, 'Test environment must instantiate TestEmailProvider');
 
-        // F. EmailService fail-closed invocation in production
-        emailService.setProvider(null); // Clear any explicit mock override
+        // G. EmailService fail-closed invocation in production
+        emailService.setProvider(null);
         const svcResult = await emailService.sendEmail({
           to: 'buyer@example.com',
           template: 'ACCOUNT_WELCOME',
@@ -220,7 +231,10 @@ async function runTests() {
         assert.strictEqual(svcResult.delivered, false);
       } finally {
         process.env.NODE_ENV = originalEnv;
-        if (originalKey) process.env.RESEND_API_KEY = originalKey;
+        if (originalSmtpPass !== undefined) process.env.SMTP_PASS = originalSmtpPass;
+        else delete process.env.SMTP_PASS;
+        if (originalEmailPass !== undefined) process.env.EMAIL_PASS = originalEmailPass;
+        else delete process.env.EMAIL_PASS;
       }
     });
 
@@ -229,9 +243,9 @@ async function runTests() {
     // -------------------------------------------------------------------------
     await checkAsync('3. Production provider never makes live network requests in NODE_ENV=test', async () => {
       assert.strictEqual(process.env.NODE_ENV, 'test');
-      const provider = new ResendEmailProvider({ apiKey: 're_live_test_key' });
+      const provider = new SmtpEmailProvider({ pass: 'smtp_live_test_pass' });
       const result = await provider.send({
-        from: 'TIKUM <no-reply@tikum.app>',
+        from: 'TIKUM <admin@tikum.app>',
         to: 'target@example.com',
         subject: 'Sandbox Check',
         text: 'Sandbox content'
@@ -241,7 +255,7 @@ async function runTests() {
       assert.strictEqual(result.status, 'MOCKED');
       assert.strictEqual(result.isMock, true);
       assert.strictEqual(result.delivered, false);
-      assert.strictEqual(result.provider, 'resend');
+      assert.strictEqual(result.provider, 'purelymail');
     });
 
     // -------------------------------------------------------------------------
@@ -602,8 +616,7 @@ async function runTests() {
     // 17. Existing email tests remain green
     // -------------------------------------------------------------------------
     await checkAsync('17. Existing test_email_service.js suite runs and remains 100% green', async () => {
-      // Re-link ResendEmailProvider as default for existing test suite
-      emailService.setProvider(new ResendEmailProvider());
+      emailService.setProvider(null);
       const { runTests: runExistingSuite } = require('./test_email_service');
       await runExistingSuite();
     });

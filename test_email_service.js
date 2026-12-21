@@ -12,7 +12,7 @@
  * 8. Order notification dispatch (order created secondary effect)
  * 9. Payment notification dispatch (payment confirmed & escrow locked secondary effect)
  * 10. Non-blocking secondary effect isolation (email failure NEVER affects transaction state)
- * 11. Security isolation: RESEND_API_KEY never leaks to public endpoints, client files, or logs
+ * 11. Security isolation: SMTP_PASS never leaks to public endpoints, client files, or logs
  * 12. Free-tier protection: daily (100) and monthly (3,000) quota limits enforced at Rp0 cost
  * 13. Admin test endpoint security: authentication, admin-only authorization, rate limits, audit logs
  */
@@ -138,12 +138,12 @@ async function runTests() {
     // -------------------------------------------------------------
     // 2. Missing API key in non-production (sandbox mock mode)
     // -------------------------------------------------------------
-    await checkAsync('2. Non-production without API key enters sandbox mock mode', async () => {
+    await checkAsync('2. Non-production without SMTP_PASS enters sandbox mock mode', async () => {
       const originalEnv = process.env.NODE_ENV;
-      const originalKey = process.env.RESEND_API_KEY;
+      const originalPass = process.env.SMTP_PASS;
       try {
         process.env.NODE_ENV = 'test';
-        delete process.env.RESEND_API_KEY;
+        delete process.env.SMTP_PASS;
 
         const res = await emailService.sendEmail({
           to: 'buyer@example.com',
@@ -157,19 +157,22 @@ async function runTests() {
         assert.strictEqual(res.delivered, false);
       } finally {
         process.env.NODE_ENV = originalEnv;
-        if (originalKey) process.env.RESEND_API_KEY = originalKey;
+        if (originalPass !== undefined) process.env.SMTP_PASS = originalPass;
+        else delete process.env.SMTP_PASS;
       }
     });
 
     // -------------------------------------------------------------
-    // 3. Missing API key in production (fails safely as NOT_CONFIGURED)
+    // 3. Missing SMTP credentials in production (fails safely as NOT_CONFIGURED)
     // -------------------------------------------------------------
-    await checkAsync('3. Production without API key fails safely as NOT_CONFIGURED (never fakes delivery)', async () => {
+    await checkAsync('3. Production without SMTP_PASS fails safely as NOT_CONFIGURED (never fakes delivery)', async () => {
       const originalEnv = process.env.NODE_ENV;
-      const originalKey = process.env.RESEND_API_KEY;
+      const originalPass = process.env.SMTP_PASS;
+      const originalEmailPass = process.env.EMAIL_PASS;
       try {
         process.env.NODE_ENV = 'production';
-        delete process.env.RESEND_API_KEY;
+        delete process.env.SMTP_PASS;
+        delete process.env.EMAIL_PASS;
 
         const res = await emailService.sendEmail({
           to: 'buyer@example.com',
@@ -181,10 +184,13 @@ async function runTests() {
         assert.strictEqual(res.success, false);
         assert.strictEqual(res.status, 'NOT_CONFIGURED');
         assert.strictEqual(res.delivered, false);
-        assert.ok(res.error.includes('RESEND_API_KEY is not configured'));
+        assert.ok(res.error.includes('SMTP_PASS'));
       } finally {
         process.env.NODE_ENV = originalEnv;
-        if (originalKey) process.env.RESEND_API_KEY = originalKey;
+        if (originalPass !== undefined) process.env.SMTP_PASS = originalPass;
+        else delete process.env.SMTP_PASS;
+        if (originalEmailPass !== undefined) process.env.EMAIL_PASS = originalEmailPass;
+        else delete process.env.EMAIL_PASS;
       }
     });
 
@@ -338,17 +344,18 @@ async function runTests() {
     // 10. Non-blocking secondary effect isolation
     // -------------------------------------------------------------
     await checkAsync('10. Email failure never rolls back or mutates transaction/order state', async () => {
-      // Temporarily mock _sendViaResend to throw catastrophic network failure
-      const originalSend = emailService._sendViaResend;
-      const originalKey = process.env.RESEND_API_KEY;
-
-      try {
-        process.env.RESEND_API_KEY = 're_test_fake_key';
-        emailService._sendViaResend = async () => {
-          const networkErr = new Error('ECONNREFUSED: Connection to api.resend.com refused');
+      // Simulate catastrophic SMTP provider failure via provider seam
+      const failingProvider = {
+        name: 'purelymail',
+        async send() {
+          const networkErr = new Error('ECONNREFUSED: Connection to smtp.purelymail.com refused');
           networkErr.statusCode = 503;
           throw networkErr;
-        };
+        }
+      };
+
+      try {
+        emailService.setProvider(failingProvider);
 
         const activeListing = await createActiveListing('seller-1');
         const { order, escrow } = await EscrowService.createOrder({
@@ -377,27 +384,25 @@ async function runTests() {
         );
         assert.ok(failedLog, 'Email failure must be recorded in audit log without throwing');
       } finally {
-        emailService._sendViaResend = originalSend;
-        if (originalKey) process.env.RESEND_API_KEY = originalKey;
-        else delete process.env.RESEND_API_KEY;
+        emailService.setProvider(null);
       }
     });
 
     // -------------------------------------------------------------
-    // 11. Security check: API key isolation
+    // 11. Security check: SMTP_PASS isolation
     // -------------------------------------------------------------
-    await checkAsync('11. RESEND_API_KEY never leaks to public endpoints or client bundle', async () => {
-      process.env.RESEND_API_KEY = 're_secret_test_token_123456789';
+    await checkAsync('11. SMTP_PASS never leaks to public endpoints or client bundle', async () => {
+      process.env.SMTP_PASS = 'smtp_secret_test_token_123456789';
 
       // 1. Check /api/business-profile
       const bpRes = await request('/api/business-profile');
       assert.strictEqual(bpRes.statusCode, 200);
-      assert.ok(!bpRes.body.includes('re_secret_test_token_123456789'));
-      assert.ok(!bpRes.body.includes('RESEND_API_KEY'));
+      assert.ok(!bpRes.body.includes('smtp_secret_test_token_123456789'));
+      assert.ok(!bpRes.body.includes('SMTP_PASS'));
 
       // 2. Check /health
       const healthRes = await request('/health');
-      assert.ok(!healthRes.body.includes('re_secret_test_token_123456789'));
+      assert.ok(!healthRes.body.includes('smtp_secret_test_token_123456789'));
 
       // 3. Check /admin/email-status
       const adminUser = { id: 'admin-1', email: 'admin@tikum.app', role: 'ADMIN', name: 'Admin' };
@@ -409,10 +414,10 @@ async function runTests() {
       });
       assert.strictEqual(emailStatusRes.statusCode, 200);
       assert.strictEqual(emailStatusRes.json.email.status, 'CONFIGURED');
-      assert.strictEqual(emailStatusRes.json.email.hasApiKey, true);
-      assert.ok(!emailStatusRes.body.includes('re_secret_test_token_123456789'));
+      assert.strictEqual(emailStatusRes.json.email.hasSmtpCredentials, true);
+      assert.ok(!emailStatusRes.body.includes('smtp_secret_test_token_123456789'));
 
-      delete process.env.RESEND_API_KEY;
+      delete process.env.SMTP_PASS;
     });
 
     // -------------------------------------------------------------

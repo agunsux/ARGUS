@@ -265,7 +265,7 @@ async function runSuite() {
     // Simulate email provider failure
     const failingSend = emailService.sendEmail;
     emailService.sendEmail = async function() {
-      throw new Error('Simulated Resend API Network 500 Gateway Timeout');
+      throw new Error('Simulated Purelymail SMTP 500 Gateway Timeout');
     };
 
     try {

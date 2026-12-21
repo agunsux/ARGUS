@@ -249,6 +249,27 @@ async function openDrawer(page) {
 async function drawerAssertions(page, vw, theme, eventSlug) {
   const tag = `${vw}px ${theme}`;
 
+  const errors = [];
+  const onError = () => errors.push('page');
+  const onConsole = message => { if (message.type() === 'error') errors.push('console'); };
+  page.on('pageerror', onError);
+  page.on('console', onConsole);
+  await page.locator('header [data-quick-lang="en"]').click();
+  await page.waitForFunction(() => document.documentElement.lang.startsWith('en'));
+  for (const route of ['/login', ...(eventSlug ? [`/events/${encodeURIComponent(eventSlug.slug)}${eventSlug.query || ''}`] : [])]) {
+    await page.goto(BASE + route, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.documentElement.lang.startsWith('en'));
+    log(`${tag}: persisted EN on ${route}`, await page.evaluate(() => localStorage.getItem('tikum_lang') === 'en' && document.cookie.includes('tikum_lang=en')));
+    log(`${tag}: no overflow on ${route}`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await openDrawer(page);
+  await page.locator('#tikum-left-sidebar [data-quick-lang="id"]').click();
+  await page.waitForFunction(() => document.documentElement.lang.startsWith('id'));
+  await page.locator('#tikum-drawer-close').click();
+  log(`${tag}: no console or runtime errors during language navigation (${errors.length})`, !errors.length);
+  page.off('pageerror', onError);
+  page.off('console', onConsole);
   log(`${tag}: hamburger is visible`, await page.locator('#tikum-hamburger-btn').isVisible());
   await openDrawer(page);
   log(`${tag}: drawer opens with .is-open`, await page.locator('.store-drawer.is-open').first().isVisible());
