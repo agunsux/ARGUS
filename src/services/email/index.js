@@ -1,8 +1,8 @@
 /**
- * TIKUM Email Provider Abstraction Layer
- * 
+ * TIKUM Email Provider Abstraction Layer (Purelymail SMTP Only)
+ *
  * Central export and resolution factory for email providers.
- * 
+ *
  * Provider Selection Invariants:
  * 1. NODE_ENV === 'test':
  *    -> Resolves to TestEmailProvider (in-memory, network isolated, captures sent messages).
@@ -20,7 +20,6 @@
 
 const { EmailProvider } = require('./EmailProvider');
 const { SmtpEmailProvider } = require('./SmtpEmailProvider');
-const { ResendEmailProvider, RESEND_API_URL } = require('./ResendEmailProvider');
 const { TestEmailProvider } = require('./TestEmailProvider');
 const { UnconfiguredEmailProvider } = require('./UnconfiguredEmailProvider');
 
@@ -38,13 +37,12 @@ function resolveEmailProvider(env = process.env) {
   const smtpSecure = env.SMTP_SECURE !== undefined
     ? env.SMTP_SECURE === 'true'
     : (env.EMAIL_SECURE !== undefined ? env.EMAIL_SECURE === 'true' : (smtpPort === 465));
-  const resendApiKey = env.RESEND_API_KEY ? env.RESEND_API_KEY.trim() : null;
 
   if (nodeEnv === 'test') {
     return new TestEmailProvider();
   }
 
-  // 1. Primary Official Provider: Purelymail SMTP
+  // Sole Official Provider: Purelymail SMTP
   if (smtpPass) {
     return new SmtpEmailProvider({
       host: smtpHost,
@@ -55,27 +53,19 @@ function resolveEmailProvider(env = process.env) {
     });
   }
 
-  // 2. Legacy fallback if explicitly passed in tests
-  if (resendApiKey) {
-    return new ResendEmailProvider({ apiKey: resendApiKey });
-  }
-
   if (nodeEnv === 'production') {
     // Production without SMTP credentials: FAIL CLOSED
-    // Do NOT instantiate TestEmailProvider. Do NOT report successful email delivery.
     return new UnconfiguredEmailProvider('EMAIL_PROVIDER_NOT_CONFIGURED: Purelymail SMTP credentials (SMTP_PASS or EMAIL_PASS) are not configured in production environment');
   }
 
-  // Development: if no credentials are present, fallback to sandbox TestEmailProvider
+  // Development: without SMTP credentials, fallback to sandbox TestEmailProvider
   return new TestEmailProvider();
 }
 
 module.exports = {
   EmailProvider,
   SmtpEmailProvider,
-  ResendEmailProvider,
   TestEmailProvider,
   UnconfiguredEmailProvider,
-  resolveEmailProvider,
-  RESEND_API_URL
+  resolveEmailProvider
 };

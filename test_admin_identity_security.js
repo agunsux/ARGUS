@@ -114,11 +114,11 @@ test('admin security contracts', async t => {
     const f = fixture(); for (let i = 0; i < 30; i++) await assert.rejects(f.service.verify('bad', 'a'));
     await assert.rejects(f.service.verify('bad', 'a'), { code: 'AUTH_RATE_LIMITED' });
   });
-  await t.test('provider rejection/network failure revokes pending token and returns safe failure', async () => {
+  await t.test('provider rejection/network failure revokes pending token and returns safe 503 failure', async () => {
     for (const send of [async () => ({ success: false }), async () => { throw Error('sensitive provider detail'); }]) {
       const f = fixture(); f.service.provider = { send };
-      const response = await f.service.request(ADMIN_EMAIL, 'a');
-      assert.deepEqual(response, await f.service.request('unknown@example.test', 'b'), 'Provider failure must not enumerate the privileged identity');
+      await assert.rejects(f.service.request(ADMIN_EMAIL, 'a'), err =>
+        err.code === 'ADMIN_EMAIL_UNAVAILABLE' && err.status === 503 && !String(err.message).includes('sensitive provider detail'));
       assert.ok([...f.store.tokens.values()].every(row => row.used));
     }
   });

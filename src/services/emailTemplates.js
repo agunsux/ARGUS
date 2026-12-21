@@ -940,7 +940,7 @@ const TEMPLATES = {
         <div class="info-card">
           <div class="info-row"><span class="info-label">Diuji Oleh:</span><span class="info-value">${escapeHtml(d.adminId || 'admin-1')}</span></div>
           <div class="info-row"><span class="info-label">Waktu:</span><span class="info-value">${escapeHtml(new Date().toISOString())}</span></div>
-          <div class="info-row"><span class="info-label">Provider Outbound:</span><span class="info-value">Resend Free (Zero-Cost)</span></div>
+          <div class="info-row"><span class="info-label">Provider Outbound:</span><span class="info-value">Purelymail SMTP</span></div>
         </div>
       `;
       const textContent = `[TIKUM TEST] Uji Coba Pengiriman Berhasil.\nDiuji oleh: ${d.adminId || 'admin-1'}\nWaktu: ${new Date().toISOString()}`;
