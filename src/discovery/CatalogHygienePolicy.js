@@ -60,6 +60,76 @@ function getTodayWibIso(now = new Date()) {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
+function isValidIsoDate(raw) {
+  if (!raw || typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return false;
+  const ms = Date.parse(`${trimmed}T00:00:00Z`);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === trimmed;
+}
+
+function toWibIsoDate(candidate) {
+  if (!candidate) return null;
+  if (candidate instanceof Date && !Number.isNaN(candidate.getTime())) {
+    return getTodayWibIso(candidate);
+  }
+  const raw = String(candidate).trim();
+  if (isValidIsoDate(raw)) return raw;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(raw)) {
+    const parsed = new Date(raw);
+    if (!Number.isNaN(parsed.getTime())) return getTodayWibIso(parsed);
+  }
+  return null;
+}
+
+function normalizeShowDates(event) {
+  if (!event || typeof event !== 'object') return [];
+  const rawList = Array.isArray(event.show_dates)
+    ? event.show_dates
+    : (Array.isArray(event.metadata?.show_dates) ? event.metadata.show_dates : null);
+  if (!rawList || rawList.length === 0) return [];
+  const unique = new Set();
+  for (const item of rawList) {
+    const iso = toWibIsoDate(item);
+    if (iso && isValidIsoDate(iso)) unique.add(iso);
+  }
+  return Array.from(unique).sort();
+}
+
+function getEligibleShowDates(event, todayWib = getTodayWibIso()) {
+  const { from, through } = eventWindow(todayWib);
+  const explicitDates = normalizeShowDates(event);
+  if (explicitDates.length > 0) {
+    return explicitDates.filter(d => d >= from && d <= through);
+  }
+  const singleDate = getEffectiveEventDateWib(event);
+  if (!singleDate || !isValidIsoDate(singleDate)) return [];
+  return singleDate >= from && singleDate <= through ? [singleDate] : [];
+}
+
+function getLastShowDateWib(event) {
+  if (!event || typeof event !== 'object') return null;
+  const explicitDates = normalizeShowDates(event);
+  if (explicitDates.length > 0) {
+    return explicitDates[explicitDates.length - 1];
+  }
+  const candidates = [
+    getEffectiveEventDateWib(event),
+    toWibIsoDate(event.end_date),
+    toWibIsoDate(event.end_datetime)
+  ].filter(d => d && isValidIsoDate(d)).sort();
+  return candidates.length > 0 ? candidates[candidates.length - 1] : null;
+}
+
+function isDuplicateMergedRecord(record) {
+  if (!record || typeof record !== 'object') return false;
+  if (record.merged_into || record.metadata?.merged_into) return true;
+  const statuses = [record.archive_status, record.lifecycle_status, record.status, record.metadata?.status]
+    .filter(Boolean)
+    .map(s => String(s).trim().toUpperCase());
+  return statuses.includes('DUPLICATE_MERGED');
+}
+
 const MAX_HORIZON_DAYS = 120;
 function eventWindow(todayWib = getTodayWibIso()) {
   const configured = Number(process.env.MIN_EVENT_LEAD_DAYS);
@@ -69,16 +139,23 @@ function eventWindow(todayWib = getTodayWibIso()) {
 }
 
 function isInEventWindow(event, todayWib = getTodayWibIso()) {
-  const date = getEffectiveEventDateWib(event);
-  if (!date) return false;
-  const ms = Date.parse(`${date}T00:00:00Z`);
-  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 10) !== date) return false;
-  const { from, through } = eventWindow(todayWib);
-  return date >= from && date <= through;
+  return getEligibleShowDates(event, todayWib).length > 0;
 }
 
 function isPublicWindowEvent(event, todayWib = getTodayWibIso()) {
   return isEligibleForActiveResale(event, todayWib) && isInEventWindow(event, todayWib) && event.public_visibility !== false;
+}
+
+function isReadOnlyWindowEvent(event, todayWib = getTodayWibIso()) {
+  if (!event || typeof event !== 'object') return false;
+  if (event.public_visibility === false) return false;
+  if (!isEligibleForActiveResale(event, todayWib)) return false;
+  if (isInEventWindow(event, todayWib)) return false;
+  const startDate = getEffectiveEventDateWib(event);
+  const lastDate = getLastShowDateWib(event);
+  if (!startDate || !lastDate || !isValidIsoDate(lastDate)) return false;
+  const { from } = eventWindow(todayWib);
+  return lastDate >= todayWib && startDate < from;
 }
 
 function getEffectiveEventDateWib(event) {
@@ -216,7 +293,7 @@ function isEligibleForActiveResale(event, todayWib = getTodayWibIso()) {
   const statuses = [e.status, e.lifecycle_status, e.archive_status, e.metadata?.status].filter(Boolean).map(s => String(s).toUpperCase());
   if (statuses.some(s => EXCLUDED.has(s))) return false;
   if (!statuses.some(s => ACTIVE.has(s))) return false;
-  const date = getEffectiveEventDateWib(e);
+  const date = normalizeShowDates(e).length > 0 ? getLastShowDateWib(e) : getEffectiveEventDateWib(e);
   return Boolean(date && date >= todayWib);
 }
 
@@ -239,6 +316,9 @@ const picCoverage = require('../../public/js/pic-coverage');
 
 function isArchivedOrPastRecord(record, todayWib = getTodayWibIso()) {
   if (!record || typeof record !== 'object') return false;
+  if (isDuplicateMergedRecord(record)) {
+    return false;
+  }
   const archiveUpper = String(record.archive_status || '').trim().toUpperCase();
   const lifecycleUpper = String(record.lifecycle_status || '').trim().toUpperCase();
   const statusUpper = String(record.status || '').trim().toUpperCase();
@@ -262,12 +342,7 @@ function isArchivedOrPastRecord(record, todayWib = getTodayWibIso()) {
     return true;
   }
 
-  const effectiveDate = [
-    getEffectiveEventDateWib(record),
-    getEffectiveEventDateWib({ start_date: record.end_date }),
-    getEffectiveEventDateWib({ start_datetime: record.end_datetime })
-  ].filter(Boolean).sort().at(-1);
-
+  const effectiveDate = getLastShowDateWib(record);
   return Boolean(effectiveDate && effectiveDate < todayWib);
 }
 
@@ -280,9 +355,15 @@ module.exports = {
   CANONICAL_DATE_OVERRIDES,
   SUPPRESSED_FALLBACK_IDS,
   getTodayWibIso,
+  isValidIsoDate,
+  normalizeShowDates,
+  getEligibleShowDates,
+  getLastShowDateWib,
+  isDuplicateMergedRecord,
   eventWindow,
   isInEventWindow,
   isPublicWindowEvent,
+  isReadOnlyWindowEvent,
   getEffectiveEventDateWib,
   resolvePreservedTerminalReason,
   applyPastArchiveFieldsToRecord,

@@ -91,7 +91,7 @@ class InMemoryCatalogRepository extends CatalogRepository {
   async getArchivedEvents(now = new Date()) {
     const todayWib = hygiene.getTodayWibIso(now instanceof Date ? now : new Date(now));
     return Array.from(this.events.values())
-      .filter(e => isRowTerminal(e) || hygiene.isArchivedOrPastRecord(e, todayWib))
+      .filter(e => !hygiene.isDuplicateMergedRecord(e) && (isRowTerminal(e) || hygiene.isArchivedOrPastRecord(e, todayWib)))
       .sort((a, b) => String(b.start_date || b.date || '0000').localeCompare(String(a.start_date || a.date || '0000')));
   }
 
@@ -103,9 +103,7 @@ class InMemoryCatalogRepository extends CatalogRepository {
     const candidates = [];
 
     for (const row of this.events.values()) {
-      const effectiveDate = [hygiene.getEffectiveEventDateWib(row),
-        hygiene.getEffectiveEventDateWib({ start_date: row.end_date }),
-        hygiene.getEffectiveEventDateWib({ start_datetime: row.end_datetime })].filter(Boolean).sort().at(-1);
+      const effectiveDate = hygiene.getLastShowDateWib(row);
       if (!effectiveDate || effectiveDate >= todayWib) continue;
 
       const archiveUpper = String(row.archive_status || '').toUpperCase();

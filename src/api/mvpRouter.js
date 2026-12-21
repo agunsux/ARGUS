@@ -1210,7 +1210,9 @@ async function handleCreateSellerListing(req, res) {
       quantity,
       totalQuantity,
       fulfillmentType,
-      seatType
+      seatType,
+      showDate,
+      show_date
     } = req.body || {};
 
     const rawTicket = (typeof req.body?.ticket === 'object' && req.body.ticket !== null) ? req.body.ticket : {};
@@ -1342,7 +1344,8 @@ async function handleCreateSellerListing(req, res) {
       seatType: seatType || null,
       isDraft,
       status: isDraft ? 'DRAFT' : 'PENDING_VERIFICATION',
-      sellerNotes: req.body?.sellerNotes || req.body?.seller_notes || req.body?.notes || rawTicket.notes || null
+      sellerNotes: req.body?.sellerNotes || req.body?.seller_notes || req.body?.notes || rawTicket.notes || null,
+      showDate: showDate || show_date || rawTicket.showDate || rawTicket.show_date || null
     });
 
     res.status(201).json({
@@ -1430,6 +1433,8 @@ async function handleCreateSellerListing(req, res) {
       'INVALID_EVENT_DATE',
       'LISTING_WINDOW_CLOSED',
       'LISTING_WINDOW_NOT_OPEN',
+      'SHOW_DATE_REQUIRED',
+      'INVALID_SHOW_DATE',
       'INVALID_QUANTITY'
     ].includes(err.code);
     res.status(isClientError ? 400 : 500)

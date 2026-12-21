@@ -238,6 +238,8 @@ class PostgresCatalogRepository extends CatalogRepository {
         `SELECT ${CANONICAL_EVENT_SELECT_FIELDS} FROM canonical_events
          WHERE UPPER(COALESCE(archive_status, '')) NOT IN ('DUPLICATE_MERGED', 'DELETED')
            AND UPPER(COALESCE(lifecycle_status, '')) NOT IN ('DUPLICATE_MERGED', 'DELETED')
+           AND UPPER(COALESCE(metadata->>'status', '')) NOT IN ('DUPLICATE_MERGED', 'DELETED')
+           AND NULLIF(TRIM(COALESCE(metadata->>'merged_into', '')), '') IS NULL
            AND (
              archive_status = 'ARCHIVED'
              OR UPPER(COALESCE(archive_status, '')) IN ('ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS')
@@ -273,7 +275,8 @@ class PostgresCatalogRepository extends CatalogRepository {
     }
 
     const preservedSqlList = hygiene.PRESERVED_TERMINAL_REASONS.map(s => `'${s}'`).join(', ');
-    const effectiveDateExpr = `GREATEST(start_date, (start_datetime AT TIME ZONE 'Asia/Jakarta')::date, end_date, (end_datetime AT TIME ZONE 'Asia/Jakarta')::date)`;
+    const maxShowDateExpr = `(SELECT MAX(d::date) FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(metadata->'show_dates') = 'array' THEN metadata->'show_dates' ELSE '[]'::jsonb END) AS d WHERE d ~ '^\\d{4}-\\d{2}-\\d{2}$')`;
+    const effectiveDateExpr = `GREATEST(start_date, (start_datetime AT TIME ZONE 'Asia/Jakarta')::date, end_date, (end_datetime AT TIME ZONE 'Asia/Jakarta')::date, ${maxShowDateExpr})`;
     const wherePredicate = `
       WHERE ${effectiveDateExpr} < $1::date
         AND (
@@ -1106,14 +1109,32 @@ class PostgresCatalogRepository extends CatalogRepository {
 
     const resolvedImgUrl = resolvedImageProvenance.image_url;
 
-    const isPriceQual = CuratedCatalogPolicy.isPriceQualified({
+    // canonical_events.min_price is IDR-denominated for audited Release provenance review rows
+    // that carry no explicit currency or original_currency/original_min_price tags.
+    const isAuditedIdrColumn = !meta.currency && !row.currency && !meta.original_currency &&
+      meta.provenance?.reviewer === 'Release provenance review' &&
+      row.min_price !== null && row.min_price !== undefined && Number(row.min_price) > 0;
+    const resolvedMinFaceValueIdr = meta.min_face_value_idr ?? (isAuditedIdrColumn ? parseFloat(row.min_price) : null);
+
+    const priceEval = CuratedCatalogPolicy.evaluateOfficialPriceQualification({
       price_tiers: Array.isArray(meta.price_tiers) ? meta.price_tiers : [],
       min_price: row.min_price ? parseFloat(row.min_price) : null,
       max_price: row.max_price ? parseFloat(row.max_price) : null,
       lowest_official_price: row.lowest_official_price ? parseFloat(row.lowest_official_price) : null,
+      min_face_value_idr: resolvedMinFaceValueIdr,
+      country: row.country || meta.country_code || null,
+      country_code: meta.country_code || null,
+      currency: meta.currency || row.currency || null,
+      original_currency: meta.original_currency || null,
+      original_min_price: meta.original_min_price ?? null,
       title: row.canonical_name,
-      category: row.category
+      category: row.category,
+      metadata: meta
     });
+    const isPriceQual = priceEval.qualified === true;
+    const rawStoredPriceStatus = (row.price_status && String(row.price_status).trim())
+      ? String(row.price_status).trim().toUpperCase()
+      : ((meta.price_status && String(meta.price_status).trim()) ? String(meta.price_status).trim().toUpperCase() : 'UNKNOWN');
 
     return {
       id: row.id,
@@ -1131,6 +1152,8 @@ class PostgresCatalogRepository extends CatalogRepository {
       start_datetime: row.start_datetime instanceof Date ? row.start_datetime.toISOString() : (row.start_datetime || null),
       end_date: endDateStr,
       end_datetime: row.end_datetime instanceof Date ? row.end_datetime.toISOString() : (row.end_datetime || null),
+      show_dates: Array.isArray(meta.show_dates) && meta.show_dates.length > 0 ? meta.show_dates : null,
+      merged_into: row.merged_into || meta.merged_into || null,
       timezone: row.timezone || 'Asia/Jakarta',
       venue_name: row.venue_name,
       venue: row.venue_name,
@@ -1161,14 +1184,9 @@ class PostgresCatalogRepository extends CatalogRepository {
       last_verified_at: meta.last_verified_at || resolvedVerifiedAt,
       lowest_official_price: row.lowest_official_price ? parseFloat(row.lowest_official_price) : (row.min_price ? parseFloat(row.min_price) : null),
       meets_price_threshold: isPriceQual,
-      price_status: (row.price_status && row.price_status !== 'UNKNOWN') ? row.price_status : (meta.price_status && meta.price_status !== 'UNKNOWN' ? meta.price_status : CuratedCatalogPolicy.evaluateOfficialPriceQualification({
-        price_tiers: Array.isArray(meta.price_tiers) ? meta.price_tiers : [],
-        min_price: row.min_price ? parseFloat(row.min_price) : null,
-        max_price: row.max_price ? parseFloat(row.max_price) : null,
-        lowest_official_price: row.lowest_official_price ? parseFloat(row.lowest_official_price) : null,
-        title: row.canonical_name,
-        category: row.category
-      }).status),
+      price_threshold_status: priceEval.status,
+      price_qualification_reason: priceEval.reason,
+      price_status: rawStoredPriceStatus,
       admin_lock_mask: Array.isArray(row.admin_lock_mask) ? row.admin_lock_mask : (Array.isArray(meta.admin_lock_mask) ? meta.admin_lock_mask : []),
       // S1 & S2 Tier, Seating & Map Standards (W5 Honesty: never fabricate fake tiers or guess seating types)
       price_tiers: Array.isArray(meta.price_tiers) && meta.price_tiers.length > 0 ? meta.price_tiers : [],
@@ -1181,6 +1199,9 @@ class PostgresCatalogRepository extends CatalogRepository {
       // Visual provenance attributes (Resolved & HTTP-verified)
       image_url: resolvedImgUrl,
       currency: meta.currency || null,
+      original_currency: meta.original_currency || null,
+      original_min_price: meta.original_min_price ?? null,
+      min_face_value_idr: resolvedMinFaceValueIdr,
       poster_url: resolvedImgUrl,
       event_image: resolvedImgUrl,
       thumbnail_url: resolvedImageProvenance.thumbnail_url || resolvedImgUrl,

@@ -455,8 +455,12 @@ function publicEventClock(req) {
 
 function publicCatalogEvent(event, todayWib, includePast = false) {
   const hygiene = require('./CatalogHygienePolicy');
-  const date = hygiene.getEffectiveEventDateWib(event);
-  if (includePast && date && date < todayWib) return true;
+  if (includePast) {
+    if (hygiene.isDuplicateMergedRecord(event)) return false;
+    const lastDate = hygiene.getLastShowDateWib(event);
+    if (lastDate && lastDate < todayWib) return true;
+    if (hygiene.isReadOnlyWindowEvent(event, todayWib)) return true;
+  }
   return hygiene.isPublicWindowEvent(event, todayWib) && CuratedCatalogPolicy.evaluateOfficialPriceQualification(event).qualified;
 }
 
@@ -1404,10 +1408,14 @@ function handleGetEvents(req, res) {
         evStatus === 'ARCHIVED_WITH_OPEN_OPERATIONS' || evLifecycle === 'ARCHIVED_WITH_OPEN_OPERATIONS') return false;
       if (e.archive_status === 'ARCHIVED' || e.archive_status === 'ARCHIVED_WITH_OPEN_OPERATIONS') return false;
       if (EventTemporalLifecycleEngine.isEventArchived(e, now)) return false;
-      if (EventTemporalLifecycleEngine.isEventExpired(e, now)) return false;
-      if (!EventTemporalLifecycleEngine.isEventUpcoming(e, now)) return false;
-      if (['LIVE', 'IN_PROGRESS', 'COMPLETED', 'ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS'].includes(evLifecycle) ||
-        ['LIVE', 'COMPLETED', 'ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS'].includes(evStatus)) return false;
+      const eligibleDates = hygiene.getEligibleShowDates(e, todayWib);
+      if (eligibleDates.length === 0) {
+        if (EventTemporalLifecycleEngine.isEventExpired(e, now)) return false;
+        if (!EventTemporalLifecycleEngine.isEventUpcoming(e, now)) return false;
+      }
+      if (['COMPLETED', 'ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS', 'DUPLICATE_MERGED'].includes(evLifecycle) ||
+        ['COMPLETED', 'ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS', 'DUPLICATE_MERGED'].includes(evStatus)) return false;
+      if (eligibleDates.length === 0 && (['LIVE', 'IN_PROGRESS'].includes(evLifecycle) || evStatus === 'LIVE')) return false;
       const isVerified = e.is_verified === true && e.public_visibility !== false &&
         ['VERIFIED', 'PRIMARY_SOURCE_VERIFIED', 'PARTIALLY_VERIFIED'].includes(e.verification_status);
       const hasProvenance = Boolean(e.source_url && e.evidence_hash && e.verified_at);
@@ -1459,7 +1467,13 @@ function handleGetEvents(req, res) {
       }
     }
     const presentation = catalogPresentation(e, todayWib);
-    const activeListings = presentation.resale_listing_enabled ? getActiveResaleListings(e.event_id) : [];
+    const eligibleShowDates = hygiene.getEligibleShowDates(e, todayWib);
+    const normalizedShowDates = hygiene.normalizeShowDates(e);
+    const isReadOnlyWindow = hygiene.isReadOnlyWindowEvent(e, todayWib);
+    const lastShowDate = hygiene.getLastShowDateWib(e);
+    const isPastEvent = Boolean(lastShowDate && lastShowDate < todayWib);
+    const effectiveResaleEnabled = isReadOnlyWindow || isPastEvent ? false : presentation.resale_listing_enabled;
+    const activeListings = effectiveResaleEnabled ? getActiveResaleListings(e.event_id) : [];
     const { PRICING_CONFIG } = require('../config/pricingConfig');
     let bestAllIn = null;
     for (const al of activeListings) {
@@ -1488,6 +1502,24 @@ function handleGetEvents(req, res) {
       price_max: activeListings.length > 0 ? Math.max(...activeListings.map(l => l.price)) : (e.max_price || null),
       demand_score: e.popularity_score || 0,
       ...presentation,
+      resale_listing_enabled: effectiveResaleEnabled,
+      ...(isReadOnlyWindow ? {
+        hero_page: false,
+        hero_candidate: false,
+        routing_bucket: 'STANDARD_CATALOG',
+        lifecycle_status: 'UPCOMING',
+        is_past: false,
+        read_only_window: true,
+        listing_window_status: 'CLOSED_READ_ONLY',
+        listing_window_label: 'Jendela listing ditutup'
+      } : {
+        is_past: isPastEvent,
+        read_only_window: false,
+        listing_window_status: isPastEvent ? 'PAST' : 'OPEN',
+        listing_window_label: isPastEvent ? 'Acara telah selesai' : null
+      }),
+      show_dates: normalizedShowDates.length > 0 ? normalizedShowDates : null,
+      eligible_show_dates: eligibleShowDates,
       ticketing_status: presentation.ticket_status || 'UNKNOWN',
       official_ticket_status: presentation.ticket_status || 'UNKNOWN',
       start_time: e.start_time || (e.event_start_at ? e.event_start_at.split('T')[1]?.substring(0, 5) : null),
@@ -1772,6 +1804,7 @@ async function handleGetArchivedEvents(req, res) {
   }
 
   let archived = allEvents.filter(e => {
+    if (hygiene.isDuplicateMergedRecord(e)) return false;
     return hygiene.isArchivedOrPastRecord(e, todayWib) ||
       EventTemporalLifecycleEngine.isEventArchived(e, now) ||
       EventLifecycleService.isEventPast(e, now);
@@ -2074,6 +2107,24 @@ router.get('/api/events/home-feed', (req, res) => {
         sort_idr: CuratedCatalogPolicy.getComparablePriceIdr(reference.low, reference.currency)
       } : null,
       ...presentation,
+      resale_listing_enabled: effectiveResaleEnabled,
+      ...(isReadOnlyWindow ? {
+        hero_page: false,
+        hero_candidate: false,
+        routing_bucket: 'STANDARD_CATALOG',
+        lifecycle_status: 'UPCOMING',
+        is_past: false,
+        read_only_window: true,
+        listing_window_status: 'CLOSED_READ_ONLY',
+        listing_window_label: 'Jendela listing ditutup'
+      } : {
+        is_past: isPastEvent,
+        read_only_window: false,
+        listing_window_status: isPastEvent ? 'PAST' : 'OPEN',
+        listing_window_label: isPastEvent ? 'Acara telah selesai' : null
+      }),
+      show_dates: normalizedShowDates.length > 0 ? normalizedShowDates : null,
+      eligible_show_dates: eligibleShowDates,
       ticketing_status: presentation.ticket_status || 'UNKNOWN',
       official_ticket_status: presentation.ticket_status || 'UNKNOWN',
       start_time: e.start_time || (temporal.event_start_at ? temporal.event_start_at.split('T')[1]?.substring(0, 5) : null),

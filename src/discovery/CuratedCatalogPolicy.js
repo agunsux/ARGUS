@@ -52,8 +52,48 @@ const CURRENCY_MIN_THRESHOLDS = {
   IDR: OFFICIAL_MIN_TICKET_PRICE
 };
 
+const SUPPORTED_BI_FX_CURRENCIES = new Set(['SGD', 'MYR', 'THB', 'PHP', 'VND']);
+
+const COUNTRY_CURRENCY_MAP = Object.freeze({
+  ID: 'IDR',
+  INDONESIA: 'IDR',
+  SG: 'SGD',
+  SINGAPORE: 'SGD',
+  MY: 'MYR',
+  MALAYSIA: 'MYR',
+  TH: 'THB',
+  THAILAND: 'THB',
+  PH: 'PHP',
+  PHILIPPINES: 'PHP',
+  VN: 'VND',
+  VIETNAM: 'VND'
+});
+
+function normalizeCurrencyFromCountry(country) {
+  if (!country) return null;
+  const key = String(country).trim().toUpperCase();
+  return COUNTRY_CURRENCY_MAP[key] || null;
+}
+
+function resolveEventCurrency(eventData = {}) {
+  const explicitCurrency = eventData.currency || eventData.currency_code;
+  if (explicitCurrency && String(explicitCurrency).trim()) {
+    return String(explicitCurrency).trim().toUpperCase();
+  }
+  const verifiedIdrRaw = eventData.min_face_value_idr ?? eventData.metadata?.min_face_value_idr;
+  if (verifiedIdrRaw !== undefined && verifiedIdrRaw !== null && Number.isFinite(Number(verifiedIdrRaw)) && Number(verifiedIdrRaw) > 0) {
+    return 'IDR';
+  }
+  const origCurrency = eventData.original_currency || eventData.metadata?.original_currency;
+  if (origCurrency && String(origCurrency).trim()) {
+    return String(origCurrency).trim().toUpperCase();
+  }
+  const countryCandidate = eventData.country || eventData.country_code || eventData.metadata?.country_code || null;
+  return normalizeCurrencyFromCountry(countryCandidate) || 'IDR';
+}
+
 function biThreshold(currency) {
-  if (!['SGD', 'MYR', 'THB', 'PHP'].includes(currency)) return null;
+  if (!SUPPORTED_BI_FX_CURRENCIES.has(currency)) return null;
   try {
     const snapshot = JSON.parse(process.env.TIKUM_BI_FX_JSON || '{}');
     const { buy, sell, unit } = snapshot.rates?.[currency] || {};
@@ -108,7 +148,22 @@ class CuratedCatalogPolicy {
       };
     }
 
-    const currency = (eventData.currency || eventData.currency_code || (eventData.country === 'Singapore' ? 'SGD' : eventData.country === 'Malaysia' ? 'MYR' : eventData.country === 'Thailand' ? 'THB' : eventData.country === 'Philippines' ? 'PHP' : eventData.country === 'Vietnam' ? 'VND' : 'IDR')).toUpperCase();
+    const verifiedIdrRaw = eventData.min_face_value_idr ?? eventData.metadata?.min_face_value_idr;
+    const verifiedIdr = (verifiedIdrRaw !== undefined && verifiedIdrRaw !== null && Number.isFinite(Number(verifiedIdrRaw)) && Number(verifiedIdrRaw) > 0)
+      ? Number(verifiedIdrRaw)
+      : null;
+    const origCurrencyRaw = eventData.original_currency || eventData.metadata?.original_currency;
+    const origCurrency = origCurrencyRaw && String(origCurrencyRaw).trim()
+      ? String(origCurrencyRaw).trim().toUpperCase()
+      : null;
+    const origMinRaw = eventData.original_min_price ?? eventData.metadata?.original_min_price;
+    const origMinPrice = (origMinRaw !== undefined && origMinRaw !== null && Number.isFinite(Number(origMinRaw)) && Number(origMinRaw) > 0)
+      ? Number(origMinRaw)
+      : null;
+    const hasExplicitCurrency = Boolean((eventData.currency || eventData.currency_code || '').trim());
+    const useVerifiedIdr = verifiedIdr !== null && !hasExplicitCurrency;
+    const useOriginalForeign = !hasExplicitCurrency && !useVerifiedIdr && Boolean(origCurrency && origCurrency !== 'IDR' && origMinPrice !== null);
+    const currency = useVerifiedIdr ? 'IDR' : resolveEventCurrency(eventData);
     const minThreshold = typeof options.minThreshold === 'number'
       ? options.minThreshold
       : (CURRENCY_MIN_THRESHOLDS[currency] || biThreshold(currency));
@@ -117,7 +172,7 @@ class CuratedCatalogPolicy {
       lowest_official_price: null, highest_official_price: null, reason: 'BI_FX_REQUIRED'
     };
 
-    let lowestOfficialPrice = null;
+    let lowestOfficialPrice = useVerifiedIdr ? verifiedIdr : (useOriginalForeign ? origMinPrice : null);
     let highestOfficialPrice = null;
 
     // 1. Evaluate explicit price tiers if provided
@@ -304,5 +359,9 @@ module.exports = {
   SOURCE_MODES,
   SOURCE_CAPABILITIES,
   OFFICIAL_MIN_TICKET_PRICE,
+  SUPPORTED_BI_FX_CURRENCIES,
+  COUNTRY_CURRENCY_MAP,
+  normalizeCurrencyFromCountry,
+  resolveEventCurrency,
   CuratedCatalogPolicy
 };
