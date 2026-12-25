@@ -114,9 +114,9 @@ const REQUIRED_TERMINOLOGY = [
   {
     name: 'Corporate Attribution',
     id: idDict.common.corporateAttribution,
-    expectedId: 'Dikelola oleh PT Shinerva Prajna Tejas',
+    expectedId: 'Dikelola oleh CV Surya Cipta Mandiri',
     en: enDict.common.corporateAttribution,
-    expectedEn: 'Operated by PT Shinerva Prajna Tejas'
+    expectedEn: 'Operated by CV Surya Cipta Mandiri'
   },
   {
     name: 'Stage A Status',

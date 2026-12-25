@@ -72,10 +72,10 @@ function wrapHtml({ title, preheader, content, actionButton = null, locale = 'id
       ${actionButton ? `<div style="text-align: center;"><a href="${actionButton.url}" class="btn-action">${actionButton.text}</a></div>` : ''}
     </div>
     <div class="footer">
-      <div style="font-weight: 700; color: #94a3b8; margin-bottom: 4px;">TIKUM &mdash; Verified Ticket Marketplace by SHINERVA</div>
+      <div style="font-weight: 700; color: #94a3b8; margin-bottom: 4px;">TIKUM &mdash; Verified Ticket Marketplace by ${businessProfile.legalName}</div>
       <div>${isEn ? 'Official website:' : 'Website resmi:'} <a href="${CANONICAL_ORIGIN}">${CANONICAL_ORIGIN}</a></div>
       <div>${isEn ? 'Help & Support:' : 'Bantuan &amp; Dukungan:'} <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a></div>
-      <div style="margin-top: 8px;">${isEn ? 'Operational Office:' : 'Kantor Operasional:'} ${businessProfile.address?.entity || 'SHINERVA HQ'}, ${businessProfile.address?.street || 'Jl. Pasirluyu No. 79'}, ${businessProfile.address?.city || 'Bandung'} ${businessProfile.address?.postalCode || '40254'}, Indonesia.</div>
+      <div style="margin-top: 8px;">${isEn ? 'Operational Office:' : 'Kantor Operasional:'} ${businessProfile.address?.entity || businessProfile.legalName}, ${businessProfile.address?.street || 'Jl. Pasirluyu No. 79'}, ${businessProfile.address?.city || 'Bandung'} ${businessProfile.address?.postalCode || '40254'}, Indonesia.</div>
       <div style="margin-top: 8px; color: #475569;">${isEn ? 'This email was sent automatically by the TIKUM system regarding your account or transaction activity.' : 'Email ini dikirim otomatis oleh sistem TIKUM terkait aktivitas akun atau transaksi Anda.'}</div>
     </div>
   </div>
@@ -95,10 +95,10 @@ ${title}
 ${content}
 
 ${actionUrl ? `${isEn ? 'View Details' : 'Lihat Detail'}: ${actionUrl}\n\n` : ''}==================================================
-TIKUM — Verified Ticket Marketplace by SHINERVA
+TIKUM — Verified Ticket Marketplace by ${businessProfile.legalName}
 ${isEn ? 'Official website' : 'Website resmi'}: ${CANONICAL_ORIGIN}
 ${isEn ? 'Support' : 'Bantuan'}: ${SUPPORT_EMAIL}
-${isEn ? 'Operational Office' : 'Kantor Operasional'}: ${businessProfile.address?.entity || 'SHINERVA HQ'}, ${businessProfile.address?.street || 'Jl. Pasirluyu No. 79'}, ${businessProfile.address?.city || 'Bandung'} ${businessProfile.address?.postalCode || '40254'}, Indonesia.
+${isEn ? 'Operational Office' : 'Kantor Operasional'}: ${businessProfile.address?.entity || businessProfile.legalName}, ${businessProfile.address?.street || 'Jl. Pasirluyu No. 79'}, ${businessProfile.address?.city || 'Bandung'} ${businessProfile.address?.postalCode || '40254'}, Indonesia.
 `;
 }
 
