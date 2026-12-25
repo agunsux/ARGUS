@@ -220,8 +220,30 @@ class PaymentRoutingService {
       };
     }
 
-    // Rule F: iPaymu is FROZEN for new transactions. No automatic fallback to iPaymu.
-    // DOKU is the only active payment gateway for TIKUM.
+    // Rule F: Env-controlled iPaymu secondary failover ONLY when explicitly configured,
+    // unfrozen, not prelaunch, and written compliance approval is confirmed (still honoring 7-day & VA guardrails).
+    const routingCfg = typeof paymentManager.getProviderRoutingConfig === 'function'
+      ? paymentManager.getProviderRoutingConfig()
+      : { fallback: null, fallback_active: false };
+    if (
+      routingCfg.fallback === 'ipaymu' &&
+      routingCfg.fallback_active &&
+      !routingCfg.payment_gateway_frozen &&
+      !routingCfg.prelaunch_locked
+    ) {
+      const ipaymu = paymentManager.getProvider('ipaymu');
+      if (ipaymu) {
+        return {
+          provider: 'ipaymu',
+          channel: ch,
+          integrationType: 'IPAYMU_SECONDARY_FAILOVER',
+          fallbackApplied: true,
+          originalChannel: ch,
+          reason: 'DOKU_UNAVAILABLE_APPROVED_IPAYMU_FAILOVER'
+        };
+      }
+    }
+
     throw new Error('All configured active payment providers (DOKU Direct API, DOKU Checkout) are currently unavailable or circuit-broken.');
   }
 

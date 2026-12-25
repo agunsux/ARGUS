@@ -405,15 +405,15 @@ const TRUST_PAGES_CONTENT = {
   },
   about: {
     id: {
-      title: 'Tentang TIKUM — Marketplace Tiket Sekunder | PT SHINERVA PRAJNA TEJAS',
-      description: 'Pelajari tentang TIKUM, marketplace tiket sekunder terverifikasi yang dioperasikan oleh PT SHINERVA PRAJNA TEJAS di Indonesia.',
-      h1: 'Tentang TIKUM & PT SHINERVA PRAJNA TEJAS',
+      title: 'Tentang TIKUM — Marketplace Tiket Sekunder | CV SURYA CIPTA MANDIRI',
+      description: 'Pelajari tentang TIKUM, marketplace tiket sekunder terverifikasi yang dioperasikan oleh CV SURYA CIPTA MANDIRI di Indonesia.',
+      h1: 'Tentang TIKUM & CV SURYA CIPTA MANDIRI',
       subtitle: 'Membangun ekosistem tiket sekunder terverifikasi di Indonesia dengan transparansi, perlindungan transaksi, dan pendampingan di venue.',
       breadcrumb: 'Tentang Kami',
       entityBadge: 'Identitas Badan Usaha Resmi',
-      operatedBy: 'TIKUM — Dioperasikan oleh PT SHINERVA PRAJNA TEJAS',
-      heading: 'Tentang TIKUM & PT SHINERVA PRAJNA TEJAS',
-      body: '<strong>TIKUM</strong> (tikum.app) adalah marketplace tiket sekunder terverifikasi di Indonesia yang dioperasikan di bawah naungan <strong>PT SHINERVA PRAJNA TEJAS</strong>. TIKUM hadir untuk mengatasi maraknya penipuan tiket konser dan festival di media sosial dengan menyediakan ekosistem jual-beli tiket yang aman, transparan, dan terlindungi.',
+      operatedBy: 'TIKUM — Dioperasikan oleh CV SURYA CIPTA MANDIRI',
+      heading: 'Tentang TIKUM & CV SURYA CIPTA MANDIRI',
+      body: '<strong>TIKUM</strong> (tikum.app) adalah marketplace tiket sekunder terverifikasi di Indonesia yang dioperasikan di bawah naungan <strong>CV SURYA CIPTA MANDIRI</strong>. TIKUM hadir untuk mengatasi maraknya penipuan tiket konser dan festival di media sosial dengan menyediakan ekosistem jual-beli tiket yang aman, transparan, dan terlindungi.',
       addressLabel: 'Badan Hukum & Alamat Terdaftar:',
       contactLabel: 'Kontak Resmi & Jam Layanan:',
       hours: 'Jam Layanan: Senin – Minggu: 09:00 – 21:00 WIB',
@@ -425,20 +425,20 @@ const TRUST_PAGES_CONTENT = {
         { color: '#818cf8', icon: 'fa-people-arrows', title: 'Tim Event PIC di Venue', body: 'Untuk event besar terkonfirmasi, staf operasional Event PIC hadir di gerbang venue untuk membantu verifikasi fisik dan berita acara turnstile.' }
       ],
       faqs: [
-        { q: 'Apa hubungan antara TIKUM dan PT SHINERVA PRAJNA TEJAS?', a: 'TIKUM adalah merek dagang dan platform marketplace konsumen yang dimiliki dan dioperasikan resmi oleh PT SHINERVA PRAJNA TEJAS.' },
+        { q: 'Apa hubungan antara TIKUM dan CV SURYA CIPTA MANDIRI?', a: 'TIKUM adalah merek dagang dan platform marketplace konsumen yang dimiliki dan dioperasikan resmi oleh CV SURYA CIPTA MANDIRI.' },
         { q: 'Apakah TIKUM merupakan promotor atau ticketing resmi acara?', a: 'TIKUM beroperasi sebagai marketplace sekunder independen untuk memfasilitasi transaksi jual-beli antar penggemar secara aman, dan bukan merupakan promotor atau agen primer acara kecuali dicantumkan secara khusus.' }
       ]
     },
     en: {
-      title: 'About TIKUM — Secondary Ticket Marketplace | PT SHINERVA PRAJNA TEJAS',
-      description: 'Learn about TIKUM, the verified secondary ticket marketplace operated by PT SHINERVA PRAJNA TEJAS in Indonesia.',
-      h1: 'About TIKUM & PT SHINERVA PRAJNA TEJAS',
+      title: 'About TIKUM — Secondary Ticket Marketplace | CV SURYA CIPTA MANDIRI',
+      description: 'Learn about TIKUM, the verified secondary ticket marketplace operated by CV SURYA CIPTA MANDIRI in Indonesia.',
+      h1: 'About TIKUM & CV SURYA CIPTA MANDIRI',
       subtitle: 'Pioneering transparent secondary ticketing infrastructure with verified authenticity and on-site support.',
       breadcrumb: 'About Us',
       entityBadge: 'Official Business Identity',
-      operatedBy: 'TIKUM — Operated by PT SHINERVA PRAJNA TEJAS',
-      heading: 'About TIKUM & PT SHINERVA PRAJNA TEJAS',
-      body: '<strong>TIKUM</strong> (tikum.app) is a verified secondary ticket marketplace designed and operated by <strong>PT SHINERVA PRAJNA TEJAS</strong>. We provide fan-to-fan ticket resale infrastructure across Indonesia with ticket verification, platform-held transaction protection, and dedicated on-site venue assistance.',
+      operatedBy: 'TIKUM — Operated by CV SURYA CIPTA MANDIRI',
+      heading: 'About TIKUM & CV SURYA CIPTA MANDIRI',
+      body: '<strong>TIKUM</strong> (tikum.app) is a verified secondary ticket marketplace designed and operated by <strong>CV SURYA CIPTA MANDIRI</strong>. We provide fan-to-fan ticket resale infrastructure across Indonesia with ticket verification, platform-held transaction protection, and dedicated on-site venue assistance.',
       addressLabel: 'Registered Legal Entity:',
       contactLabel: 'Official Contact & Support:',
       hours: 'Operating Hours: Monday – Sunday: 09:00 – 21:00 WIB',
@@ -450,20 +450,20 @@ const TRUST_PAGES_CONTENT = {
         { color: '#818cf8', icon: 'fa-people-arrows', title: 'Event PIC On-Site', body: 'For select major events, dedicated Event PIC staff are on-site at venue gates to facilitate wristband redemptions and dispute evidence logging.' }
       ],
       faqs: [
-        { q: 'What is the relationship between TIKUM and PT SHINERVA PRAJNA TEJAS?', a: 'TIKUM is the official consumer-facing marketplace brand operated by PT SHINERVA PRAJNA TEJAS.' },
+        { q: 'What is the relationship between TIKUM and CV SURYA CIPTA MANDIRI?', a: 'TIKUM is the official consumer-facing marketplace brand operated by CV SURYA CIPTA MANDIRI.' },
         { q: 'Is TIKUM an official ticketing partner of the events?', a: 'TIKUM operates as an independent secondary marketplace facilitating fan-to-fan resales. We are not the primary promoter unless explicitly designated.' }
       ]
     },
     ms: {
-      title: 'Tentang TIKUM — Pasaran Tiket Sekunder | PT SHINERVA PRAJNA TEJAS',
-      description: 'Ketahui tentang TIKUM, pasaran tiket sekunder terbukti yang dikendalikan oleh PT SHINERVA PRAJNA TEJAS di Indonesia.',
-      h1: 'Tentang TIKUM & PT SHINERVA PRAJNA TEJAS',
+      title: 'Tentang TIKUM — Pasaran Tiket Sekunder | CV SURYA CIPTA MANDIRI',
+      description: 'Ketahui tentang TIKUM, pasaran tiket sekunder terbukti yang dikendalikan oleh CV SURYA CIPTA MANDIRI di Indonesia.',
+      h1: 'Tentang TIKUM & CV SURYA CIPTA MANDIRI',
       subtitle: 'Membina infrastruktur tiket sekunder yang telus dengan pengesahan keaslian dan sokongan di lokasi.',
       breadcrumb: 'Tentang Kami',
       entityBadge: 'Identiti Entiti Perniagaan Rasmi',
-      operatedBy: 'TIKUM — Dikendalikan oleh PT SHINERVA PRAJNA TEJAS',
-      heading: 'Tentang TIKUM & PT SHINERVA PRAJNA TEJAS',
-      body: '<strong>TIKUM</strong> (tikum.app) ialah pasaran tiket sekunder terbukti yang dikendalikan oleh <strong>PT SHINERVA PRAJNA TEJAS</strong> bagi menyediakan transaksi jual-beli tiket antara peminat yang selamat, telus dan terlindung di Indonesia.',
+      operatedBy: 'TIKUM — Dikendalikan oleh CV SURYA CIPTA MANDIRI',
+      heading: 'Tentang TIKUM & CV SURYA CIPTA MANDIRI',
+      body: '<strong>TIKUM</strong> (tikum.app) ialah pasaran tiket sekunder terbukti yang dikendalikan oleh <strong>CV SURYA CIPTA MANDIRI</strong> bagi menyediakan transaksi jual-beli tiket antara peminat yang selamat, telus dan terlindung di Indonesia.',
       addressLabel: 'Entiti Undang-undang & Alamat Berdaftar:',
       contactLabel: 'Hubungan Rasmi & Sokongan:',
       hours: 'Waktu Operasi: Isnin – Ahad: 09:00 – 21:00 WIB',
@@ -475,20 +475,20 @@ const TRUST_PAGES_CONTENT = {
         { color: '#818cf8', icon: 'fa-people-arrows', title: 'Event PIC di Lokasi', body: 'Untuk acara terpilih, petugas Event PIC hadir di pintu lokasi bagi membantu penebusan gelang dan catatan bukti.' }
       ],
       faqs: [
-        { q: 'Apakah hubungan antara TIKUM dan PT SHINERVA PRAJNA TEJAS?', a: 'TIKUM ialah jenama pasaran pengguna rasmi yang dimiliki dan dikendalikan oleh PT SHINERVA PRAJNA TEJAS.' },
+        { q: 'Apakah hubungan antara TIKUM dan CV SURYA CIPTA MANDIRI?', a: 'TIKUM ialah jenama pasaran pengguna rasmi yang dimiliki dan dikendalikan oleh CV SURYA CIPTA MANDIRI.' },
         { q: 'Adakah TIKUM rakan tiket rasmi acara?', a: 'TIKUM beroperasi sebagai pasaran sekunder bebas antara peminat, bukan penganjur utama melainkan ditetapkan secara khusus.' }
       ]
     },
     tl: {
-      title: 'Tungkol sa TIKUM — Secondary Ticket Marketplace | PT SHINERVA PRAJNA TEJAS',
-      description: 'Alamin ang tungkol sa TIKUM na pinamamahalaan ng PT SHINERVA PRAJNA TEJAS sa Indonesia.',
-      h1: 'Tungkol sa TIKUM at PT SHINERVA PRAJNA TEJAS',
+      title: 'Tungkol sa TIKUM — Secondary Ticket Marketplace | CV SURYA CIPTA MANDIRI',
+      description: 'Alamin ang tungkol sa TIKUM na pinamamahalaan ng CV SURYA CIPTA MANDIRI sa Indonesia.',
+      h1: 'Tungkol sa TIKUM at CV SURYA CIPTA MANDIRI',
       subtitle: 'Nagtatayo ng malinaw na imprastraktura ng pangalawang tiket na may beripikasyon at suporta sa venue.',
       breadcrumb: 'Tungkol sa Amin',
       entityBadge: 'Opisyal na Pagkakakilanlan ng Negosyo',
-      operatedBy: 'TIKUM — Pinamamahalaan ng PT SHINERVA PRAJNA TEJAS',
-      heading: 'Tungkol sa TIKUM at PT SHINERVA PRAJNA TEJAS',
-      body: 'Ang <strong>TIKUM</strong> (tikum.app) ay isang beripikadong secondary ticket marketplace na pinamamahalaan ng <strong>PT SHINERVA PRAJNA TEJAS</strong> upang magbigay ng ligtas at malinaw na bentahan ng tiket sa pagitan ng mga tagahanga.',
+      operatedBy: 'TIKUM — Pinamamahalaan ng CV SURYA CIPTA MANDIRI',
+      heading: 'Tungkol sa TIKUM at CV SURYA CIPTA MANDIRI',
+      body: 'Ang <strong>TIKUM</strong> (tikum.app) ay isang beripikadong secondary ticket marketplace na pinamamahalaan ng <strong>CV SURYA CIPTA MANDIRI</strong> upang magbigay ng ligtas at malinaw na bentahan ng tiket sa pagitan ng mga tagahanga.',
       addressLabel: 'Nakarehistrong Legal na Entidad:',
       contactLabel: 'Opisyal na Suporta at Pakikipag-ugnayan:',
       hours: 'Oras ng Operasyon: Lunes – Linggo: 09:00 – 21:00 WIB',
@@ -500,20 +500,20 @@ const TRUST_PAGES_CONTENT = {
         { color: '#818cf8', icon: 'fa-people-arrows', title: 'Event PIC sa Venue', body: 'Para sa mga piling malalaking kaganapan, may mga tauhan ng Event PIC sa gate upang tumulong sa pagkuha ng wristband at pagdodokumento.' }
       ],
       faqs: [
-        { q: 'Ano ang ugnayan ng TIKUM at PT SHINERVA PRAJNA TEJAS?', a: 'Ang TIKUM ang opisyal na brand ng marketplace na pinamamahalaan ng PT SHINERVA PRAJNA TEJAS.' },
+        { q: 'Ano ang ugnayan ng TIKUM at CV SURYA CIPTA MANDIRI?', a: 'Ang TIKUM ang opisyal na brand ng marketplace na pinamamahalaan ng CV SURYA CIPTA MANDIRI.' },
         { q: 'Opisyal na ticketing partner ba ang TIKUM?', a: 'Gumagana ang TIKUM bilang independiyenteng secondary marketplace para sa mga tagahanga at hindi pangunahing promoter.' }
       ]
     },
     th: {
-      title: 'เกี่ยวกับ TIKUM — ตลาดซื้อขายบัตรมือสอง | PT SHINERVA PRAJNA TEJAS',
-      description: 'ทำความรู้จักกับ TIKUM ตลาดซื้อขายบัตรมือสองที่ผ่านการตรวจสอบ ดำเนินการโดย PT SHINERVA PRAJNA TEJAS ในอินโดนีเซีย',
-      h1: 'เกี่ยวกับ TIKUM และ PT SHINERVA PRAJNA TEJAS',
+      title: 'เกี่ยวกับ TIKUM — ตลาดซื้อขายบัตรมือสอง | CV SURYA CIPTA MANDIRI',
+      description: 'ทำความรู้จักกับ TIKUM ตลาดซื้อขายบัตรมือสองที่ผ่านการตรวจสอบ ดำเนินการโดย CV SURYA CIPTA MANDIRI ในอินโดนีเซีย',
+      h1: 'เกี่ยวกับ TIKUM และ CV SURYA CIPTA MANDIRI',
       subtitle: 'สร้างโครงสร้างพื้นฐานตลาดบัตรมือสองที่โปร่งใส ตรวจสอบได้ พร้อมทีมสนับสนุนหน้างาน',
       breadcrumb: 'เกี่ยวกับเรา',
       entityBadge: 'ข้อมูลนิติบุคคลอย่างเป็นทางการ',
-      operatedBy: 'TIKUM — ดำเนินการโดย PT SHINERVA PRAJNA TEJAS',
-      heading: 'เกี่ยวกับ TIKUM และ PT SHINERVA PRAJNA TEJAS',
-      body: '<strong>TIKUM</strong> (tikum.app) คือตลาดซื้อขายบัตรอีเวนต์มือสองที่ผ่านการตรวจสอบ ซึ่งออกแบบและดำเนินการโดย <strong>PT SHINERVA PRAJNA TEJAS</strong> เพื่อแก้ไขปัญหาการโกงบัตรบนโซเชียลมีเดียด้วยระบบธุรกรรมที่ปลอดภัยและโปร่งใส',
+      operatedBy: 'TIKUM — ดำเนินการโดย CV SURYA CIPTA MANDIRI',
+      heading: 'เกี่ยวกับ TIKUM และ CV SURYA CIPTA MANDIRI',
+      body: '<strong>TIKUM</strong> (tikum.app) คือตลาดซื้อขายบัตรอีเวนต์มือสองที่ผ่านการตรวจสอบ ซึ่งออกแบบและดำเนินการโดย <strong>CV SURYA CIPTA MANDIRI</strong> เพื่อแก้ไขปัญหาการโกงบัตรบนโซเชียลมีเดียด้วยระบบธุรกรรมที่ปลอดภัยและโปร่งใส',
       addressLabel: 'นิติบุคคลและที่อยู่จดทะเบียน:',
       contactLabel: 'ช่องทางติดต่อและฝ่ายสนับสนุนอย่างเป็นทางการ:',
       hours: 'เวลาทำการ: วันจันทร์ – วันอาทิตย์: 09:00 – 21:00 WIB',
@@ -525,7 +525,7 @@ const TRUST_PAGES_CONTENT = {
         { color: '#818cf8', icon: 'fa-people-arrows', title: 'ทีม Event PIC ณ สถานที่จัดงาน', body: 'สำหรับอีเวนต์สำคัญที่ร่วมรายการ เจ้าหน้าที่ Event PIC จะประจำการที่ประตูทางเข้าเพื่อช่วยตรวจสอบและบันทึกหลักฐาน' }
       ],
       faqs: [
-        { q: 'TIKUM และ PT SHINERVA PRAJNA TEJAS มีความเกี่ยวข้องกันอย่างไร?', a: 'TIKUM เป็นแบรนด์และแพลตฟอร์มตลาดซื้อขายบัตรสำหรับผู้บริโภคที่อยู่ภายใต้การดำเนินงานอย่างเป็นทางการของ PT SHINERVA PRAJNA TEJAS' },
+        { q: 'TIKUM และ CV SURYA CIPTA MANDIRI มีความเกี่ยวข้องกันอย่างไร?', a: 'TIKUM เป็นแบรนด์และแพลตฟอร์มตลาดซื้อขายบัตรสำหรับผู้บริโภคที่อยู่ภายใต้การดำเนินงานอย่างเป็นทางการของ CV SURYA CIPTA MANDIRI' },
         { q: 'TIKUM เป็นผู้จัดงานหรือตัวแทนจำหน่ายบัตรหลักหรือไม่?', a: 'ไม่ใช่ TIKUM ดำเนินงานในฐานะตลาดกลางซื้อขายบัตรมือสองอิสระระหว่างแฟนงานอีเวนต์' }
       ]
     }
@@ -742,7 +742,7 @@ const TRUST_PAGES_CONTENT = {
       subtitle: 'Panduan transaksi adil, batas markup harga, metode serah terima tiket, dan kepatuhan aturan promotor.',
       breadcrumb: 'Kebijakan Resale',
       roleTitle: 'Peran Platform: Fasilitator Informasi & Pembayaran',
-      roleBody: 'TIKUM (dioperasikan oleh PT SHINERVA PRAJNA TEJAS) adalah platform teknologi penyedia informasi dan fasilitasi pembayaran untuk transaksi tiket sekunder antar-pengguna secara independen. TIKUM bukan penerbit tiket resmi, loket penjualan tiket primer, promotor, maupun panitia penyelenggara acara. TIKUM tidak memiliki, mencetak, atau menerbitkan ulang tiket acara.',
+      roleBody: 'TIKUM (dioperasikan oleh CV SURYA CIPTA MANDIRI) adalah platform teknologi penyedia informasi dan fasilitasi pembayaran untuk transaksi tiket sekunder antar-pengguna secara independen. TIKUM bukan penerbit tiket resmi, loket penjualan tiket primer, promotor, maupun panitia penyelenggara acara. TIKUM tidak memiliki, mencetak, atau menerbitkan ulang tiket acara.',
       capTitle: 'Batas Markup Maksimum: Maksimal +30%',
       capLead: 'Guna mencegah praktik percaloan liar dan spekulasi harga yang merugikan penikmat acara, TIKUM memberlakukan batas atas harga jual tiket yang divalidasi langsung oleh sistem:',
       capBullets: [
@@ -781,7 +781,7 @@ const TRUST_PAGES_CONTENT = {
       subtitle: 'Fair market guidelines, markup limits, supported handover protocols, and organizer restrictions.',
       breadcrumb: 'Resale Policy',
       roleTitle: 'Platform Role: Information & Payment Intermediary',
-      roleBody: 'TIKUM (operated by PT SHINERVA PRAJNA TEJAS) is a technology platform providing information and payment facilitation for secondary ticket transactions between independent consumers. TIKUM is not a primary ticket issuer, box office, organizer, or promoter. We do not own, create, or re-issue event tickets.',
+      roleBody: 'TIKUM (operated by CV SURYA CIPTA MANDIRI) is a technology platform providing information and payment facilitation for secondary ticket transactions between independent consumers. TIKUM is not a primary ticket issuer, box office, organizer, or promoter. We do not own, create, or re-issue event tickets.',
       capTitle: 'Maximum Markup Cap: Max +30%',
       capLead: 'To deter predatory scalping and keep live event access fair for fans, TIKUM enforces a strict server-validated markup ceiling:',
       capBullets: [
@@ -820,7 +820,7 @@ const TRUST_PAGES_CONTENT = {
       subtitle: 'Garis panduan pasaran adil, had tokokan harga, protokol serahan dan pematuhan peraturan penganjur.',
       breadcrumb: 'Dasar Jualan Semula',
       roleTitle: 'Peranan Platform: Perantara Maklumat & Pembayaran',
-      roleBody: 'TIKUM (dikendalikan oleh PT SHINERVA PRAJNA TEJAS) ialah platform teknologi yang memudahkan maklumat dan pembayaran bagi transaksi tiket sekunder antara pengguna bebas dan bukan penerbit tiket utama.',
+      roleBody: 'TIKUM (dikendalikan oleh CV SURYA CIPTA MANDIRI) ialah platform teknologi yang memudahkan maklumat dan pembayaran bagi transaksi tiket sekunder antara pengguna bebas dan bukan penerbit tiket utama.',
       capTitle: 'Had Tokokan Maksimum: Maks. +30%',
       capLead: 'Bagi mengelakkan aktiviti ulat tiket, TIKUM menguatkuasakan had harga jualan berikut secara automatik:',
       capBullets: [
@@ -859,7 +859,7 @@ const TRUST_PAGES_CONTENT = {
       subtitle: 'Mga alituntunin sa patas na merkado, limitasyon sa markup, at mga sinusuportahang paraan ng paglipat.',
       breadcrumb: 'Patakaran sa Resale',
       roleTitle: 'Papel ng Platform: Tagapamagitan ng Impormasyon at Pagbabayad',
-      roleBody: 'Ang TIKUM (pinamamahalaan ng PT SHINERVA PRAJNA TEJAS) ay isang platform ng teknolohiya para sa impormasyon at pagpapadali ng bayad para sa pangalawang transaksyon ng tiket at hindi pangunahing tagapaglabas ng tiket.',
+      roleBody: 'Ang TIKUM (pinamamahalaan ng CV SURYA CIPTA MANDIRI) ay isang platform ng teknolohiya para sa impormasyon at pagpapadali ng bayad para sa pangalawang transaksyon ng tiket at hindi pangunahing tagapaglabas ng tiket.',
       capTitle: 'Pinakamataas na Markup Cap: Max +30%',
       capLead: 'Upang maiwasan ang scalping, nagpapatupad ang TIKUM ng mahigpit na limitasyon sa presyo:',
       capBullets: [
@@ -898,7 +898,7 @@ const TRUST_PAGES_CONTENT = {
       subtitle: 'แนวทางการซื้อขายที่เป็นธรรม เพดานการบวกราคา วิธีการส่งมอบ และข้อกำหนดของผู้จัดงาน',
       breadcrumb: 'นโยบายการขายต่อ',
       roleTitle: 'บทบาทของแพลตฟอร์ม: ตัวกลางข้อมูลและการชำระเงิน',
-      roleBody: 'TIKUM (ดำเนินการโดย PT SHINERVA PRAJNA TEJAS) เป็นแพลตฟอร์มเทคโนโลยีตัวกลางสำหรับข้อมูลและอำนวยความสะดวกในการชำระเงินระหว่างผู้บริโภค ไม่ใช่ผู้จำหน่ายบัตรหลักหรือผู้จัดงาน และไม่ได้ออกหรือพิมพ์บัตรใหม่',
+      roleBody: 'TIKUM (ดำเนินการโดย CV SURYA CIPTA MANDIRI) เป็นแพลตฟอร์มเทคโนโลยีตัวกลางสำหรับข้อมูลและอำนวยความสะดวกในการชำระเงินระหว่างผู้บริโภค ไม่ใช่ผู้จำหน่ายบัตรหลักหรือผู้จัดงาน และไม่ได้ออกหรือพิมพ์บัตรใหม่',
       capTitle: 'เพดานการบวกราคาสูงสุด: ไม่เกิน +30%',
       capLead: 'เพื่อป้องกันการเก็งกำไรเกินควร TIKUM บังคับใช้เพดานราคาที่ตรวจสอบโดยระบบโดยอัตโนมัติ:',
       capBullets: [
@@ -1139,7 +1139,204 @@ function getTrustCopy(section, lang) {
   return pickLocale(TRUST_PAGES_CONTENT[section], lang);
 }
 
+const SINGLE_PATH_DISPUTE_MATRIX = {
+  id: {
+    heading: 'Kalau Ada Masalah — Matriks Resolusi Satu Jalur',
+    subtitle: 'Setiap kendala tiket memiliki satu jalur penanganan yang jelas, terukur, dan berbasis bukti — bukan sekadar "hubungi CS".',
+    prelaunchNotice: 'Status Pra-Peluncuran: Pembayaran online dan fitur penahanan dana aktif segera setelah peninjauan tertulis mitra pembayaran berizin Bank Indonesia selesai.',
+    colScenario: 'Situasi / Kendala',
+    colPath: 'Jalur Penanganan Tunggal',
+    colOutcome: 'Keputusan Dana',
+    picHighlightBadge: 'Keunggulan Fisik TIKUM: Event PIC di Titik Kumpul Venue',
+    suratKuasaCta: 'Butuh Surat Kuasa Penukaran Wristband? Buat & Cetak Gratis (Client-Side)',
+    rows: [
+      {
+        code: 'SELLER_TRANSFER_FAILURE',
+        scenario: 'Penjual tidak menyerahkan tiket',
+        path: 'Batas waktu serah terima lewat tanpa e-tiket/akses resmi terverifikasi → pesanan dibatalkan otomatis oleh sistem.',
+        outcome: 'Refund 100% ke pembeli; akun penjual dibatasi/dikenai sanksi.'
+      },
+      {
+        code: 'GATE_REJECTED_PIC',
+        scenario: 'Tiket ditolak di gerbang venue',
+        path: 'Pendampingan langsung Event PIC fisik di Titik Kumpul venue (untuk cakupan aktif) + protokol bukti langsung di lokasi (foto/video layar turnstile & slip penolakan), tanpa membiarkan pembeli sendirian menunggu klaim 48 jam. Keputusan cepat 1×24 jam.',
+        outcome: 'Refund 100% ke pembeli; akun penjual disuspend permanen.',
+        highlight: true
+      },
+      {
+        code: 'CATEGORY_MISMATCH',
+        scenario: 'Kategori / tier tiket tidak sesuai listing',
+        path: 'Laporkan perbedaan kategori/kursi sebelum masuk gerbang dengan bukti e-tiket vs detail listing → pencairan dibekukan untuk verifikasi bukti.',
+        outcome: 'Refund 100% ke pembeli jika ketidaksesuaian terverifikasi; penjual tidak dibayar.'
+      },
+      {
+        code: 'PROMOTER_CANCELLED',
+        scenario: 'Acara dibatalkan promotor',
+        path: 'Pengumuman resmi pembatalan dari promotor primer diverifikasi → transaksi dibatalkan menyeluruh.',
+        outcome: 'Refund 100% ke pembeli (termasuk biaya layanan); penjual tidak menerima pencairan.'
+      },
+      {
+        code: 'EVENT_POSTPONED',
+        scenario: 'Tanggal acara diundur promotor',
+        path: 'Tiket tetap berlaku untuk jadwal pengganti dan penyelesaian dana ditahan hingga tanggal baru; jika promotor membuka opsi refund resmi, TIKUM memfasilitasi pembatalan.',
+        outcome: 'Dana tetap ditahan hingga jadwal baru (atau refund sesuai kebijakan pembatalan promotor).'
+      },
+      {
+        code: 'BUYER_NO_SHOW',
+        scenario: 'Pembeli berhalangan hadir',
+        path: 'Tiket sah telah diserahkan tepat waktu sesuai listing; pembatalan sepihak karena kendala pribadi tidak membatalkan kewajiban transaksi.',
+        outcome: 'Pencairan 100% ke penjual (pembeli dapat mendaftarkan ulang tiket sesuai aturan event).'
+      }
+    ]
+  },
+  en: {
+    heading: 'If Something Goes Wrong — Single-Path Resolution Matrix',
+    subtitle: 'Every ticket issue follows one clear, evidence-backed path — never a vague "contact customer support" dead end.',
+    prelaunchNotice: 'Pre-Launch Notice: Online payments and fund holding activate as soon as written underwriting approval from our Bank Indonesia–licensed payment partner is finalized.',
+    colScenario: 'Scenario',
+    colPath: 'Single Resolution Path',
+    colOutcome: 'Fund Outcome',
+    picHighlightBadge: 'TIKUM On-Site Advantage: Physical Event PIC at Venue Meeting Point',
+    suratKuasaCta: 'Need a Wristband Collection Power of Attorney? Generate & Print Free (Client-Side)',
+    rows: [
+      {
+        code: 'SELLER_TRANSFER_FAILURE',
+        scenario: 'Seller fails to deliver ticket',
+        path: 'Handover deadline expires without verified e-ticket/transfer delivery → order is cancelled automatically.',
+        outcome: '100% buyer refund; seller listing privileges restricted.'
+      },
+      {
+        code: 'GATE_REJECTED_PIC',
+        scenario: 'Ticket rejected at venue gate',
+        path: 'Direct assistance from a physical Event PIC at the Venue Meeting Point (where covered) + on-site evidence protocol (turnstile screen photo/video & rejection slip) instead of leaving buyers alone to wait 48h. Decision within 24h.',
+        outcome: '100% buyer refund; seller permanently suspended.',
+        highlight: true
+      },
+      {
+        code: 'CATEGORY_MISMATCH',
+        scenario: 'Ticket category/tier does not match listing',
+        path: 'Report seat/tier discrepancy before gate entry with e-ticket vs listing proof → payout frozen for verification.',
+        outcome: '100% buyer refund once mismatch is verified; zero seller payout.'
+      },
+      {
+        code: 'PROMOTER_CANCELLED',
+        scenario: 'Event cancelled by promoter',
+        path: 'Official cancellation from the primary promoter is verified → order cancelled in full.',
+        outcome: '100% buyer refund (including service fee); zero seller payout.'
+      },
+      {
+        code: 'EVENT_POSTPONED',
+        scenario: 'Event date rescheduled by promoter',
+        path: 'Tickets remain valid for the new date and settlement stays held until the rescheduled show; if the promoter opens official refunds, TIKUM facilitates cancellation.',
+        outcome: 'Held until the new event date (or refunded if promoter authorizes cancellation).'
+      },
+      {
+        code: 'BUYER_NO_SHOW',
+        scenario: 'Buyer unable to attend',
+        path: 'Valid ticket was delivered on time per listing; personal change of plans is non-refundable.',
+        outcome: '100% payout to seller (buyer may relist if permitted by event rules).'
+      }
+    ]
+  },
+  ms: {
+    heading: 'Jika Berlaku Masalah — Matriks Penyelesaian Satu Laluan',
+    subtitle: 'Setiap isu tiket mempunyai satu laluan tindakan yang jelas dan berasaskan bukti — tanpa sekadar jawapan "hubungi khidmat pelanggan".',
+    prelaunchNotice: 'Status Pra-Pelancaran: Pembayaran dalam talian dan penahanan dana diaktifkan sebaik sahaja kelulusan bertulis rakan gerbang pembayaran berlesen Bank Indonesia selesai.',
+    colScenario: 'Situasi / Isu',
+    colPath: 'Laluan Penyelesaian Tunggal',
+    colOutcome: 'Keputusan Dana',
+    picHighlightBadge: 'Kelebihan Fizikal TIKUM: Event PIC di Titik Pertemuan Lokasi',
+    suratKuasaCta: 'Perlukan Surat Kuasa Penukaran Gelang? Jana & Cetak Percuma (Client-Side)',
+    rows: [
+      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'Penjual tidak menyerahkan tiket', path: 'Tarikh akhir serahan tamat tanpa e-tiket sah → pesanan dibatalkan secara automatik.', outcome: 'Bayaran balik 100% kepada pembeli; akaun penjual dikenakan sekatan.' },
+      { code: 'GATE_REJECTED_PIC', scenario: 'Tiket ditolak di pintu masuk', path: 'Bantuan fizikal Event PIC di Titik Pertemuan lokasi + protokol bukti langsung di pintu masuk dalam 24 jam (bukan menunggu tuntutan 48 jam bersendirian).', outcome: 'Bayaran balik 100% kepada pembeli; penjual digantung kekal.', highlight: true },
+      { code: 'CATEGORY_MISMATCH', scenario: 'Kategori tiket tidak sepadan penyenaraian', path: 'Laporkan perbezaan kategori sebelum masuk dengan bukti e-tiket → pelepasan dana dibekukan.', outcome: 'Bayaran balik 100% kepada pembeli selepas disahkan.' },
+      { code: 'PROMOTER_CANCELLED', scenario: 'Acara dibatalkan penganjur', path: 'Pembatalan rasmi penganjur disahkan → pesanan dibatalkan sepenuhnya.', outcome: 'Bayaran balik 100% kepada pembeli termasuk caj perkhidmatan.' },
+      { code: 'EVENT_POSTPONED', scenario: 'Tarikh acara ditunda', path: 'Tiket kekal sah untuk tarikh baharu dan dana ditahan sehingga tarikh baharu; jika penganjur membuka bayaran balik rasmi, TIKUM membantu pembatalan.', outcome: 'Dana ditahan sehingga tarikh baharu.' },
+      { code: 'BUYER_NO_SHOW', scenario: 'Pembeli tidak dapat hadir', path: 'Tiket sah telah diserahkan tepat pada masanya; pertukaran rancangan peribadi tidak layak bayaran balik.', outcome: 'Bayaran 100% kepada penjual.' }
+    ]
+  },
+  tl: {
+    heading: 'Kung May Problema — Single-Path na Matriks ng Solusyon',
+    subtitle: 'Bawat isyu sa tiket ay may malinaw at nakabatay sa ebidensyang hakbang — hindi basta "makipag-ugnayan sa CS".',
+    prelaunchNotice: 'Paunawa sa Pre-Launch: Magiging aktibo ang online payment at fund holding kapag nakumpleto ang nakasulat na pag-apruba ng payment partner na lisensyado ng Bank Indonesia.',
+    colScenario: 'Sitwasyon',
+    colPath: 'Nag-iisang Proseso ng Solusyon',
+    colOutcome: 'Desisyon sa Pondo',
+    picHighlightBadge: 'Bentahe ng TIKUM sa Venue: Pisikal na Event PIC sa Meeting Point',
+    suratKuasaCta: 'Kailangan ng Authorization Letter (Surat Kuasa)? Gumawa at Mag-print Libre',
+    rows: [
+      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'Hindi naipadala ng nagbebenta ang tiket', path: 'Lumipas ang deadline nang walang beripikadong tiket → awtomatikong kanselado ang order.', outcome: '100% refund sa mamimili; nililimitahan ang account ng nagbebenta.' },
+      { code: 'GATE_REJECTED_PIC', scenario: 'Tinanggihan ang tiket sa gate', path: 'Pisikal na tulong ng Event PIC sa venue meeting point + live on-site evidence protocol sa loob ng 24 oras.', outcome: '100% refund sa mamimili; permanenteng suspendido ang nagbebenta.', highlight: true },
+      { code: 'CATEGORY_MISMATCH', scenario: 'Hindi tugma ang kategorya ng tiket', path: 'Iulat ang pagkakaiba bago pumasok gamit ang e-tiket laban sa listing → naka-freeze ang payout.', outcome: '100% refund sa mamimili kapag napatunayan.' },
+      { code: 'PROMOTER_CANCELLED', scenario: 'Kinansela ng promoter ang event', path: 'Bineberipika ang opisyal na anunsyo ng kanselasyon → kanselado ang transaksyon.', outcome: '100% refund sa mamimili kasama ang service fee.' },
+      { code: 'EVENT_POSTPONED', scenario: 'Na-reschedule ang petsa ng event', path: 'Nananatiling balido ang tiket at nakahawak ang pondo hanggang sa bagong petsa.', outcome: 'Hawak hanggang bagong petsa (o refund kung bukas ang promoter refund).' },
+      { code: 'BUYER_NO_SHOW', scenario: 'Hindi makakadalo ang mamimili', path: 'Naipadala sa oras ang balidong tiket; hindi refundable ang personal na pagbabago ng plano.', outcome: '100% payout sa nagbebenta.' }
+    ]
+  },
+  th: {
+    heading: 'หากเกิดปัญหา — ตารางแนวทางแก้ไขแบบขั้นตอนเดียว',
+    subtitle: 'ทุกปัญหาบัตรมีขั้นตอนการจัดการที่ชัดเจนและอิงหลักฐานจริง ไม่จบแค่คำว่า "ติดต่อฝ่ายบริการลูกค้า"',
+    prelaunchNotice: 'สถานะก่อนเปิดใช้งานจริง: การชำระเงินออนไลน์และระบบพักเงินจะเปิดใช้งานทันทีหลังได้รับการอนุมัติเป็นลายลักษณ์อักษรจากพันธมิตรผู้ให้บริการชำระเงินที่ได้รับใบอนุญาตจากธนาคารกลางอินโดนีเซีย',
+    colScenario: 'สถานการณ์ / ปัญหา',
+    colPath: 'ขั้นตอนการจัดการแบบตรงจุด',
+    colOutcome: 'ผลลัพธ์ด้านการเงิน',
+    picHighlightBadge: 'จุดเด่นภาคสนามของ TIKUM: เจ้าหน้าที่ Event PIC ประจำจุดนัดพบหน้างาน',
+    suratKuasaCta: 'ต้องการหนังสือมอบอำนาจแลกสายรัดข้อมือ (Surat Kuasa)? สร้างและพิมพ์ฟรี',
+    rows: [
+      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'ผู้ขายไม่ส่งมอบบัตร', path: 'เลยกำหนดส่งมอบโดยไม่มีบัตรที่ตรวจสอบได้ → ยกเลิกคำสั่งซื้ออัตโนมัติ', outcome: 'คืนเงินให้ผู้ซื้อ 100% และจำกัดสิทธิ์บัญชีผู้ขาย' },
+      { code: 'GATE_REJECTED_PIC', scenario: 'บัตรถูกปฏิเสธที่ประตูเข้างาน', path: 'มีเจ้าหน้าที่ Event PIC ช่วยเหลือหน้างานที่จุดนัดพบพร้อมเก็บหลักฐานหน้าประตูทันที (ไม่ต้องรอเคลมลำพัง 48 ชม.) พิจารณาภายใน 24 ชม.', outcome: 'คืนเงินให้ผู้ซื้อ 100% และระงับบัญชีผู้ขายถาวร', highlight: true },
+      { code: 'CATEGORY_MISMATCH', scenario: 'ประเภทบัตรไม่ตรงตามรายการ', path: 'แจ้งความไม่ตรงกันก่อนเข้าประตูพร้อมหลักฐาน e-ticket เทียบกับรายการ → ระงับการจ่ายเงินเพื่อตรวจสอบ', outcome: 'คืนเงินให้ผู้ซื้อ 100% เมื่อยืนยันว่าไม่ตรงจริง' },
+      { code: 'PROMOTER_CANCELLED', scenario: 'ผู้จัดงานยกเลิกคอนเสิร์ต', path: 'ตรวจสอบประกาศยกเลิกอย่างเป็นทางการจากผู้จัดงาน → ยกเลิกรายการทั้งหมด', outcome: 'คืนเงินให้ผู้ซื้อ 100% รวมค่าธรรมเนียมบริการ' },
+      { code: 'EVENT_POSTPONED', scenario: 'เลื่อนวันจัดงาน', path: 'บัตรยังคงใช้ได้ในวันใหม่และคงสถานะพักเงินไว้จนถึงวันแสดงใหม่ หากผู้จัดเปิดคืนเงิน TIKUM ช่วยดำเนินการยกเลิก', outcome: 'พักเงินไว้จนถึงกำหนดการใหม่' },
+      { code: 'BUYER_NO_SHOW', scenario: 'ผู้ซื้อไม่สามารถไปร่วมงานได้', path: 'ผู้ขายส่งมอบบัตรถูกต้องตามเวลาแล้ว การเปลี่ยนแผนส่วนตัวไม่สามารถขอคืนเงินได้', outcome: 'โอนเงิน 100% ให้ผู้ขาย' }
+    ]
+  },
+  vi: {
+    heading: 'Khi Có Sự Cố — Ma Trận Xử Lý Một Luồng Rõ Ràng',
+    subtitle: 'Mọi sự cố vé đều có một quy trình xử lý cụ thể dựa trên bằng chứng — không kết thúc bằng câu trả lời chung chung "liên hệ CSKH".',
+    prelaunchNotice: 'Trạng thái Tiền Ra Mắt: Thanh toán trực tuyến và cơ chế giữ tiền sẽ kích hoạt ngay sau khi hoàn tất phê duyệt bằng văn bản từ đối tác cổng thanh toán được Ngân hàng Indonesia cấp phép.',
+    colScenario: 'Tình huống',
+    colPath: 'Quy trình xử lý duy nhất',
+    colOutcome: 'Kết quả dòng tiền',
+    picHighlightBadge: 'Lợi thế thực địa TIKUM: Nhân sự Event PIC trực tiếp tại điểm hẹn sân khấu',
+    suratKuasaCta: 'Cần Giấy Ủy Quyền đổi vòng tay (Surat Kuasa)? Tạo & In miễn phí tại trình duyệt',
+    rows: [
+      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'Người bán không giao vé', path: 'Quá hạn giao vé mà không có vé hợp lệ → hệ thống tự động hủy đơn.', outcome: 'Hoàn tiền 100% cho người mua; hạn chế tài khoản người bán.' },
+      { code: 'GATE_REJECTED_PIC', scenario: 'Vé bị từ chối tại cổng soát vé', path: 'Event PIC hỗ trợ trực tiếp tại điểm hẹn sân khấu + lập biên bản bằng chứng tại chỗ ngay lập tức, quyết định trong 24 giờ.', outcome: 'Hoàn tiền 100% cho người mua; khóa vĩnh viễn tài khoản người bán.', highlight: true },
+      { code: 'CATEGORY_MISMATCH', scenario: 'Hạng vé không đúng tin đăng', path: 'Báo cáo sai lệch hạng vé kèm ảnh e-ticket trước khi vào cổng → đóng băng giải ngân để xác minh.', outcome: 'Hoàn tiền 100% cho người mua nếu xác minh sai lệch.' },
+      { code: 'PROMOTER_CANCELLED', scenario: 'Ban tổ chức hủy sự kiện', path: 'Xác minh thông báo hủy chính thức từ ban tổ chức → hủy toàn bộ giao dịch.', outcome: 'Hoàn tiền 100% cho người mua (gồm phí dịch vụ).' },
+      { code: 'EVENT_POSTPONED', scenario: 'Sự kiện bị dời ngày', path: 'Vé giữ nguyên hiệu lực cho ngày mới và tiền tiếp tục được giữ đến lịch mới.', outcome: 'Giữ tiền đến ngày mới (hoặc hoàn tiền nếu BTC mở hoàn vé).' },
+      { code: 'BUYER_NO_SHOW', scenario: 'Người mua không thể tham dự', path: 'Vé hợp lệ đã được giao đúng hạn; lý do cá nhân không thuộc diện hoàn tiền.', outcome: 'Giải ngân 100% cho người bán.' }
+    ]
+  },
+  zh: {
+    heading: '遇到问题怎么办 — 单一路径争议处理矩阵',
+    subtitle: '每种票务异常均有明确且基于证据的处理路径，不再只是模糊的“请联系客服”。',
+    prelaunchNotice: '预上线说明：在线支付与资金托管功能将在获得印尼央行持牌支付合作伙伴书面审批后正式启用。',
+    colScenario: '异常场景',
+    colPath: '单一处理路径',
+    colOutcome: '资金处理结果',
+    picHighlightBadge: 'TIKUM 现场优势：场馆集合点驻场 Event PIC 实体协助',
+    suratKuasaCta: '需要手环兑换授权书（Surat Kuasa）？免费浏览器端生成与打印',
+    rows: [
+      { code: 'SELLER_TRANSFER_FAILURE', scenario: '卖家未按时交付门票', path: '超过交付截止时间仍未提供有效电子票 → 系统自动取消订单。', outcome: '全额退还买家 100%；限制卖家账户权限。' },
+      { code: 'GATE_REJECTED_PIC', scenario: '门票在场馆闸机被拒', path: '覆盖场次由驻场 Event PIC 在集合点现场协助取证（闸机拒绝画面与凭证），无需买家孤立等待 48 小时，24 小时内裁决。', outcome: '全额退还买家 100%；永久封禁违规卖家账户。', highlight: true },
+      { code: 'CATEGORY_MISMATCH', scenario: '门票等级/座位与挂单不符', path: '入场前提交电子票与挂单对比证据 → 立即冻结放款进行核验。', outcome: '核实不符后全额退还买家 100%。' },
+      { code: 'PROMOTER_CANCELLED', scenario: '主办方取消演出', path: '核实官方主办方取消公告 → 全面取消订单。', outcome: '全额退还买家 100%（含服务费）；卖家无放款。' },
+      { code: 'EVENT_POSTPONED', scenario: '演出日期延期', path: '门票顺延至新日期有效，结算继续保留至新演出日；若主办方开放退款则协助取消。', outcome: '资金保留至新演出日期。' },
+      { code: 'BUYER_NO_SHOW', scenario: '买家因个人原因无法到场', path: '卖家已按时交付有效门票，买家个人行程变动不支持单方退款。', outcome: '向卖家放款 100%（符合规则时买家可重新挂售）。' }
+    ]
+  }
+};
+
+function getSinglePathDisputeMatrix(lang) {
+  return pickLocale(SINGLE_PATH_DISPUTE_MATRIX, lang);
+}
+
 module.exports = {
   TRUST_PAGES_CONTENT,
-  getTrustCopy
+  SINGLE_PATH_DISPUTE_MATRIX,
+  getTrustCopy,
+  getSinglePathDisputeMatrix
 };

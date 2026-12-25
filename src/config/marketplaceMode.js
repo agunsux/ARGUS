@@ -28,12 +28,13 @@ const PRELAUNCH_ERROR_RESPONSE = {
 };
 
 const PAYMENT_GATEWAY_FROZEN_CODE = 'PAYMENT_GATEWAY_FROZEN';
-const PAYMENT_GATEWAY_FROZEN_MESSAGE = 'Gerbang pembayaran online TIKUM saat ini ditangguhkan sementara. Transaksi tiket dikoordinasikan secara manual melalui rekening resmi TIKUM oleh Admin.';
+const PAYMENT_GATEWAY_FROZEN_MESSAGE = 'Pembayaran online dan layanan penahanan dana TIKUM saat ini masih dalam tahap pra-peluncuran sambil menunggu persetujuan tertulis mitra gerbang pembayaran berizin Bank Indonesia.';
 
 const PAYMENT_GATEWAY_FROZEN_RESPONSE = {
   error: PAYMENT_GATEWAY_FROZEN_MESSAGE,
   code: PAYMENT_GATEWAY_FROZEN_CODE,
-  coordination_mode: 'MANUAL_ESCROW',
+  prelaunch_status: 'AWAITING_PAYMENT_PARTNER_APPROVAL',
+  online_payment_active: false,
   isAvailable: false
 };
 

@@ -13,22 +13,28 @@ const { DokuPaymentProvider, DOKU_STATUS, DOKU_ACCOUNT_STATUS, DOKU_ESCROW_STATU
 const { MidtransPaymentProvider, MIDTRANS_STATUS } = require('./MidtransPaymentProvider');
 const { XenditPaymentProvider, XENDIT_STATUS } = require('./XenditPaymentProvider');
 const { IPaymuProvider, IPAYMU_STATUS } = require('./IPaymuProvider');
+const {
+  IPaymuPaymentProvider,
+  IPAYMU_NATIVE_ESCROW_MAX_DAYS,
+  IPAYMU_NATIVE_ESCROW_SAFE_BUFFER_DAYS
+} = require('./IPaymuPaymentProvider');
 
 class PaymentManager {
   constructor() {
     this.providers = new Map();
-    let rawDefault = (process.env.DEFAULT_PAYMENT_PROVIDER || process.env.PAYMENT_PROVIDER || 'doku').toLowerCase();
-    // iPaymu is frozen for new transactions; enforce doku as default
+    let rawDefault = (process.env.PAYMENT_PROVIDER_PRIMARY || process.env.DEFAULT_PAYMENT_PROVIDER || process.env.PAYMENT_PROVIDER || 'doku').toLowerCase();
+    // iPaymu is never default unless explicitly approved in writing; default primary is DOKU
     if (rawDefault === 'ipaymu') {
       rawDefault = 'doku';
     }
     this.defaultProvider = rawDefault;
+    this.primaryProvider = rawDefault;
 
     // Register primary and backup production providers
     this.registerProvider(new DokuPaymentProvider());
     this.registerProvider(new MidtransPaymentProvider());
     this.registerProvider(new XenditPaymentProvider());
-    this.registerProvider(new IPaymuProvider());
+    this.registerProvider(new IPaymuPaymentProvider());
 
     // Register DeterministicTestProvider in test environment if present
     if (process.env.NODE_ENV === 'test') {
@@ -73,12 +79,44 @@ class PaymentManager {
   }
 
   /**
+   * Resolves env-driven primary/fallback payment provider configuration.
+   * Both primary (DOKU) and fallback (iPaymu) obey PAYMENT_GATEWAY_FROZEN and PRELAUNCH_LISTING_ONLY.
+   * Fallback iPaymu stays inactive by default until IPAYMU_WRITTEN_APPROVAL_CONFIRMED === 'true'.
+   */
+  getProviderRoutingConfig() {
+    const { isPaymentGatewayFrozen, isPrelaunchListingMode } = require('../../config/marketplaceMode');
+    const primary = (process.env.PAYMENT_PROVIDER_PRIMARY || this.defaultProvider || 'doku').toLowerCase().trim() === 'ipaymu'
+      ? 'doku'
+      : (process.env.PAYMENT_PROVIDER_PRIMARY || this.defaultProvider || 'doku').toLowerCase().trim();
+    const rawFallback = (process.env.PAYMENT_PROVIDER_FALLBACK || '').toLowerCase().trim() || null;
+    const ipaymuApproved = process.env.IPAYMU_WRITTEN_APPROVAL_CONFIRMED === 'true';
+    const gatewayFrozen = isPaymentGatewayFrozen();
+    const prelaunchLocked = isPrelaunchListingMode();
+    const fallbackActive = Boolean(
+      rawFallback &&
+      !gatewayFrozen &&
+      !prelaunchLocked &&
+      (rawFallback !== 'ipaymu' || ipaymuApproved)
+    );
+    return {
+      primary,
+      fallback: rawFallback,
+      fallback_active: fallbackActive,
+      ipaymu_written_approval_confirmed: ipaymuApproved,
+      payment_gateway_frozen: gatewayFrozen,
+      prelaunch_locked: prelaunchLocked
+    };
+  }
+
+  /**
    * Get all active providers, their status, capabilities, and channels
    */
   getAvailablePaymentMethods() {
+    const routingCfg = this.getProviderRoutingConfig();
     const list = [];
     for (const [name, provider] of this.providers.entries()) {
-      const isFrozen = name === 'ipaymu';
+      const isFrozen = routingCfg.payment_gateway_frozen ||
+        (name === 'ipaymu' && !(routingCfg.fallback === 'ipaymu' && routingCfg.fallback_active));
       list.push({
         provider: name,
         country: provider.getCountry(),
@@ -112,5 +150,8 @@ module.exports = {
   XenditPaymentProvider,
   XENDIT_STATUS,
   IPaymuProvider,
-  IPAYMU_STATUS
+  IPaymuPaymentProvider,
+  IPAYMU_STATUS,
+  IPAYMU_NATIVE_ESCROW_MAX_DAYS,
+  IPAYMU_NATIVE_ESCROW_SAFE_BUFFER_DAYS
 };

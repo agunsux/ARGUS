@@ -2516,7 +2516,7 @@
               <h3 style="margin: 0; font-size: 15px; font-weight: 700; color: #fff;">Entitas Bisnis &amp; Legalitas</h3>
             </div>
             <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
-              <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Badan Hukum:</span><span id="setCompanyName" style="font-weight: 600; color: #fff;">PT Shinerva Prajna Tejas</span></div>
+              <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Badan Hukum:</span><span id="setCompanyName" style="font-weight: 600; color: #fff;">CV Surya Cipta Mandiri</span></div>
               <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Nama Brand:</span><span id="setBrandName" style="color: #38bdf8; font-weight: 600;">TIKUM</span></div>
               <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Alamat Kantor:</span><span id="setAddress" style="text-align: right; max-width: 200px;">Jl. Pasirluyu No. 79, Bandung 40254</span></div>
               <div style="display: flex; justify-content: space-between;"><span style="color: #94a3b8;">Legalitas Kemenkumham:</span><span id="setKemenkumham" class="badge" style="background: #065f46; color: #34d399;">TERSEDIA (AHU)</span></div>
@@ -5697,7 +5697,7 @@
           const elAddr = document.getElementById('setAddress');
           const elKemen = document.getElementById('setKemenkumham');
           const elTax = document.getElementById('setTaxCompliance');
-          if (elComp) elComp.innerText = data.legal_entity.company_name || 'PT Shinerva Prajna Tejas';
+          if (elComp) elComp.innerText = data.legal_entity.company_name || 'CV Surya Cipta Mandiri';
           if (elBrand) elBrand.innerText = data.legal_entity.brand_name || 'TIKUM';
           if (elAddr) elAddr.innerText = data.legal_entity.address || 'Jl. Pasirluyu No. 79, Bandung 40254';
           if (elKemen) elKemen.innerText = data.legal_entity.kemenkumham_status || 'TERSEDIA';

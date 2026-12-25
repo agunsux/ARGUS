@@ -23,7 +23,46 @@ const { TechnicalSEOService } = require('../seo/TechnicalSEOService');
 const { StructuredDataFactory } = require('../seo/StructuredDataFactory');
 const { renderFooterHtml, businessProfile } = require('../config/businessProfile');
 const { t, normalizeLocale } = require('../i18n');
-const { getTrustCopy } = require('./trustPagesLocales');
+const { getTrustCopy, getSinglePathDisputeMatrix } = require('./trustPagesLocales');
+
+function renderSinglePathDisputeMatrixHtml(lang) {
+  const dm = getSinglePathDisputeMatrix(lang);
+  if (!dm) return '';
+  return `
+    <section id="kalau-ada-masalah" aria-labelledby="dispute-matrix-heading" style="margin-top:28px; background:var(--surface-card, var(--palette-surface, #24364D)); border:1px solid var(--border-subtle, rgba(203,213,225,0.22)); border-radius:14px; padding:24px;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:10px;">
+        <span style="display:inline-flex; align-items:center; gap:6px; background:rgba(227,111,69,0.16); color:var(--palette-terracotta, #E36F45); border:1px solid rgba(227,111,69,0.45); border-radius:999px; padding:4px 12px; font-size:12px; font-weight:700;">
+          <i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${escHtml(dm.picHighlightBadge)}
+        </span>
+      </div>
+      <h2 id="dispute-matrix-heading" style="font-size:21px; font-weight:800; color:var(--text-primary, #FFFFFF); margin:0 0 8px;">${escHtml(dm.heading)}</h2>
+      <p style="font-size:14px; color:var(--text-muted, #CBD5E1); line-height:1.6; margin:0 0 16px;">${escHtml(dm.subtitle)}</p>
+
+      <div role="note" style="background:var(--surface-elevated, var(--palette-midnight-navy, #172333)); border-left:4px solid var(--palette-terracotta, #E36F45); border-radius:8px; padding:12px 14px; margin-bottom:18px; font-size:13px; color:var(--text-muted, #CBD5E1); line-height:1.55;">
+        <strong style="color:var(--text-primary, #FFFFFF);"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></strong> ${escHtml(dm.prelaunchNotice)}
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        ${dm.rows.map(row => `
+          <article data-dispute-scenario="${escHtml(row.code)}" style="background:var(--surface-elevated, var(--palette-midnight-navy, #172333)); border:1px solid ${row.highlight ? 'rgba(227,111,69,0.65)' : 'var(--border-subtle, rgba(203,213,225,0.22))'}; border-radius:10px; padding:16px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:8px;">
+              <h3 style="font-size:15.5px; font-weight:700; color:var(--text-primary, #FFFFFF); margin:0;">${escHtml(row.scenario)}</h3>
+              <span style="font-size:12.5px; font-weight:700; color:${row.code === 'BUYER_NO_SHOW' ? 'var(--text-muted, #CBD5E1)' : '#10b981'};">${escHtml(row.outcome)}</span>
+            </div>
+            <p style="font-size:13.5px; color:var(--text-muted, #CBD5E1); line-height:1.6; margin:0;">${escHtml(row.path)}</p>
+          </article>
+        `).join('')}
+      </div>
+
+      <div style="margin-top:18px; display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+        <a href="/surat-kuasa" class="btn btn-secondary" style="min-height:44px; display:inline-flex; align-items:center; gap:8px;">
+          <i class="fa-solid fa-file-signature" aria-hidden="true"></i>
+          <span>${escHtml(dm.suratKuasaCta)}</span>
+        </a>
+      </div>
+    </section>
+  `;
+}
 const {
   renderSharedFooterScripts,
   resolveRequestLocale
@@ -161,6 +200,7 @@ router.get(['/how-it-works', '/cara-kerja'], (req, res) => {
       </div>
       `).join('')}
     </div>
+    ${renderSinglePathDisputeMatrixHtml(lang)}
   `;
 
   const html = renderTrustLayout({
@@ -205,7 +245,7 @@ router.get(['/buyer-protection', '/panduan-pembeli', '/how-to-buy'], (req, res) 
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; background:var(--palette-midnight-navy, #172333); border:1px solid rgba(203,213,225,0.22); border-radius:10px; padding:18px;">
           <div>
             <div style="font-size:12px; color:#CBD5E1; font-weight:700; text-transform:uppercase; margin-bottom:4px;" data-i18n="buyerProtectionPage.addressLabel">${bpEsc('addressLabel')}</div>
-            <div style="color:#FFFFFF; font-size:13px; font-weight:600;">PT SHINERVA PRAJNA TEJAS</div>
+            <div style="color:#FFFFFF; font-size:13px; font-weight:600;">${escHtml(businessProfile.legalName)}</div>
             <div style="color:#CBD5E1; font-size:13px; line-height:1.5;">Jl. Pasirluyu No. 79<br>Bandung 40254, Indonesia</div>
           </div>
           <div>
@@ -494,6 +534,7 @@ router.get('/escrow', (req, res) => {
       </div>
       `).join('')}
     </div>
+    ${renderSinglePathDisputeMatrixHtml(lang)}
   `;
 
   const html = renderTrustLayout({
@@ -569,7 +610,7 @@ router.get('/about', (req, res) => {
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; background:var(--palette-midnight-navy, #172333); border:1px solid rgba(203,213,225,0.22); border-radius:10px; padding:18px;">
           <div>
             <div style="font-size:12px; color:#CBD5E1; font-weight:700; text-transform:uppercase; margin-bottom:4px;">${copy.addressLabel}</div>
-            <div style="color:#f8fafc; font-size:13px; font-weight:600;">PT SHINERVA PRAJNA TEJAS</div>
+            <div style="color:#f8fafc; font-size:13px; font-weight:600;">${escHtml(businessProfile.legalName)}</div>
             <div style="color:#cbd5e1; font-size:13px; line-height:1.5;">Jl. Pasirluyu No. 79<br>Bandung 40254, Indonesia</div>
           </div>
           <div>
@@ -855,6 +896,207 @@ router.get('/payment-flow', (req, res) => {
       { name: copy.breadcrumb, url: '/payment-flow' }
     ],
     faqPairs: copy.faqs,
+    contentHtml
+  });
+
+  res.type('html').send(html);
+});
+
+// -------------------------------------------------------------
+// 12. /surat-kuasa — Client-Side Zero-Storage Surat Kuasa Generator
+// -------------------------------------------------------------
+router.get('/surat-kuasa', (req, res) => {
+  const lang = resolveRequestLang(req);
+  const isEn = lang === 'en';
+  const title = isEn
+    ? 'Surat Kuasa Generator (Client-Side, Zero Storage) — Ticket Wristband Exchange | Tikum'
+    : 'Generator Surat Kuasa Penukaran Tiket & Wristband (Gratis, 100% Client-Side) | Tikum';
+  const description = isEn
+    ? 'Generate and print an Indonesian Power of Attorney (Surat Kuasa) for concert wristband collection directly in your browser. Zero bytes stored on server.'
+    : 'Buat dan cetak Surat Kuasa penukaran tiket/wristband konser langsung di browser Anda (Save as PDF) lengkap dengan checklist Meterai Rp10.000 & Fotokopi KTP Penjual. 0 byte disimpan di server.';
+
+  const contentHtml = `
+    <style>
+      .sk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+      .sk-field { display: flex; flex-direction: column; gap: 6px; }
+      .sk-field label { font-size: 13px; font-weight: 700; color: var(--text-primary, #FFFFFF); }
+      .sk-field input {
+        width: 100%;
+        box-sizing: border-box;
+        font-size: 16px;
+        min-height: 44px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border-subtle, rgba(203,213,225,0.28));
+        background: var(--surface-elevated, var(--palette-midnight-navy, #172333));
+        color: var(--text-primary, #FFFFFF);
+      }
+      .sk-sheet {
+        background: #FFFFFF;
+        color: #111827;
+        border-radius: 12px;
+        padding: 28px;
+        border: 1px solid rgba(15, 23, 42, 0.16);
+        font-family: Georgia, "Times New Roman", serif;
+        line-height: 1.65;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      .sk-sheet h2 { text-align: center; font-size: 18px; letter-spacing: 0.6px; margin: 0 0 4px; color: #111827; text-transform: uppercase; }
+      .sk-sheet .sk-sub { text-align: center; font-size: 13px; color: #374151; margin: 0 0 18px; }
+      .sk-sheet table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; }
+      .sk-sheet td { padding: 3px 4px; vertical-align: top; color: #111827; }
+      .sk-sheet td:first-child { width: 150px; font-weight: 700; }
+      .sk-sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 24px; text-align: center; }
+      .sk-meterai-box {
+        display: inline-block;
+        border: 1px dashed #6b7280;
+        padding: 10px 14px;
+        margin: 12px 0;
+        font-size: 11px;
+        color: #4b5563;
+        font-family: sans-serif;
+      }
+      @media print {
+        header, footer, nav, #tikum-left-sidebar, .sk-no-print { display: none !important; }
+        body, main.container { background: #FFFFFF !important; color: #111827 !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+        .sk-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; }
+      }
+    </style>
+
+    <div style="display:flex; flex-direction:column; gap:22px;">
+      <section class="sk-no-print" style="background:var(--surface-card, var(--palette-surface, #24364D)); border:1px solid rgba(16,185,129,0.45); border-radius:12px; padding:18px 20px;">
+        <div style="font-size:13.5px; color:var(--text-primary, #FFFFFF); font-weight:700; margin-bottom:4px;">
+          <i class="fa-solid fa-lock" style="color:#10b981;" aria-hidden="true"></i>
+          ${isEn ? '100% Client-Side — Zero Bytes Stored on Server' : '100% Client-Side — 0 Byte Disimpan di Server'}
+        </div>
+        <p style="font-size:13px; color:var(--text-muted, #CBD5E1); line-height:1.55; margin:0;">
+          ${isEn
+            ? 'All identity and booking details stay strictly in your browser memory to generate a printable PDF via your browser Print dialog. TIKUM never uploads, logs, or stores your NIK or Surat Kuasa files.'
+            : 'Seluruh data identitas (NIK) dan kode booking diproses sepenuhnya di browser Anda untuk dicetak / Save as PDF. TIKUM tidak pernah mengunggah, mencatat, atau menyimpan file Surat Kuasa ke server atau disk.'}
+        </p>
+      </section>
+
+      <section class="sk-no-print" style="background:var(--surface-card, var(--palette-surface, #24364D)); border:1px solid var(--border-subtle, rgba(203,213,225,0.22)); border-radius:14px; padding:24px;">
+        <h2 style="font-size:18px; font-weight:800; color:var(--text-primary, #FFFFFF); margin:0 0 16px;">
+          <i class="fa-solid fa-pen-to-square" style="color:var(--palette-terracotta, #E36F45);" aria-hidden="true"></i>
+          ${isEn ? 'Fill Power of Attorney Details' : 'Isi Data Surat Kuasa'}
+        </h2>
+        <form id="sk-form" autocomplete="off">
+          <div class="sk-grid">
+            <div class="sk-field">
+              <label for="sk-seller-name">${isEn ? 'Seller Full Name (Grantor)' : 'Nama Lengkap Penjual (Pemberi Kuasa)'}</label>
+              <input id="sk-seller-name" name="sellerName" type="text" placeholder="Contoh: Budi Santoso" />
+            </div>
+            <div class="sk-field">
+              <label for="sk-seller-nik">${isEn ? 'Seller NIK (16 digits)' : 'NIK Penjual (16 digit KTP)'}</label>
+              <input id="sk-seller-nik" name="sellerNik" type="text" inputmode="numeric" maxlength="20" placeholder="3273xxxxxxxxxxxx" />
+            </div>
+            <div class="sk-field">
+              <label for="sk-buyer-name">${isEn ? 'Buyer Full Name (Recipient)' : 'Nama Lengkap Pembeli (Penerima Kuasa)'}</label>
+              <input id="sk-buyer-name" name="buyerName" type="text" placeholder="Contoh: Siti Rahmawati" />
+            </div>
+            <div class="sk-field">
+              <label for="sk-buyer-nik">${isEn ? 'Buyer NIK (16 digits)' : 'NIK Pembeli (16 digit KTP)'}</label>
+              <input id="sk-buyer-nik" name="buyerNik" type="text" inputmode="numeric" maxlength="20" placeholder="3171xxxxxxxxxxxx" />
+            </div>
+            <div class="sk-field">
+              <label for="sk-event-name">${isEn ? 'Event / Concert Name' : 'Nama Event / Konser'}</label>
+              <input id="sk-event-name" name="eventName" type="text" placeholder="Contoh: BTS World Tour Jakarta 2026" />
+            </div>
+            <div class="sk-field">
+              <label for="sk-event-date">${isEn ? 'Event Date' : 'Tanggal Event'}</label>
+              <input id="sk-event-date" name="eventDate" type="date" />
+            </div>
+            <div class="sk-field">
+              <label for="sk-seat-category">${isEn ? 'Category / Seat Number' : 'Kategori / Nomor Kursi'}</label>
+              <input id="sk-seat-category" name="seatCategory" type="text" placeholder="Contoh: CAT 1 Seated — Row B Seat 12" />
+            </div>
+            <div class="sk-field">
+              <label for="sk-booking-code">${isEn ? 'Official Booking Code' : 'Kode Booking / Nomor E-Voucher'}</label>
+              <input id="sk-booking-code" name="bookingCode" type="text" placeholder="Contoh: LKT-982341-ID" />
+            </div>
+          </div>
+
+          <div style="margin-top:20px; display:flex; flex-wrap:wrap; gap:12px;">
+            <button id="sk-print-btn" type="button" class="btn btn-primary" style="min-height:44px; min-width:44px;">
+              <i class="fa-solid fa-print" aria-hidden="true"></i>
+              ${isEn ? 'Print / Save as PDF' : 'Cetak / Simpan PDF'}
+            </button>
+            <button id="sk-reset-btn" type="button" class="btn btn-secondary" style="min-height:44px; min-width:44px;">
+              <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+              ${isEn ? 'Reset Form' : 'Kosongkan Isian'}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="sk-no-print" style="background:var(--surface-card, var(--palette-surface, #24364D)); border:1px solid rgba(227,111,69,0.5); border-radius:14px; padding:22px;">
+        <h2 style="font-size:17px; font-weight:800; color:var(--text-primary, #FFFFFF); margin:0 0 10px;">
+          <i class="fa-solid fa-list-check" style="color:var(--palette-terracotta, #E36F45);" aria-hidden="true"></i>
+          ${isEn ? 'Mandatory Wristband Exchange Checklist' : 'Checklist Wajib Penukaran Wristband di Venue'}
+        </h2>
+        <ul style="margin:0; padding-left:20px; font-size:13.5px; color:var(--text-muted, #CBD5E1); line-height:1.7;">
+          <li><strong style="color:var(--text-primary, #FFFFFF);">Meterai Rp10.000</strong> — ditempel di kolom tanda tangan Pemberi Kuasa dan ditandatangani menyentuh sebagian meterai.</li>
+          <li><strong style="color:var(--text-primary, #FFFFFF);">Fotokopi KTP Penjual</strong> (Pemberi Kuasa) — disarankan diberi watermark silang <em>"HANYA UNTUK PENUKARAN TIKET KONSER"</em>.</li>
+          <li><strong style="color:var(--text-primary, #FFFFFF);">KTP Asli Pembeli</strong> (Penerima Kuasa) yang sesuai dengan NIK pada surat ini.</li>
+          <li><strong style="color:var(--text-primary, #FFFFFF);">E-Voucher / Bukti Pembelian Resmi</strong> sesuai Kode Booking di atas (pastikan event tidak berstatus <code>NON_TRANSFERABLE_ID_LOCK</code>).</li>
+        </ul>
+      </section>
+
+      <section id="sk-preview" class="sk-sheet" aria-label="Pratinjau Dokumen Surat Kuasa">
+        <h2>SURAT KUASA PENUKARAN TIKET / WRISTBAND</h2>
+        <p class="sk-sub">Dokumen Penyerahan Kuasa Pengambilan Tiket Fisik / Gelang Acara</p>
+        <p>Saya yang bertanda tangan di bawah ini (selanjutnya disebut <strong>Pemberi Kuasa</strong>):</p>
+        <table>
+          <tr><td>Nama Lengkap</td><td>: <span data-sk-out="sellerName">................................................</span></td></tr>
+          <tr><td>NIK (KTP)</td><td>: <span data-sk-out="sellerNik">................................................</span></td></tr>
+        </table>
+        <p>Dengan ini memberikan kuasa penuh kepada (selanjutnya disebut <strong>Penerima Kuasa</strong>):</p>
+        <table>
+          <tr><td>Nama Lengkap</td><td>: <span data-sk-out="buyerName">................................................</span></td></tr>
+          <tr><td>NIK (KTP)</td><td>: <span data-sk-out="buyerNik">................................................</span></td></tr>
+        </table>
+        <p>Untuk mewakili saya melakukan penukaran e-voucher menjadi tiket fisik / wristband serta menggunakan tiket acara dengan rincian sebagai berikut:</p>
+        <table>
+          <tr><td>Nama Event</td><td>: <span data-sk-out="eventName">................................................</span></td></tr>
+          <tr><td>Tanggal Event</td><td>: <span data-sk-out="eventDate">................................................</span></td></tr>
+          <tr><td>Kategori / Kursi</td><td>: <span data-sk-out="seatCategory">................................................</span></td></tr>
+          <tr><td>Kode Booking</td><td>: <span data-sk-out="bookingCode">................................................</span></td></tr>
+        </table>
+        <p>Demikian Surat Kuasa ini saya buat dengan sebenarnya tanpa paksaan dari pihak mana pun untuk dipergunakan sebagaimana mestinya sesuai ketentuan promotor acara, dengan melampirkan <strong>Fotokopi KTP Pemberi Kuasa</strong> dan dibubuhi <strong>Meterai Rp10.000</strong>.</p>
+        <p style="margin-top:14px;">Dibuat pada tanggal: <span data-sk-out="signedDate"></span></p>
+        <div class="sk-sign-grid">
+          <div>
+            <div><strong>Penerima Kuasa</strong></div>
+            <div style="height:68px;"></div>
+            <div>(<span data-sk-out="buyerName">................................................</span>)</div>
+          </div>
+          <div>
+            <div><strong>Pemberi Kuasa</strong></div>
+            <div><span class="sk-meterai-box">Tempel Meterai<br>Rp10.000</span></div>
+            <div>(<span data-sk-out="sellerName">................................................</span>)</div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script src="/js/surat-kuasa.js" defer></script>
+  `;
+
+  const html = renderTrustLayout({
+    lang,
+    title,
+    description,
+    canonicalPath: '/surat-kuasa',
+    h1: isEn ? 'Client-Side Surat Kuasa Generator' : 'Generator Surat Kuasa Penukaran Tiket',
+    subtitle: isEn
+      ? 'Create a ready-to-print Indonesian Power of Attorney (Surat Kuasa) for wristband collection with zero server storage.'
+      : 'Susun dan cetak Surat Kuasa penukaran wristband konser langsung di browser — 0 byte disimpan di server, lengkap dengan checklist Meterai Rp10.000 & Fotokopi KTP Penjual.',
+    breadcrumbs: [
+      { name: t('nav.home', lang), url: '/' },
+      { name: 'Surat Kuasa', url: '/surat-kuasa' }
+    ],
+    faqPairs: [],
     contentHtml
   });
 

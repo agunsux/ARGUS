@@ -70,7 +70,7 @@ router.get('/summary', requireAdmin, (req, res) => {
     payments: {
       provider: 'doku',
       architecture: 'DOKU Primary (Direct API) -> iPaymu Secondary',
-      target_business_entity: 'PT SHINERVA PRAJNA TEJAS',
+      target_business_entity: require('../config/businessProfile').businessProfile.legalName,
       settlement_mechanism: 'Hold & Release Settlement',
       release_authority: 'ARGUS Trust Engine',
       status: dokuStatus.status,
@@ -82,7 +82,7 @@ router.get('/summary', requireAdmin, (req, res) => {
       primary_provider: {
         name: 'doku',
         integration: 'Direct API',
-        entity: 'PT SHINERVA PRAJNA TEJAS',
+        entity: require('../config/businessProfile').businessProfile.legalName,
         status: dokuStatus.status,
         is_verified: dokuStatus.isVerified
       },
@@ -162,7 +162,7 @@ router.get('/payments', requireAdmin, (req, res) => {
     provider: 'doku',
     primary_provider: 'doku',
     secondary_provider: 'ipaymu',
-    target_entity: 'PT SHINERVA PRAJNA TEJAS',
+    target_entity: require('../config/businessProfile').businessProfile.legalName,
     settlement_mechanism: 'Hold & Release Settlement',
     release_authority: 'ARGUS Trust Engine',
     status: dokuStatus.status,

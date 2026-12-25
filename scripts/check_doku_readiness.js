@@ -3,8 +3,11 @@
 const assert = require('node:assert/strict');
 const { createHash, createHmac, randomUUID } = require('node:crypto');
 const { DokuPaymentProvider } = require('../src/services/payment/DokuPaymentProvider');
+const { PaymentService } = require('../src/services/payment/PaymentService');
 const { FEE_POLICY_V2, calculateDualTierFees } = require('../src/pricing/DualTierFeePolicy');
-const { isPrelaunchListingMode } = require('../src/config/marketplaceMode');
+const { isPrelaunchListingMode, PAYMENT_GATEWAY_FROZEN_MESSAGE, PAYMENT_GATEWAY_FROZEN_RESPONSE } = require('../src/config/marketplaceMode');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const SANDBOX = 'https://api-sandbox.doku.com';
 const PRODUCTION = 'https://api.doku.com';
@@ -36,7 +39,9 @@ function configIssues(env) {
   if (env.DOKU_PAYMENT_DUE_MINUTES !== undefined && (!/^[1-9]\d*$/.test(env.DOKU_PAYMENT_DUE_MINUTES) ||
       !Number.isSafeInteger(Number(env.DOKU_PAYMENT_DUE_MINUTES)))) issues.push('PAYMENT_DUE_MINUTES_INVALID');
   if (production) {
+    if (env.PAYMENT_GATEWAY_FROZEN !== 'false') issues.push('PAYMENT_GATEWAY_STILL_FROZEN');
     if (env.DOKU_WRITTEN_APPROVAL_CONFIRMED !== 'true') issues.push('WRITTEN_APPROVAL_REQUIRED');
+    if (env.DOKU_CONTRACT_VERIFIED !== 'true') issues.push('DOKU_CONTRACT_VERIFICATION_REQUIRED');
     if (['DOKU_SANDBOX_CLIENT_ID', 'DOKU_SANDBOX_SECRET_KEY'].some(name => present(env[name]))) issues.push('SANDBOX_CREDENTIAL_OVERRIDES_PRESENT');
     if (env.ENABLE_DOKU_PRODUCTION !== 'true' && env.DOKU_PRODUCTION_ENABLED !== 'true') issues.push('PRODUCTION_PROVIDER_GATE_CLOSED');
   }
@@ -99,7 +104,63 @@ async function selfChecks() {
       assert.equal(payload.order.amount, 2 * (price + unitFee));
     }
   }
-  return ['SANDBOX_DEFAULT_URL', 'POST_DIGEST', 'GET_NO_DIGEST', 'RAW_WEBHOOK_HMAC', 'BOTH_TIER_RATES_CAPS_AND_CHECKOUT_ITEMIZATION'];
+
+  // (a) Sandbox auth guard & production disable check
+  const paymentRouterSrc = fs.readFileSync(path.join(__dirname, '../src/api/paymentRouter.js'), 'utf8');
+  assert.ok(paymentRouterSrc.includes('SANDBOX_ENDPOINT_DISABLED_IN_PROD'), 'Missing SANDBOX_ENDPOINT_DISABLED_IN_PROD guard');
+  assert.ok(paymentRouterSrc.includes("'/v1/payments/sandbox/execute-live-cycle', '/payments/sandbox/execute-live-cycle'], guardSandboxRoute, requireAdmin"), 'execute-live-cycle must enforce guardSandboxRoute + requireAdmin');
+  assert.ok(paymentRouterSrc.includes("'/v1/payments/sandbox/details/:orderId', guardSandboxRoute, requireAdmin"), 'sandbox details must enforce guardSandboxRoute + requireAdmin');
+
+  // (b) Non-stub refund / payout / reconcile / hold-release readiness
+  assert.equal(typeof provider.requestRefund, 'function');
+  assert.equal(typeof provider.createPayout, 'function');
+  assert.equal(typeof provider.getPayoutStatus, 'function');
+  assert.equal(typeof provider.reconcileTransaction, 'function');
+  assert.equal(typeof provider.submitChargebackEvidence, 'function');
+  const manualPayout = await provider.createPayout({ orderId: 'preflight-manual', sellerId: 's-1', amount: 500000, fallbackToManualBank: true });
+  assert.equal(manualPayout.payout_mode, 'MANUAL_BANK_PT');
+  assert.equal(manualPayout.status, 'PAYOUT_PENDING_MANUAL');
+  await assert.rejects(provider.createHold({ orderId: 'preflight-hold', amount: 500000 }), /HOLD_RELEASE_CONTRACT_REQUIRED/);
+
+  // (c) 60s Inquiry Retry Queue readiness
+  assert.deepEqual(PaymentService.INQUIRY_RECHECK_BACKOFF_MS, [15000, 30000, 60000, 120000]);
+  assert.equal(typeof PaymentService.processPendingInquiryRechecks, 'function');
+
+  // (d) Zero false live claims when frozen
+  assert.equal(/MANUAL_ESCROW|rekening resmi TIKUM/i.test(PAYMENT_GATEWAY_FROZEN_MESSAGE), false);
+  assert.equal(PAYMENT_GATEWAY_FROZEN_RESPONSE.coordination_mode, undefined);
+  assert.equal(provider.getEscrowVerificationMatrix().q7_legal_custody_of_held_funds, 'PRELAUNCH_NO_THIRD_PARTY_ESCROW_ACTIVE');
+
+  // (e) 4-Gate production lock verification
+  const prodGateKeys = ['PAYMENT_GATEWAY_FROZEN', 'ENABLE_DOKU_PRODUCTION', 'DOKU_WRITTEN_APPROVAL_CONFIRMED', 'DOKU_CONTRACT_VERIFIED'];
+  const savedProdGates = Object.fromEntries(prodGateKeys.map(k => [k, process.env[k]]));
+  try {
+    process.env.PAYMENT_GATEWAY_FROZEN = 'false';
+    process.env.ENABLE_DOKU_PRODUCTION = 'true';
+    process.env.DOKU_WRITTEN_APPROVAL_CONFIRMED = 'true';
+    process.env.DOKU_CONTRACT_VERIFIED = 'false';
+    const partialProd = new DokuPaymentProvider({ clientId: 'p', secretKey: 's', env: 'production', apiBaseUrl: PRODUCTION, allowSimulation: false });
+    assert.equal(partialProd.productionHostRejected, true);
+    await assert.rejects(partialProd._httpRequest({ url: PRODUCTION + '/orders/v1/status/test' }), /PRODUCTION_HOST_REJECTED/);
+  } finally {
+    for (const k of prodGateKeys) {
+      if (savedProdGates[k] === undefined) delete process.env[k];
+      else process.env[k] = savedProdGates[k];
+    }
+  }
+
+  return [
+    'SANDBOX_DEFAULT_URL',
+    'POST_DIGEST',
+    'GET_NO_DIGEST',
+    'RAW_WEBHOOK_HMAC',
+    'BOTH_TIER_RATES_CAPS_AND_CHECKOUT_ITEMIZATION',
+    'SANDBOX_AUTH_AND_PROD_GUARD',
+    'NON_STUB_REFUND_PAYOUT_RECONCILE_READY',
+    'INQUIRY_60S_RETRY_QUEUE_READY',
+    'ZERO_FALSE_LIVE_CLAIMS_WHEN_FROZEN',
+    'FOUR_GATE_PRODUCTION_LOCK'
+  ];
 }
 
 async function smoke(env) {

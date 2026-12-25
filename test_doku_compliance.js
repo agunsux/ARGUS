@@ -59,11 +59,26 @@ check('2.1 20-Point DOKU Escrow Verification Matrix contains all required legal 
   assert.ok(matrix);
   const keys = Object.keys(matrix);
   assert.strictEqual(keys.length, 20, 'Matrix must contain exactly 20 points');
-  assert.strictEqual(matrix.q7_legal_custody_of_held_funds, 'DOKU_THIRD_PARTY_ESCROW_ACCOUNT');
+  assert.strictEqual(matrix.q7_legal_custody_of_held_funds, 'PRELAUNCH_NO_THIRD_PARTY_ESCROW_ACTIVE');
   assert.strictEqual(matrix.q10_buyer_dispute_protocol, 'TIKUM_FREEZE_DOKU_RELEASE_BLOCKED');
   assert.strictEqual(matrix.q11_event_cancellation_protocol, 'TIKUM_AUTOMATED_REFUND_DOKU_REVERSAL');
-  assert.strictEqual(matrix.q18_fee_schedule, 'CANONICAL_FEE_ENGINE_V1_INTEGER_MINOR_UNITS');
+  assert.strictEqual(matrix.q18_fee_schedule, 'DUAL_TIER_FEE_POLICY_V2_INTEGER_MINOR_UNITS');
   assert.strictEqual(matrix.q19_seller_kyc_requirements, 'ARGUS_FOUR_PILLAR_TRUST_VERIFIED');
+
+  // When Hold & Release contract is explicitly verified, distinguishes BI-licensed PG Hold & Release from bank escrow
+  const contractedProvider = new DokuPaymentProvider({
+    clientId: mockClientId,
+    secretKey: mockSecretKey,
+    env: 'sandbox',
+    holdReleaseEnabled: true,
+    contractVerified: true,
+    allowSimulation: true
+  });
+  const contractedMatrix = contractedProvider.getEscrowVerificationMatrix();
+  assert.strictEqual(
+    contractedMatrix.q7_legal_custody_of_held_funds,
+    'BI_LICENSED_PAYMENT_GATEWAY_HOLD_RELEASE_NOT_BANK_ESCROW'
+  );
 });
 
 // Test 3: Due Diligence Readiness Checklist

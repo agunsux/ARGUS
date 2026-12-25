@@ -25,7 +25,7 @@ class StructuredDataFactory {
       'description': 'Marketplace tiket sekunder terverifikasi di Indonesia dengan perlindungan escrow dan verifikasi fisik di gerbang venue.',
       'parentOrganization': {
         '@type': 'Organization',
-        'name': businessProfile.parentEntity || 'SHINERVA HQ',
+        'name': businessProfile.parentEntity || businessProfile.legalName,
         'url': businessProfile.canonicalDomain || 'https://tikum.app'
       },
       'contactPoint': {

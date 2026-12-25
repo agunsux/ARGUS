@@ -10,10 +10,10 @@ const { VenueRegistry } = require('../discovery/VenueRegistry');
 const { CityRegistry } = require('../discovery/CityRegistry');
 const { renderSharedFooterScripts, resolveRequestLocale } = require('../ui/sharedHeader');
 const { renderSidebarHeader, styles, themeScript, drawerScript } = require('../ui/sidebarStorefront');
-const { renderFooterHtml } = require('../config/businessProfile');
+const { renderFooterHtml, businessProfile } = require('../config/businessProfile');
 
 const BASE = 'https://tikum.app';
-const PUBLISHER = 'PT SHINERVA PRAJNA TEJAS';
+const PUBLISHER = businessProfile.legalName;
 const legacy = require('../content/blogRouter');
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const xml = value => escape(String(value ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, ''));
@@ -106,7 +106,7 @@ Disallow: /*?*status=
 
 Sitemap: ${BASE}/sitemap.xml\n`;
 const md = value => plain(value).replace(/[\\`*_{}\[\]<>#|]/g, '\\$&');
-const info = `# TIKUM\n\n> Indeks resmi PT SHINERVA PRAJNA TEJAS, operator TIKUM.\n\n- Mekanisme platform-held: dana tidak langsung diteruskan ke penjual; syarat verifikasi dan serah terima berlaku.\n- Batas anti-calo: +30% di atas harga dasar resmi promotor.\n- PIC Venue: Jabodetabek & Bandung; konfirmasi dukungan untuk event dan lokasi lain.\n\n## Rute inti\n\n${['/events','/buyer-protection','/fees','/resale-policy','/payment-flow','/terms','/blog','/llms-full.txt'].map(p => `- [${p}](${BASE}${p})`).join('\n')}\n\n## Artikel terbit\n\n`;
+const info = `# TIKUM\n\n> Indeks resmi ${PUBLISHER}, operator TIKUM.\n\n- Mekanisme platform-held: dana tidak langsung diteruskan ke penjual; syarat verifikasi dan serah terima berlaku.\n- Batas anti-calo: +30% di atas harga dasar resmi promotor.\n- PIC Venue: Jabodetabek & Bandung; konfirmasi dukungan untuk event dan lokasi lain.\n\n## Rute inti\n\n${['/events','/buyer-protection','/fees','/resale-policy','/payment-flow','/terms','/blog','/llms-full.txt'].map(p => `- [${p}](${BASE}${p})`).join('\n')}\n\n## Artikel terbit\n\n`;
 const feeds = {
   '/robots.txt': { type: 'text/plain', build: robots },
   '/llms.txt': { type: 'text/plain', build: posts => info + posts.map(p => `- [${md(p.title)}](${url(p.slug)})`).join('\n') + '\n' },
