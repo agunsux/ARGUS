@@ -66,12 +66,13 @@ class DokuPaymentProvider extends PaymentProvider {
         (parsedBase.hostname === '127.0.0.1' || parsedBase.hostname === 'localhost');
     } catch (_) {}
     this.isSandbox = this.env === 'sandbox' && (this.apiBaseUrl === 'https://api-sandbox.doku.com' || isLoopbackBase);
-    this.entity = 'PT SHINERVA PRAJNA TEJAS';
+    const { businessProfile } = require('../../config/businessProfile');
+    this.entity = businessProfile.legalName;
     this.targetBusinessEntity = this.entity;
     this.supportsMultibrand = false;
 
     // Section 2: KYC & Account State
-    // Target entity: PT Shinerva Prajna Tejas
+    // Active entity resolved from LEGAL_ENTITY_PROFILE (default: CV SURYA CIPTA MANDIRI)
     this.kycVerified = config.kycVerified === true || process.env.DOKU_KYC_VERIFIED === 'true';
     this.accountStatus = this.kycVerified
       ? DOKU_ACCOUNT_STATUS.VERIFIED
@@ -81,12 +82,19 @@ class DokuPaymentProvider extends PaymentProvider {
     this.holdReleaseEnabled = config.holdReleaseEnabled === true || process.env.DOKU_HOLD_RELEASE_ENABLED === 'true';
     this.payoutEnabled = config.payoutEnabled === true || process.env.DOKU_PAYOUT_ENABLED === 'true';
     this.contractVerified = config.contractVerified === true || process.env.DOKU_CONTRACT_VERIFIED === 'true';
+    this.writtenApprovalConfirmed = config.writtenApprovalConfirmed === true || process.env.DOKU_WRITTEN_APPROVAL_CONFIRMED === 'true';
     this.sandboxTested = config.sandboxTested === true || process.env.DOKU_SANDBOX_TESTED === 'true';
     this.enableProduction = process.env.ENABLE_DOKU_PRODUCTION === 'true' || process.env.DOKU_PRODUCTION_ENABLED === 'true';
 
-    // Strict Production Host Isolation: Reject live production host when production payments are disabled
-    const isLiveProductionHost = this.apiBaseUrl === 'https://api.doku.com' || (this.apiBaseUrl.includes('doku.com') && !this.apiBaseUrl.includes('sandbox'));
-    this.productionHostRejected = !this.isSandbox;
+    // Strict 4-Gate Production Host Unlock:
+    // Production host (https://api.doku.com) stays hard-locked unless ALL 4 gates hold simultaneously:
+    // 1. PAYMENT_GATEWAY_FROZEN === 'false'
+    // 2. ENABLE_DOKU_PRODUCTION === 'true'
+    // 3. DOKU_WRITTEN_APPROVAL_CONFIRMED === 'true'
+    // 4. DOKU_CONTRACT_VERIFIED === 'true'
+    // (and never on Vercel Preview).
+    this.productionUnlocked = this._evaluateProductionUnlock();
+    this.productionHostRejected = !this.isSandbox && !(this.env === 'production' && this.apiBaseUrl === 'https://api.doku.com' && this.productionUnlocked);
 
     // Derive Doku Escrow Status
     if (this.enableProduction && this.kycVerified && this.contractVerified && this.holdReleaseEnabled && this.sandboxTested) {
@@ -199,28 +207,62 @@ class DokuPaymentProvider extends PaymentProvider {
   }
 
   /**
+   * Evaluates the strict 4-gate production unlock condition.
+   */
+  _evaluateProductionUnlock() {
+    const { isVercelPreview } = require('../../config/deploymentEnv');
+    if (isVercelPreview()) return false;
+    return (
+      process.env.PAYMENT_GATEWAY_FROZEN === 'false' &&
+      process.env.ENABLE_DOKU_PRODUCTION === 'true' &&
+      process.env.DOKU_WRITTEN_APPROVAL_CONFIRMED === 'true' &&
+      process.env.DOKU_CONTRACT_VERIFIED === 'true'
+    );
+  }
+
+  /**
    * Section 3: 20-Point DOKU Escrow Verification Gate Matrix
+   * Dynamically & truthfully reflects current contract/configuration state,
+   * strictly distinguishing BI-licensed Payment Gateway Hold & Release vs bank escrow accounts.
    */
   getEscrowVerificationMatrix() {
+    const isHoldContractActive = Boolean(this.holdReleaseEnabled && this.contractVerified);
+    const isPayoutContractActive = Boolean(this.payoutEnabled && this.contractVerified);
+    const isRefundActive = Boolean(
+      this.clientId &&
+      this.secretKey &&
+      process.env.PAYMENT_GATEWAY_FROZEN === 'false' &&
+      (this.isSandbox || this._evaluateProductionUnlock())
+    );
     return {
-      q1_escrow_offered_to_this_account: this.kycVerified && this.holdReleaseEnabled ? 'VERIFIED' : 'PENDING_KYC_AND_CONTRACT',
-      q2_available_for_secondary_ticket_marketplace: this.contractVerified ? 'CONFIRMED' : 'PROVIDER-CONTRACT-DEPENDENT',
+      q1_escrow_offered_to_this_account: isHoldContractActive && this.kycVerified
+        ? 'VERIFIED_BI_LICENSED_PG_HOLD_RELEASE'
+        : 'PENDING_WRITTEN_APPROVAL_AND_CONTRACT',
+      q2_available_for_secondary_ticket_marketplace: this.writtenApprovalConfirmed && this.contractVerified
+        ? 'CONFIRMED_IN_WRITING'
+        : 'AWAITING_DOKU_UNDERWRITING_APPROVAL',
       q3_tikum_can_define_release_conditions: 'VERIFIED_API_LEVEL',
-      q4_release_triggered_via_api: this.holdReleaseEnabled ? 'VERIFIED' : 'PROVIDER-CONTRACT-DEPENDENT',
+      q4_release_triggered_via_api: isHoldContractActive ? 'VERIFIED_HOLD_RELEASE_API' : 'PROVIDER-CONTRACT-DEPENDENT',
       q5_release_delayed_until_pic_verification: 'VERIFIED_BUSINESS_GATE',
-      q6_max_held_duration: this.contractVerified ? 'AS_PER_CONTRACT' : 'UNKNOWN',
-      q7_legal_custody_of_held_funds: 'DOKU_THIRD_PARTY_ESCROW_ACCOUNT',
-      q8_settlement_performer: 'DOKU_PAYMENT_RAIL',
-      q9_seller_payout_performer: 'DOKU_DISBURSEMENT_OR_TIKUM_LEDGER_TRANSFER',
+      q6_max_held_duration: isHoldContractActive ? 'AS_PER_SIGNED_DOKU_CONTRACT' : 'PENDING_WRITTEN_CONFIRMATION',
+      q7_legal_custody_of_held_funds: isHoldContractActive
+        ? 'BI_LICENSED_PAYMENT_GATEWAY_HOLD_RELEASE_NOT_BANK_ESCROW'
+        : 'PRELAUNCH_NO_THIRD_PARTY_ESCROW_ACTIVE',
+      q8_settlement_performer: 'DOKU_BI_LICENSED_PAYMENT_RAIL',
+      q9_seller_payout_performer: isPayoutContractActive
+        ? 'DOKU_DISBURSEMENT_API_WITH_MANUAL_BANK_PT_FALLBACK'
+        : 'MANUAL_BANK_PT_SETTLEMENT_PENDING_DISBURSEMENT_CONTRACT',
       q10_buyer_dispute_protocol: 'TIKUM_FREEZE_DOKU_RELEASE_BLOCKED',
       q11_event_cancellation_protocol: 'TIKUM_AUTOMATED_REFUND_DOKU_REVERSAL',
       q12_invalid_ticket_protocol: 'DISPUTE_BUYER_REFUND_SELLER_BLOCKED',
       q13_seller_failed_delivery_protocol: 'AUTO_REFUND_BUYER_LEDGER_REVERSAL',
       q14_buyer_never_arrives_protocol: 'TICKET_DELIVERED_RELEASE_TIMED_WINDOW',
       q15_pic_unavailable_protocol: 'DISPUTE_FALLBACK_TRUST_REVIEW',
-      q16_refund_semantics: 'DOKU_REFUND_API_INTEGRATED',
+      q16_refund_semantics: isRefundActive
+        ? 'DOKU_REFUND_HTTP_API_ACTIVE_FAIL_CLOSED'
+        : 'DOKU_REFUND_HTTP_API_IMPLEMENTED_FROZEN_PRELAUNCH',
       q17_chargeback_semantics: 'PROVIDER_CHARGEBACK_LIFECYCLE_MAPPED',
-      q18_fee_schedule: 'CANONICAL_FEE_ENGINE_V1_INTEGER_MINOR_UNITS',
+      q18_fee_schedule: 'DUAL_TIER_FEE_POLICY_V2_INTEGER_MINOR_UNITS',
       q19_seller_kyc_requirements: 'ARGUS_FOUR_PILLAR_TRUST_VERIFIED',
       q20_countries_and_currencies: 'ID_IDR_PRIMARY_SEA_EXPANSIBLE'
     };
@@ -228,6 +270,7 @@ class DokuPaymentProvider extends PaymentProvider {
 
   getStatus() {
     const readiness = this.getReadinessChecklist();
+    const prodUnlocked = this._evaluateProductionUnlock();
     return {
       provider: this.getName(),
       status: readiness.status,
@@ -240,8 +283,14 @@ class DokuPaymentProvider extends PaymentProvider {
       payment_environment: this.env,
       is_sandbox: this.isSandbox,
       api_base_url: this.apiBaseUrl,
-      production_gated: true,
-      production_host_rejected: this.productionHostRejected,
+      production_gated: !prodUnlocked,
+      production_host_rejected: this.productionHostRejected || (!this.isSandbox && !prodUnlocked),
+      production_unlock_gates: {
+        payment_gateway_unfrozen: process.env.PAYMENT_GATEWAY_FROZEN === 'false',
+        enable_doku_production: process.env.ENABLE_DOKU_PRODUCTION === 'true',
+        written_approval_confirmed: process.env.DOKU_WRITTEN_APPROVAL_CONFIRMED === 'true',
+        contract_verified: process.env.DOKU_CONTRACT_VERIFIED === 'true'
+      },
       target_business_entity: this.targetBusinessEntity,
       message: readiness.is_ready
         ? (this.isSandbox ? 'DOKU Sandbox payment provider operational' : 'DOKU primary payment provider operational')
@@ -249,10 +298,10 @@ class DokuPaymentProvider extends PaymentProvider {
       readiness: readiness.checklist,
       escrow_verification_matrix: this.getEscrowVerificationMatrix(),
       contract_dependent_items: {
-        hold_release_settlement: this.holdReleaseEnabled
+        hold_release_settlement: this.holdReleaseEnabled && this.contractVerified
           ? PROVIDER_CAPABILITY_STATUS.VERIFIED_SUPPORTED
           : PROVIDER_CAPABILITY_STATUS.PROVIDER_CONTRACT_DEPENDENT,
-        automated_payout_disbursement: this.contractVerified
+        automated_payout_disbursement: this.payoutEnabled && this.contractVerified
           ? PROVIDER_CAPABILITY_STATUS.VERIFIED_SUPPORTED
           : PROVIDER_CAPABILITY_STATUS.PROVIDER_CONTRACT_DEPENDENT
       }
@@ -495,20 +544,29 @@ class DokuPaymentProvider extends PaymentProvider {
 
   /**
    * General HTTP client for DOKU API (supports GET and POST)
+   * Enforces strict 4-gate unlock before allowing https://api.doku.com.
    */
   _httpRequest({ url, method = 'GET', headers = {}, body = null, timeout = 10000 }) {
-    // No flag can unlock production transport in this sandbox-only implementation.
     let isAllowedLoopback = false;
     let isAllowedSandbox = false;
+    let isExactProdHost = false;
     try {
       const parsedReq = new URL(url);
       isAllowedLoopback = (this.nodeMode === 'test' || process.env.NODE_ENV === 'test') &&
         (parsedReq.hostname === '127.0.0.1' || parsedReq.hostname === 'localhost');
       isAllowedSandbox = parsedReq.origin === 'https://api-sandbox.doku.com';
+      isExactProdHost = parsedReq.origin === 'https://api.doku.com';
     } catch (_) {}
 
-    if (!this.isSandbox || (!isAllowedSandbox && !isAllowedLoopback)) {
-      return Promise.reject(new Error('PRODUCTION_HOST_REJECTED: sandbox transport required'));
+    const prodAllowed = isExactProdHost &&
+      !this.isSandbox &&
+      !this.productionHostRejected &&
+      this._evaluateProductionUnlock();
+
+    const sandboxAllowed = this.isSandbox && (isAllowedSandbox || isAllowedLoopback);
+
+    if (!sandboxAllowed && !prodAllowed) {
+      return Promise.reject(new Error('PRODUCTION_HOST_REJECTED: sandbox transport or full 4-gate production approval required'));
     }
     return new Promise((resolve, reject) => {
       const parsedUrl = new URL(url);
@@ -1185,11 +1243,22 @@ class DokuPaymentProvider extends PaymentProvider {
   }
 
   /**
-   * Request refund through DOKU refund API
+   * Request refund through official DOKU Refund HTTP API (HMAC-SHA256 signed).
+   * Fail-closed when PAYMENT_GATEWAY_FROZEN=true, credentials are missing, or production gates are locked.
+   * Never silently falls back to simulation when allowSimulation === false.
    */
-  async requestRefund({ orderId, providerRef, amount, reason, idempotencyKey }) {
-    const refundId = `doku-ref-${orderId}-${Date.now()}`;
+  async requestRefund({ orderId, providerRef, invoiceNumber = null, amount, reason, idempotencyKey }) {
     const refundAmount = parseInt(amount, 10);
+    if (!orderId || !Number.isSafeInteger(refundAmount) || refundAmount <= 0) {
+      const err = new Error('DOKU Refund API requires valid orderId and positive integer amount');
+      err.code = 'INVALID_REFUND_REQUEST';
+      err.status = 400;
+      throw err;
+    }
+
+    const { isPaymentGatewayFrozen } = require('../../config/marketplaceMode');
+    const effIdempotencyKey = idempotencyKey || `doku-ref-idem-${orderId}-${refundAmount}`;
+    const refundId = `doku-ref-${orderId}-${Date.now()}`;
 
     if (this.allowSimulation) {
       return {
@@ -1200,42 +1269,185 @@ class DokuPaymentProvider extends PaymentProvider {
         status: 'CONFIRMED',
         moneyState: MONEY_STATE.REFUNDED,
         reason: reason || 'BUYER_REFUND',
-        idempotencyKey,
+        idempotencyKey: effIdempotencyKey,
         simulated: true,
         createdAt: new Date().toISOString()
       };
     }
 
-    throw new Error('Live DOKU refund API awaiting merchant production activation.');
+    // Fail-closed guards when allowSimulation === false
+    if (isPaymentGatewayFrozen()) {
+      const err = new Error('Live DOKU refund API blocked while PAYMENT_GATEWAY_FROZEN=true (awaiting merchant production activation).');
+      err.code = 'PAYMENT_GATEWAY_FROZEN';
+      err.status = 503;
+      throw err;
+    }
+
+    if (!this.clientId || !this.secretKey) {
+      const err = new Error('Live DOKU refund API awaiting merchant production activation (missing DOKU credentials).');
+      err.code = 'MISSING_DOKU_CREDENTIALS';
+      err.status = 503;
+      throw err;
+    }
+
+    if (!this.isSandbox && !this._evaluateProductionUnlock()) {
+      const err = new Error('PRODUCTION_HOST_REJECTED: Live DOKU refund API awaiting merchant production activation (4-gate production unlock required).');
+      err.code = 'PRODUCTION_HOST_REJECTED';
+      err.status = 403;
+      throw err;
+    }
+
+    const target = (process.env.DOKU_REFUND_PATH || '/refunds/v1/refund').trim();
+    const requestTimestamp = new Date().toISOString().slice(0, 19) + 'Z';
+    const effInvoice = invoiceNumber || providerRef || `INV-DOKU-${orderId}`;
+    const payload = {
+      order: {
+        invoice_number: effInvoice,
+        amount: refundAmount,
+        currency: 'IDR'
+      },
+      refund: {
+        amount: refundAmount,
+        reason: reason || 'BUYER_REFUND',
+        idempotency_key: effIdempotencyKey
+      }
+    };
+
+    const signedReq = this.buildSignedRequest({
+      method: 'POST',
+      target,
+      body: payload,
+      requestId: effIdempotencyKey,
+      requestTimestamp
+    });
+
+    const response = await this._httpPost({
+      url: signedReq.url,
+      headers: signedReq.headers,
+      body: signedReq.body
+    });
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      const errMsg = response.json?.error?.message || response.json?.message || `HTTP ${response.statusCode}`;
+      const err = new Error(`DOKU Refund API error: ${errMsg}`);
+      err.code = 'DOKU_REFUND_API_ERROR';
+      err.status = response.statusCode;
+      err.details = response.json;
+      throw err;
+    }
+
+    const resData = response.json || {};
+    const providerRefundStatus = String(resData.refund?.status || resData.transaction?.status || 'REQUESTED').toUpperCase();
+    const isConfirmed = ['SUCCESS', 'CONFIRMED', 'REFUNDED', 'COMPLETED'].includes(providerRefundStatus);
+
+    try {
+      const { recordAuditLog } = require('../../database');
+      await recordAuditLog('PAYMENT_REFUND', orderId, 'DOKU_REFUND_API_SUBMITTED', 'SYSTEM', {
+        invoice_number: effInvoice,
+        amount: refundAmount,
+        idempotency_key: effIdempotencyKey,
+        provider_status: providerRefundStatus
+      });
+    } catch (_) {}
+
+    return {
+      refundId: resData.refund?.id || resData.transaction?.id || refundId,
+      orderId,
+      invoiceNumber: effInvoice,
+      providerRef: resData.transaction?.id || providerRef || effInvoice,
+      amount: refundAmount,
+      status: isConfirmed ? 'CONFIRMED' : 'REFUND_REQUESTED',
+      providerStatus: providerRefundStatus,
+      moneyState: isConfirmed ? MONEY_STATE.REFUNDED : MONEY_STATE.REFUND_PENDING,
+      reason: reason || 'BUYER_REFUND',
+      idempotencyKey: effIdempotencyKey,
+      simulated: false,
+      rawResponse: resData,
+      createdAt: new Date().toISOString()
+    };
   }
 
   /**
-   * Creates escrow hold / hold reservation on DOKU rail
-   * Note: Hold & Release Settlement requires enterprise contract enablement.
+   * Creates or verifies Hold & Release reservation on DOKU rail.
+   * Explicitly distinguishes contracted Hold & Release vs uncontracted fail-closed mode.
    */
-  async createHold({ orderId, providerRef, amount }) {
-    if (!this.allowSimulation) {
-      throw new CapabilityUnsupportedError(this.getName(), 'hold', 'PROVIDER-CONTRACT-DEPENDENT: BLOCKED: no remote hold confirmation implemented');
-    }
-    if (!this.holdReleaseEnabled && !this.allowSimulation) {
-      throw new CapabilityUnsupportedError(
-        this.getName(),
-        'hold',
-        'PROVIDER-CONTRACT-DEPENDENT: DOKU Hold & Release Settlement requires enterprise contract activation'
-      );
+  async createHold({ orderId, providerRef, invoiceNumber = null, amount, currency = 'IDR' }) {
+    const holdAmount = parseInt(amount, 10);
+    if (this.allowSimulation) {
+      return {
+        holdId: `doku-hold-${orderId}`,
+        orderId,
+        providerRef,
+        amount: holdAmount,
+        moneyState: MONEY_STATE.ESCROW_HELD,
+        status: 'HELD',
+        simulated: true,
+        contractMode: this.holdReleaseEnabled && this.contractVerified ? 'ENTERPRISE_HOLD_RELEASE' : 'SIMULATED_TEST',
+        heldAt: new Date().toISOString()
+      };
     }
 
-    const holdId = `doku-hold-${orderId}`;
+    // Mode belum terkontrak -> fail-closed strictly
+    if (!this.holdReleaseEnabled || !this.contractVerified) {
+      const err = new CapabilityUnsupportedError(
+        this.getName(),
+        'hold',
+        'HOLD_RELEASE_CONTRACT_REQUIRED: BLOCKED — DOKU Hold & Release requires DOKU_HOLD_RELEASE_ENABLED=true and DOKU_CONTRACT_VERIFIED=true'
+      );
+      err.code = 'HOLD_RELEASE_CONTRACT_REQUIRED';
+      throw err;
+    }
+
+    const { isPaymentGatewayFrozen } = require('../../config/marketplaceMode');
+    if (isPaymentGatewayFrozen()) {
+      const err = new Error('HOLD_RELEASE_BLOCKED_FROZEN: Payment gateway is frozen.');
+      err.code = 'PAYMENT_GATEWAY_FROZEN';
+      err.status = 503;
+      throw err;
+    }
+
+    if (!this.clientId || !this.secretKey) {
+      const err = new Error('MISSING_DOKU_CREDENTIALS: DOKU credentials missing for hold verification.');
+      err.code = 'MISSING_DOKU_CREDENTIALS';
+      err.status = 503;
+      throw err;
+    }
+
+    const effInvoice = invoiceNumber || providerRef || `INV-DOKU-${orderId}`;
+    const statusInquiry = await this.getPaymentStatus({ orderId, invoiceNumber: effInvoice });
+    const settlementData = statusInquiry?.rawResponse?.settlement || statusInquiry?.rawResponse?.transaction || {};
+    const holdFlagConfirmed = Boolean(
+      statusInquiry &&
+      !statusInquiry.simulated &&
+      statusInquiry.status === MONEY_STATE.PAID &&
+      (
+        String(settlementData.status || '').toUpperCase() === 'HELD' ||
+        String(settlementData.hold_status || '').toUpperCase() === 'HELD' ||
+        settlementData.hold === true
+      )
+    );
+
+    if (!holdFlagConfirmed) {
+      const err = new Error('HOLD_RELEASE_UNCONFIRMED: DOKU response did not explicitly confirm active settlement hold.');
+      err.code = 'HOLD_RELEASE_UNCONFIRMED';
+      err.status = 409;
+      throw err;
+    }
+
     return {
-      holdId,
+      holdId: `doku-hold-${orderId}`,
       orderId,
-      providerRef,
-      amount: parseInt(amount, 10),
+      invoiceNumber: effInvoice,
+      providerRef: statusInquiry.providerRef || effInvoice,
+      amount: parseInt(statusInquiry.amount || holdAmount, 10),
+      currency: statusInquiry.currency || currency,
       moneyState: MONEY_STATE.ESCROW_HELD,
       status: 'HELD',
-      simulated: true,
-      contractMode: this.holdReleaseEnabled ? 'ENTERPRISE_HOLD_RELEASE' : 'SIMULATED_TEST',
-      heldAt: new Date().toISOString()
+      provider_settlement_status: 'HOLD_CONFIRMED_AT_DOKU',
+      contractMode: 'DOKU_HOLD_RELEASE_CONTRACTED',
+      simulated: false,
+      heldAt: new Date().toISOString(),
+      rawResponse: statusInquiry.rawResponse
     };
   }
 
@@ -1313,11 +1525,9 @@ class DokuPaymentProvider extends PaymentProvider {
       payload.override_settlement = effOverrideSettlement;
     }
 
-    // Strict Production Host Rejection
-    if (this.productionHostRejected || (this.apiBaseUrl === 'https://api.doku.com' || (this.apiBaseUrl.includes('doku.com') && !this.apiBaseUrl.includes('sandbox')))) {
-      if (!this.enableProduction) {
-        throw new Error('PRODUCTION_HOST_REJECTED: Selection of live DOKU production API host (https://api.doku.com) is strictly forbidden while production payments are gated. Live DOKU production API client awaiting merchant production activation.');
-      }
+    // Strict 4-Gate Production Host Rejection
+    if (!this.isSandbox && !this._evaluateProductionUnlock()) {
+      throw new Error('PRODUCTION_HOST_REJECTED: Selection of live DOKU production API host (https://api.doku.com) is strictly forbidden until all 4 production unlock gates are confirmed. Live DOKU production API client awaiting merchant production activation.');
     }
 
     // Fail-Closed Guard
@@ -1433,75 +1643,419 @@ class DokuPaymentProvider extends PaymentProvider {
   }
 
   /**
-   * Creates payout / disbursement to seller bank account
+   * Creates payout / disbursement to seller bank account.
+   * Supports:
+   * 1. DOKU Disbursement HTTP API when DOKU_PAYOUT_ENABLED=true && DOKU_CONTRACT_VERIFIED=true && unfrozen.
+   * 2. Explicit MANUAL_BANK_SETTLEMENT fallback recording payout_mode='MANUAL_BANK_PT' & status='PAYOUT_PENDING_MANUAL'
+   *    (NEVER auto-marks RELEASED/SETTLED before Checker bank transfer proof).
    */
-  async createPayout({ orderId, sellerId, amount, bankAccount = {}, idempotencyKey }) {
-    const isPayoutActive = Boolean(this.payoutEnabled && this.contractVerified && process.env.DOKU_PAYOUT_ENABLED === 'true');
-    if (!isPayoutActive && !this.allowSimulation) {
-      throw new CapabilityUnsupportedError(
-        this.getName(),
-        'payout',
-        'PROVIDER-CONTRACT-DEPENDENT: DOKU automated payout disbursement requires signed merchant contract and DOKU_PAYOUT_ENABLED=true'
-      );
+  async createPayout({
+    orderId,
+    sellerId,
+    amount,
+    bankAccount = {},
+    idempotencyKey = null,
+    payoutMode = null,
+    fallbackToManualBank = false
+  }) {
+    const payoutAmount = parseInt(amount, 10);
+    if (!orderId || !Number.isSafeInteger(payoutAmount) || payoutAmount <= 0) {
+      const err = new Error('Payout requires valid orderId and positive integer amount');
+      err.code = 'INVALID_PAYOUT_REQUEST';
+      err.status = 400;
+      throw err;
     }
 
-    const payoutId = `doku-disb-${orderId}-${Date.now()}`;
-    const payoutAmount = parseInt(amount, 10);
+    const effIdempotencyKey = idempotencyKey || `doku-disb-idem-${orderId}-${payoutAmount}`;
+    const isManualFallback = fallbackToManualBank === true || payoutMode === 'MANUAL_BANK_SETTLEMENT';
+    const { isPaymentGatewayFrozen } = require('../../config/marketplaceMode');
 
-    // Fail-Closed: Even in simulation mode, automated payouts NEVER self-mark as DISBURSED.
-    // They enter PENDING_BANK_EXECUTION awaiting dual authorization and bank confirmation.
+    // Explicit manual corporate bank settlement fallback (active legal entity)
+    if (isManualFallback) {
+      const manualPayoutId = `manual-pt-disb-${orderId}-${Date.now()}`;
+      return {
+        payoutId: manualPayoutId,
+        orderId,
+        sellerId,
+        amount: payoutAmount,
+        payout_mode: 'MANUAL_BANK_PT',
+        settlement_mode: 'MANUAL_BANK_SETTLEMENT',
+        status: 'PAYOUT_PENDING_MANUAL',
+        moneyState: MONEY_STATE.HELD_INTERNAL,
+        requires_checker_bank_proof: true,
+        auto_released: false,
+        bankAccount,
+        idempotencyKey: effIdempotencyKey,
+        simulated: false,
+        createdAt: new Date().toISOString()
+      };
+    }
+
+    const isPayoutContractActive = Boolean(this.payoutEnabled && this.contractVerified);
+    if (this.allowSimulation && !isPayoutContractActive) {
+      return {
+        payoutId: `doku-disb-${orderId}-${Date.now()}`,
+        orderId,
+        sellerId,
+        amount: payoutAmount,
+        payout_mode: 'SIMULATED_PENDING',
+        status: 'PENDING_BANK_EXECUTION',
+        moneyState: MONEY_STATE.HELD_INTERNAL,
+        bankAccount,
+        idempotencyKey: effIdempotencyKey,
+        simulated: true,
+        createdAt: new Date().toISOString()
+      };
+    }
+
+    if (!isPayoutContractActive) {
+      const err = new CapabilityUnsupportedError(
+        this.getName(),
+        'payout',
+        'DOKU_PAYOUT_CONTRACT_REQUIRED: DOKU automated disbursement requires DOKU_PAYOUT_ENABLED=true and DOKU_CONTRACT_VERIFIED=true (or use explicit MANUAL_BANK_SETTLEMENT fallback).'
+      );
+      err.code = 'DOKU_PAYOUT_CONTRACT_REQUIRED';
+      throw err;
+    }
+
+    if (isPaymentGatewayFrozen()) {
+      const err = new Error('DOKU Disbursement API blocked while PAYMENT_GATEWAY_FROZEN=true.');
+      err.code = 'PAYMENT_GATEWAY_FROZEN';
+      err.status = 503;
+      throw err;
+    }
+
+    if (!this.clientId || !this.secretKey) {
+      const err = new Error('MISSING_DOKU_CREDENTIALS: DOKU credentials missing for payout disbursement.');
+      err.code = 'MISSING_DOKU_CREDENTIALS';
+      err.status = 503;
+      throw err;
+    }
+
+    if (!this.isSandbox && !this._evaluateProductionUnlock()) {
+      const err = new Error('PRODUCTION_HOST_REJECTED: 4-gate production approval required for DOKU Disbursement API.');
+      err.code = 'PRODUCTION_HOST_REJECTED';
+      err.status = 403;
+      throw err;
+    }
+
+    const target = (process.env.DOKU_PAYOUT_PATH || '/disbursements/v1/transfers').trim();
+    const requestTimestamp = new Date().toISOString().slice(0, 19) + 'Z';
+    const payload = {
+      order: {
+        invoice_number: `DISB-${orderId}`,
+        amount: payoutAmount,
+        currency: 'IDR'
+      },
+      beneficiary: {
+        seller_id: sellerId,
+        bank_code: bankAccount.bankCode || bankAccount.bank_name || null,
+        account_number: bankAccount.accountNumber || bankAccount.account_number || null,
+        account_holder_name: bankAccount.accountHolderName || bankAccount.account_holder_name || null
+      },
+      idempotency_key: effIdempotencyKey
+    };
+
+    const signedReq = this.buildSignedRequest({
+      method: 'POST',
+      target,
+      body: payload,
+      requestId: effIdempotencyKey,
+      requestTimestamp
+    });
+
+    const response = await this._httpPost({
+      url: signedReq.url,
+      headers: signedReq.headers,
+      body: signedReq.body
+    });
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      const errMsg = response.json?.error?.message || response.json?.message || `HTTP ${response.statusCode}`;
+      const err = new Error(`DOKU Disbursement API error: ${errMsg}`);
+      err.code = 'DOKU_PAYOUT_API_ERROR';
+      err.status = response.statusCode;
+      err.details = response.json;
+      throw err;
+    }
+
+    const resData = response.json || {};
     return {
-      payoutId,
+      payoutId: resData.disbursement?.id || resData.transfer?.id || `doku-disb-${orderId}-${Date.now()}`,
       orderId,
       sellerId,
       amount: payoutAmount,
-      status: 'PENDING_BANK_EXECUTION',
+      payout_mode: 'DOKU_DISBURSEMENT_API',
+      status: 'PAYOUT_REQUESTED',
+      providerStatus: String(resData.disbursement?.status || resData.transfer?.status || 'REQUESTED').toUpperCase(),
       moneyState: MONEY_STATE.HELD_INTERNAL,
       bankAccount,
-      idempotencyKey,
-      simulated: true,
+      idempotencyKey: effIdempotencyKey,
+      simulated: false,
+      rawResponse: resData,
       createdAt: new Date().toISOString()
     };
   }
 
   /**
-   * Queries payout status on DOKU rail
+   * Queries payout status on DOKU rail or manual bank PT settlement queue.
    */
   async getPayoutStatus({ payoutId, providerRef }) {
     const id = payoutId || providerRef;
+    if (!id) {
+      const err = new Error('payoutId or providerRef is required');
+      err.code = 'INVALID_PAYOUT_ID';
+      err.status = 400;
+      throw err;
+    }
+
+    if (String(id).startsWith('manual-pt-disb-')) {
+      return {
+        payoutId: id,
+        payout_mode: 'MANUAL_BANK_PT',
+        status: 'PAYOUT_PENDING_MANUAL',
+        requires_checker_bank_proof: true,
+        provider: this.getName(),
+        simulated: false
+      };
+    }
+
+    if (this.allowSimulation && !(this.payoutEnabled && this.contractVerified)) {
+      return {
+        payoutId: id,
+        payout_mode: 'SIMULATED_PENDING',
+        status: 'PENDING_BANK_EXECUTION',
+        provider: this.getName(),
+        simulated: true
+      };
+    }
+
+    if (!this.payoutEnabled || !this.contractVerified) {
+      const err = new CapabilityUnsupportedError(
+        this.getName(),
+        'payout',
+        'DOKU_PAYOUT_CONTRACT_REQUIRED: DOKU payout status inquiry requires DOKU_PAYOUT_ENABLED=true and DOKU_CONTRACT_VERIFIED=true'
+      );
+      err.code = 'DOKU_PAYOUT_CONTRACT_REQUIRED';
+      throw err;
+    }
+
+    const target = `${(process.env.DOKU_PAYOUT_PATH || '/disbursements/v1/transfers').trim()}/${encodeURIComponent(id)}`;
+    const signedReq = this.buildSignedRequest({
+      method: 'GET',
+      target
+    });
+    const response = await this._httpGet({
+      url: signedReq.url,
+      headers: signedReq.headers
+    });
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      const err = new Error(`DOKU Payout Status API error: HTTP ${response.statusCode}`);
+      err.code = 'DOKU_PAYOUT_STATUS_ERROR';
+      err.status = response.statusCode;
+      throw err;
+    }
+
+    const resData = response.json || {};
+    const rawStatus = String(resData.disbursement?.status || resData.transfer?.status || 'PENDING').toUpperCase();
     return {
       payoutId: id,
-      status: 'PENDING_BANK_EXECUTION',
+      payout_mode: 'DOKU_DISBURSEMENT_API',
+      status: rawStatus === 'SUCCESS' || rawStatus === 'COMPLETED' ? 'DISBURSED_CONFIRMED' : 'PAYOUT_PENDING_PROVIDER',
+      providerStatus: rawStatus,
       provider: this.getName(),
-      simulated: true
+      simulated: false,
+      rawResponse: resData
     };
   }
 
   /**
-   * Reconciliation against DOKU ledger
+   * Reconciles a DOKU transaction via GET /orders/v1/status/{invoice} against FinancialLedger.
+   * Detects amount drift, status mismatch, and orphan payments (never returns hardcoded matched=true).
    */
-  async reconcileTransaction({ orderId, providerRef, date }) {
+  async reconcileTransaction({
+    orderId = null,
+    providerRef = null,
+    invoiceNumber = null,
+    expectedAmount = null,
+    expectedStatus = null,
+    ledgerEntries = null,
+    date = new Date().toISOString().slice(0, 10)
+  }) {
+    const effInvoice = invoiceNumber || providerRef || (orderId ? `INV-DOKU-${orderId}` : null);
+    if (!effInvoice) {
+      const err = new Error('reconcileTransaction requires invoiceNumber, providerRef, or orderId');
+      err.code = 'INVALID_RECONCILE_INPUT';
+      err.status = 400;
+      throw err;
+    }
+
+    const inquiry = await this.getPaymentStatus({ orderId, invoiceNumber: effInvoice });
+    const { state } = require('../../database');
+    const order = orderId ? (state.orders || []).find(o => o.id === orderId) : null;
+    const entries = Array.isArray(ledgerEntries)
+      ? ledgerEntries
+      : (state.ledger_entries || []).filter(e => orderId && e.order_id === orderId);
+
+    const ledgerCreditSum = entries
+      .filter(e => String(e.direction || e.entry_type || '').toUpperCase() === 'CREDIT' || Number(e.credit || 0) > 0)
+      .reduce((sum, e) => sum + Number(e.credit ?? e.amount ?? 0), 0);
+
+    const internalAmount = expectedAmount !== null && expectedAmount !== undefined
+      ? Number(expectedAmount)
+      : (order ? Number(order.buyer_total ?? order.total_amount ?? 0) : (ledgerCreditSum > 0 ? ledgerCreditSum : null));
+
+    const providerAmount = inquiry?.amount !== null && inquiry?.amount !== undefined ? Number(inquiry.amount) : null;
+    const providerStatus = inquiry?.status || MONEY_STATE.PAYMENT_PENDING;
+    const internalStatus = expectedStatus || (order ? String(order.status || '').toUpperCase() : null);
+
+    const discrepancies = [];
+    let amountDrift = false;
+    let statusMismatch = false;
+    let orphanPayment = false;
+    let variance = 0;
+
+    // 1. Orphan payment detection (provider says PAID, but no matching internal order or ledger capture)
+    if (providerStatus === MONEY_STATE.PAID && !order && entries.length === 0 && expectedAmount === null) {
+      orphanPayment = true;
+      discrepancies.push({
+        type: 'ORPHAN_PAYMENT',
+        detail: `DOKU reports PAID for invoice ${effInvoice} but no matching internal order or ledger record exists.`
+      });
+    }
+
+    // 2. Amount drift detection
+    if (providerAmount !== null && internalAmount !== null && providerAmount !== internalAmount) {
+      amountDrift = true;
+      variance = providerAmount - internalAmount;
+      discrepancies.push({
+        type: 'AMOUNT_DRIFT',
+        providerAmount,
+        internalAmount,
+        variance
+      });
+    }
+
+    // 3. Status mismatch detection
+    const internalIsPaid = ['PAID', 'PAID_ESCROWED', 'PAID_PLATFORM_HELD', 'ESCROW_HELD', 'ENTRY_CONFIRMED', 'SETTLED', MONEY_STATE.PAID, MONEY_STATE.ESCROW_HELD].includes(String(internalStatus || '').toUpperCase());
+    if (internalStatus) {
+      if (providerStatus === MONEY_STATE.PAID && !internalIsPaid) {
+        statusMismatch = true;
+        discrepancies.push({
+          type: 'STATUS_MISMATCH',
+          providerStatus,
+          internalStatus,
+          detail: 'DOKU confirmed PAID but internal order/ledger is not marked paid.'
+        });
+      } else if (providerStatus !== MONEY_STATE.PAID && internalIsPaid) {
+        statusMismatch = true;
+        discrepancies.push({
+          type: 'STATUS_MISMATCH',
+          providerStatus,
+          internalStatus,
+          detail: 'Internal order/ledger marked paid but DOKU inquiry has not confirmed PAID.'
+        });
+      }
+    }
+
     return {
       provider: this.getName(),
       orderId,
-      providerRef,
+      invoiceNumber: effInvoice,
+      providerRef: inquiry?.providerRef || effInvoice,
       date,
-      matched: true,
-      variance: 0,
+      matched: discrepancies.length === 0,
+      discrepancies,
+      amountDrift,
+      statusMismatch,
+      orphanPayment,
+      variance,
+      providerAmount,
+      internalAmount,
+      providerStatus,
+      internalStatus,
+      ledgerEntriesChecked: entries.length,
+      simulated: inquiry?.simulated === true,
       reconciledAt: new Date().toISOString()
     };
   }
 
   /**
-   * Chargeback handling
+   * Builds a structured, zero-disk-storage chargeback/dispute evidence bundle referencing
+   * Venue PIC verification records, QR gate scan logs, and immutable audit timestamps.
    */
-  async submitChargebackEvidence({ chargebackId, providerRef, evidence = [] }) {
+  async submitChargebackEvidence({
+    chargebackId,
+    orderId = null,
+    providerRef,
+    picEvidenceRef = null,
+    qrScanLogRef = null,
+    timestamps = {},
+    evidence = []
+  }) {
+    if (!chargebackId || !providerRef) {
+      const err = new Error('submitChargebackEvidence requires chargebackId and providerRef');
+      err.code = 'INVALID_CHARGEBACK_EVIDENCE';
+      err.status = 400;
+      throw err;
+    }
+
+    // Normalize evidence into metadata references only — strictly 0 bytes written to VPS disk
+    const normalizedItems = (Array.isArray(evidence) ? evidence : []).map((item, idx) => {
+      if (typeof item === 'string') {
+        return { index: idx, type: 'REFERENCE', ref: item };
+      }
+      return {
+        index: idx,
+        type: String(item?.type || 'DOCUMENT_REF').toUpperCase(),
+        ref: item?.ref || item?.url || item?.id || null,
+        hash: item?.sha256 || item?.hash || null,
+        capturedAt: item?.capturedAt || item?.timestamp || null
+      };
+    });
+
+    const bundleId = `cb-ev-${chargebackId}-${Date.now()}`;
+    const evidencePackage = {
+      bundle_id: bundleId,
+      chargeback_id: chargebackId,
+      order_id: orderId,
+      provider_ref: providerRef,
+      storage_mode: 'METADATA_REFERENCE_ONLY_ZERO_DISK',
+      venue_pic_evidence_ref: picEvidenceRef || null,
+      qr_gate_scan_log_ref: qrScanLogRef || null,
+      timestamps: {
+        payment_confirmed_at: timestamps.paymentConfirmedAt || null,
+        ticket_delivered_at: timestamps.ticketDeliveredAt || null,
+        venue_pic_verified_at: timestamps.venuePicVerifiedAt || null,
+        gate_scanned_at: timestamps.gateScannedAt || null,
+        packaged_at: new Date().toISOString()
+      },
+      items: normalizedItems
+    };
+
+    try {
+      const { recordAuditLog } = require('../../database');
+      await recordAuditLog('CHARGEBACK', chargebackId, 'EVIDENCE_BUNDLE_PACKAGED', 'SYSTEM', {
+        bundle_id: bundleId,
+        order_id: orderId,
+        provider_ref: providerRef,
+        has_pic_ref: Boolean(picEvidenceRef),
+        has_qr_log_ref: Boolean(qrScanLogRef),
+        item_count: normalizedItems.length
+      });
+    } catch (_) {}
+
     return {
+      bundleId,
       chargebackId,
+      orderId,
       providerRef,
-      evidenceSubmitted: evidence.length,
-      status: 'UNDER_REVIEW',
-      submittedAt: new Date().toISOString()
+      evidenceSubmitted: normalizedItems.length + (picEvidenceRef ? 1 : 0) + (qrScanLogRef ? 1 : 0),
+      storageMode: 'METADATA_REFERENCE_ONLY_ZERO_DISK',
+      evidencePackage,
+      status: 'EVIDENCE_PACKAGED_FOR_SUBMISSION',
+      submittedAt: evidencePackage.timestamps.packaged_at
     };
   }
 }

@@ -1,92 +1,168 @@
 /**
  * Tikum Canonical Brand & Business Profile Configuration
  *
+ * Env-Switchable Legal Entity Selector (`LEGAL_ENTITY_PROFILE`):
+ * - Default ('cv_surya_cipta_mandiri'): CV SURYA CIPTA MANDIRI (Fase 1 aktif — akun DOKU & BNI Bandung)
+ * - Phase 2 ('pt_shinerva_prajna_tejas'): PT SHINERVA PRAJNA TEJAS (PT Perorangan, AHU Kemenkumham)
+ *
  * BRAND ARCHITECTURE:
- * SHINERVA (Parent Company)
+ * Active Legal Entity (CV SURYA CIPTA MANDIRI / PT SHINERVA PRAJNA TEJAS)
  *    ↓
  * TIKUM (Consumer Brand — Verified Ticket Marketplace)
  *    ↓
  * ARGUS Trust Engine (Internal Trust, Security & Operations Infrastructure)
  *
- * CANONICAL SOURCE OF TRUTH for iPaymu Compliance & Public Trust Pages.
+ * CANONICAL SOURCE OF TRUTH for DOKU/iPaymu Compliance & Public Trust Pages.
  */
 
-const businessProfile = {
-  brandName: 'Tikum',
-  brandTagline: 'Verified Ticket Marketplace',
-  brandSlogan: 'Tiket terverifikasi. Transaksi terlindungi.',
-  legalEntity: 'PT SHINERVA PRAJNA TEJAS',
-  legalName: 'PT SHINERVA PRAJNA TEJAS',
-  parentCompany: 'PT SHINERVA PRAJNA TEJAS',
-  parentEntity: 'PT SHINERVA PRAJNA TEJAS',
-  engineName: 'ARGUS Trust Engine',
-  canonicalRelationship: 'Tikum — Verified Ticket Marketplace by PT SHINERVA PRAJNA TEJAS',
-  primaryDomain: 'tikum.app',
-  canonicalDomain: 'https://tikum.app',
-  canonicalOrigin: 'https://tikum.app',
+const DEFAULT_LEGAL_ENTITY_PROFILE = 'cv_surya_cipta_mandiri';
 
-  // Official Business Entity for underwriting and regulatory compliance
-  name: 'PT SHINERVA PRAJNA TEJAS',
-  email: 'support@tikum.app',
-  phone: '081299927378',
-  whatsappNumber: '081299927378',
-  whatsappDisplayNumber: '+62 812-9992-7378',
-  whatsappUrl: 'https://wa.me/6281299927378',
-  emailUrl: 'mailto:support@tikum.app',
-
-  // Xendit Merchant Verification & Business Identity Attributes
-  businessLegalName: 'PT SHINERVA PRAJNA TEJAS',
-  businessTradingName: 'TIKUM',
-  businessBrandName: 'TIKUM',
-  businessEntityStatus: 'REGISTERED_PT',
-  businessWebsiteUrl: 'https://tikum.app/',
-  businessContactEmail: 'support@tikum.app',
-  businessContactPhone: '081299927378',
-  businessAddress: 'Jl. Pasirluyu No. 79, Bandung 40254, Indonesia',
-  legalDocumentStatus: {
-    aktaPendirian: 'OWNER_VERIFIED_PT_SHINERVA_PRAJNA_TEJAS',
-    nib: 'PENDING_DOCUMENT_VERIFICATION',
-    npwp: 'PENDING_DOCUMENT_VERIFICATION',
-    merchantAccountAlignment: 'PT_SHINERVA_PRAJNA_TEJAS_REQUIRED'
-  },
-
-  // Official Business & Transactional Email Routing Identities (Cloudflare Email Routing)
-  supportEmail: 'support@tikum.app',
-  helloEmail: 'hello@tikum.app',
-  adminEmail: 'admin@tikum.app',
-  picEmail: 'pic@tikum.app',
-  address: {
-    entity: 'PT SHINERVA PRAJNA TEJAS',
-    street: 'Jl. Pasirluyu No. 79',
+const LEGAL_ENTITY_PROFILES = {
+  cv_surya_cipta_mandiri: {
+    profileKey: 'cv_surya_cipta_mandiri',
+    legal_name: 'CV SURYA CIPTA MANDIRI',
+    displayName: 'CV Surya Cipta Mandiri',
+    entity_type: 'CV',
+    legal_basis: 'Commanditaire Vennootschap (CV) — Badan Usaha CV Surya Cipta Mandiri',
+    pendirianStatus: 'OWNER_VERIFIED_ACTIVE_CV',
+    director_name: 'Achmad Gunawan',
     city: 'Bandung',
-    postalCode: '40254',
-    country: 'Indonesia',
-    formattedText: 'PT SHINERVA PRAJNA TEJAS\nJl. Pasirluyu No. 79\nBandung 40254\nIndonesia',
-    inlineText: 'PT SHINERVA PRAJNA TEJAS, Jl. Pasirluyu No. 79, Bandung 40254, Indonesia',
-    htmlBlock: '<strong>PT SHINERVA PRAJNA TEJAS</strong><br>Jl. Pasirluyu No. 79<br>Bandung 40254<br>Indonesia'
+    defaultSettlementBankName: 'BNI Cabang Bandung',
+    merchantAccountAlignment: 'CV_SURYA_CIPTA_MANDIRI_ACTIVE'
   },
-  legalLinks: {
-    about: '/about',
-    howItWorks: '/how-it-works',
-    howToBuy: '/how-to-buy',
-    howToSell: '/how-to-sell',
-    buyerGuide: '/panduan-pembeli',
-    buyerProtection: '/buyer-protection',
-    ticketVerification: '/ticket-verification',
-    fees: '/fees',
-    checkout: '/pay',
-    faq: '/faq',
-    terms: '/terms',
-    sellerTerms: '/seller-terms',
-    resalePolicy: '/resale-policy',
-    paymentFlow: '/payment-flow',
-    refundPolicy: '/refund-policy',
-    refunds: '/refunds',
-    disputes: '/disputes',
-    contact: '/contact',
-    privacy: '/privacy'
+  pt_shinerva_prajna_tejas: {
+    profileKey: 'pt_shinerva_prajna_tejas',
+    legal_name: 'PT SHINERVA PRAJNA TEJAS',
+    displayName: 'PT Shinerva Prajna Tejas',
+    entity_type: 'PT_PERORANGAN',
+    legal_basis: 'Sertifikat Pendaftaran & Pernyataan Pendirian AHU Kemenkumham',
+    pendirianStatus: 'OWNER_VERIFIED_PT_PERORANGAN_AHU',
+    director_name: 'Achmad Gunawan',
+    city: 'Bandung',
+    defaultSettlementBankName: null,
+    merchantAccountAlignment: 'PT_SHINERVA_PRAJNA_TEJAS_REQUIRED'
   }
 };
+
+function resolveLegalEntityProfileKey(env = process.env) {
+  const raw = String(env.LEGAL_ENTITY_PROFILE || '').trim().toLowerCase();
+  if (raw === 'pt_shinerva_prajna_tejas' || raw === 'pt_shinerva' || raw === 'shinerva') {
+    return 'pt_shinerva_prajna_tejas';
+  }
+  if (raw === 'cv_surya_cipta_mandiri' || raw === 'cv_surya' || raw === 'cv') {
+    return 'cv_surya_cipta_mandiri';
+  }
+  return DEFAULT_LEGAL_ENTITY_PROFILE;
+}
+
+function buildBusinessProfile(env = process.env) {
+  const profileKey = resolveLegalEntityProfileKey(env);
+  const selected = LEGAL_ENTITY_PROFILES[profileKey];
+  const legalName = selected.legal_name;
+  const nib = (env.BUSINESS_NIB || '').trim() || null;
+  const npwp = (env.BUSINESS_NPWP || '').trim() || null;
+  const settlementBankName = (env.SETTLEMENT_BANK_NAME || '').trim() || selected.defaultSettlementBankName || null;
+  const street = 'Jl. Pasirluyu No. 79';
+  const city = selected.city;
+  const postalCode = '40254';
+  const country = 'Indonesia';
+
+  return {
+    legalEntityProfile: profileKey,
+    brandName: 'Tikum',
+    brandTagline: 'Verified Ticket Marketplace',
+    brandSlogan: 'Tiket terverifikasi. Transaksi terlindungi.',
+    legal_name: legalName,
+    legalEntity: legalName,
+    legalName: legalName,
+    parentCompany: legalName,
+    parentEntity: legalName,
+    engineName: 'ARGUS Trust Engine',
+    canonicalRelationship: `Tikum — Verified Ticket Marketplace by ${legalName}`,
+    primaryDomain: 'tikum.app',
+    canonicalDomain: 'https://tikum.app',
+    canonicalOrigin: 'https://tikum.app',
+
+    // Official Business Entity for underwriting and regulatory compliance
+    name: legalName,
+    email: 'support@tikum.app',
+    phone: '081299927378',
+    whatsappNumber: '081299927378',
+    whatsappDisplayNumber: '+62 812-9992-7378',
+    whatsappUrl: 'https://wa.me/6281299927378',
+    emailUrl: 'mailto:support@tikum.app',
+
+    // Merchant Verification & Legal Entity Business Identity Attributes
+    businessLegalName: legalName,
+    businessTradingName: 'TIKUM',
+    businessBrandName: 'TIKUM',
+    entity_type: selected.entity_type,
+    businessEntityStatus: selected.entity_type,
+    legal_basis: selected.legal_basis,
+    director_name: selected.director_name,
+    director: selected.director_name,
+    city,
+    businessWebsiteUrl: 'https://tikum.app/',
+    businessContactEmail: 'support@tikum.app',
+    businessContactPhone: '081299927378',
+    businessAddress: `${street}, ${city} ${postalCode}, ${country}`,
+    nib,
+    npwp,
+    settlement_bank_name: settlementBankName,
+    settlement_bank_account_holder: legalName,
+    legalDocumentStatus: {
+      entityProfile: profileKey,
+      entityType: selected.entity_type,
+      legalBasis: selected.legal_basis,
+      pendirianStatus: selected.pendirianStatus,
+      nib: nib ? 'CONFIGURED_VIA_ENV' : 'PENDING_DOCUMENT_VERIFICATION',
+      npwp: npwp ? 'CONFIGURED_VIA_ENV' : 'PENDING_DOCUMENT_VERIFICATION',
+      settlementBankConfigured: Boolean(settlementBankName),
+      settlementBankName,
+      settlementAccountHolder: legalName,
+      merchantAccountAlignment: selected.merchantAccountAlignment
+    },
+
+    // Official Business & Transactional Email Routing Identities (Purelymail / tikum.app)
+    supportEmail: 'support@tikum.app',
+    helloEmail: 'hello@tikum.app',
+    adminEmail: 'admin@tikum.app',
+    picEmail: 'pic@tikum.app',
+    address: {
+      entity: legalName,
+      street,
+      city,
+      postalCode,
+      country,
+      formattedText: `${legalName}\n${street}\n${city} ${postalCode}\n${country}`,
+      inlineText: `${legalName}, ${street}, ${city} ${postalCode}, ${country}`,
+      htmlBlock: `<strong>${legalName}</strong><br>${street}<br>${city} ${postalCode}<br>${country}`
+    },
+    legalLinks: {
+      about: '/about',
+      howItWorks: '/how-it-works',
+      howToBuy: '/how-to-buy',
+      howToSell: '/how-to-sell',
+      buyerGuide: '/panduan-pembeli',
+      buyerProtection: '/buyer-protection',
+      ticketVerification: '/ticket-verification',
+      fees: '/fees',
+      checkout: '/pay',
+      faq: '/faq',
+      terms: '/terms',
+      sellerTerms: '/seller-terms',
+      resalePolicy: '/resale-policy',
+      paymentFlow: '/payment-flow',
+      refundPolicy: '/refund-policy',
+      refunds: '/refunds',
+      disputes: '/disputes',
+      contact: '/contact',
+      privacy: '/privacy'
+    }
+  };
+}
+
+const businessProfile = buildBusinessProfile(process.env);
 
 function escFooter(str) {
   return String(str || '')
@@ -112,7 +188,7 @@ function renderFooterHtml(lang = 'id', { whatsappSectionId } = {}) {
           <img src="/images/tikum-brand-horizontal.svg" class="tikum-logo-img" alt="TIKUM" width="192" height="40">
         </div>
         <div style="font-weight: 800; font-size: 14px; color: var(--palette-warm-sand, #F3EBDD); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-shield-halved" style="color: var(--palette-terracotta, #E36F45);"></i> TIKUM — by PT SHINERVA PRAJNA TEJAS
+          <i class="fa-solid fa-shield-halved" style="color: var(--palette-terracotta, #E36F45);"></i> TIKUM — by ${escFooter(businessProfile.legalName)}
         </div>
         <p style="color: var(--palette-secondary-text, #CBD5E1); font-size: 13px; line-height: 1.6; margin-bottom: 12px;" data-i18n="footer.aboutBrand">
           ${f('footer.aboutBrand', 'Marketplace tiket sekunder terverifikasi di Indonesia. Transaksi aman dengan perlindungan penahanan pembayaran bersyarat dan verifikasi keabsahan tiket.', 'Verified secondary ticket marketplace. Secure transactions with internal escrow repository and physical assistance at the venue gate.')}
@@ -178,13 +254,17 @@ function renderFooterHtml(lang = 'id', { whatsappSectionId } = {}) {
       </div>
     </div>
     <div style="max-width: 1240px; margin: 32px auto 0; padding-top: 16px; border-top: 1px solid rgba(203, 213, 225, 0.18); text-align: center; font-size: 12px; color: var(--palette-secondary-text, #CBD5E1);" data-i18n="footer.allRightsReserved">
-      ${f('footer.allRightsReserved', '&copy; 2026 PT SHINERVA PRAJNA TEJAS. Seluruh hak cipta dilindungi undang-undang. TIKUM adalah platform marketplace tiket sekunder yang dioperasikan oleh PT SHINERVA PRAJNA TEJAS.', '&copy; 2026 PT SHINERVA PRAJNA TEJAS. All rights reserved. TIKUM is a verified secondary ticket marketplace operated by PT SHINERVA PRAJNA TEJAS.')}
+      ${f('footer.allRightsReserved', `&copy; 2026 ${escFooter(businessProfile.legalName)}. Seluruh hak cipta dilindungi undang-undang. TIKUM adalah platform marketplace tiket sekunder yang dioperasikan oleh ${escFooter(businessProfile.legalName)}.`, `&copy; 2026 ${escFooter(businessProfile.legalName)}. All rights reserved. TIKUM is a verified secondary ticket marketplace operated by ${escFooter(businessProfile.legalName)}.`)}
     </div>
   </footer>
   `;
 }
 
 module.exports = {
+  DEFAULT_LEGAL_ENTITY_PROFILE,
+  LEGAL_ENTITY_PROFILES,
+  resolveLegalEntityProfileKey,
+  buildBusinessProfile,
   businessProfile,
   renderFooterHtml
 };

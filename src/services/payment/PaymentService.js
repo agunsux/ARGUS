@@ -102,7 +102,7 @@ class PaymentService {
         has_secret_key: hasSecretKey,
         has_webhook_secret: hasWebhookSecret
       },
-      merchant_entity: 'PT SHINERVA PRAJNA TEJAS',
+      merchant_entity: require('../../config/businessProfile').businessProfile.legalName,
       production_payment_lock: {
         is_sandbox: Boolean(status.is_sandbox !== false),
         production_gated: Boolean(status.production_gated !== false),
@@ -151,7 +151,7 @@ class PaymentService {
     return {
       safety_gates: PRODUCTION_SAFETY_GATES,
       architecture: 'DOKU Primary (Direct API) -> iPaymu Secondary',
-      target_business_entity: 'PT SHINERVA PRAJNA TEJAS',
+      target_business_entity: require('../../config/businessProfile').businessProfile.legalName,
       default_provider: defaultName,
       primary_provider_name: 'doku',
       secondary_provider_name: 'ipaymu',
@@ -161,7 +161,7 @@ class PaymentService {
       primary_provider: {
         name: 'doku',
         integration: 'Direct API',
-        entity: 'PT SHINERVA PRAJNA TEJAS',
+        entity: require('../../config/businessProfile').businessProfile.legalName,
         hold_release_mechanism: 'POST /finance/v1/release',
         status: primaryStatus.status,
         account_status: primaryStatus.account_status || 'PENDING_KYC',
@@ -911,15 +911,20 @@ class PaymentService {
     }
 
     // Confirm live DOKU money before reserving an event or mutating financial state.
-    // A timeout must remain retryable, not become a processed payment.
+    // A timeout or 60s DOKU Check-Status lag must remain retryable (PENDING_INQUIRY_RECHECK),
+    // never mutating order/ledger state prematurely.
     if (targetProviderName === 'doku' && !provider.allowSimulation && event.status === MONEY_STATE.PAID) {
-      const rejectConfirmation = () => {
+      const rejectConfirmation = (recheckEntry = null) => {
         const error = new Error('DOKU gateway payment confirmation is incomplete or inconsistent');
         error.code = 'GATEWAY_STATUS_UNCONFIRMED';
         error.status = 409;
+        if (recheckEntry) error.recheck = recheckEntry;
         return error;
       };
-      const order = moneyRepo ? await moneyRepo.getOrderById(event.orderId) : null;
+      let order = moneyRepo ? await moneyRepo.getOrderById(event.orderId) : null;
+      if (!order && (!moneyRepo || moneyRepo.degraded || moneyRepo.constructor?.name === 'InMemoryMoneyRepository')) {
+        order = (state.orders || []).find(o => o.id === event.orderId) || null;
+      }
       if (!order) throw rejectConfirmation();
       const persistedPayment = typeof moneyRepo.getPaymentByOrderId === 'function'
         ? await moneyRepo.getPaymentByOrderId(event.orderId)
@@ -932,19 +937,45 @@ class PaymentService {
       if (!Number.isSafeInteger(expectedAmount) || expectedAmount <= 0 ||
           Number(event.amount) !== expectedAmount ||
           event.currency !== (order.currency || 'IDR')) throw rejectConfirmation();
-      let verified;
+
+      let verified = null;
+      let transientReason = null;
       try {
         verified = await provider.getPaymentStatus({
           orderId: event.orderId,
           invoiceNumber: expectedInvoiceNumber
         });
-      } catch (_) {
-        throw rejectConfirmation();
+      } catch (inqErr) {
+        transientReason = `INQUIRY_ERROR: ${inqErr.message}`;
       }
-      if (!verified || verified.simulated || verified.status !== MONEY_STATE.PAID ||
+
+      const isTransientUnsettled = Boolean(
+        transientReason ||
+        !verified ||
+        (!verified.simulated && verified.status !== MONEY_STATE.PAID &&
+          (!verified.rawResponse?.order?.invoice_number || verified.rawResponse.order.invoice_number === expectedInvoiceNumber))
+      );
+
+      if (isTransientUnsettled) {
+        const recheckEntry = PaymentService.enqueuePendingInquiryRecheck({
+          providerName: targetProviderName,
+          orderId: event.orderId,
+          invoiceNumber: expectedInvoiceNumber,
+          providerRef: event.providerRef,
+          providerEventId: eventId,
+          expectedAmount,
+          expectedCurrency: order.currency || 'IDR',
+          reason: transientReason || `STATUS_${verified?.status || 'MISSING_RESPONSE'}`
+        });
+        throw rejectConfirmation(recheckEntry);
+      }
+
+      if (verified.simulated || verified.status !== MONEY_STATE.PAID ||
           verified.rawResponse?.order?.invoice_number !== expectedInvoiceNumber ||
           Number(verified.amount) !== expectedAmount ||
-          verified.currency !== (order.currency || 'IDR')) throw rejectConfirmation();
+          verified.currency !== (order.currency || 'IDR')) {
+        throw rejectConfirmation();
+      }
     }
 
     try {
@@ -2067,6 +2098,128 @@ class PaymentService {
       status: inquiry.status,
       action: 'NO_OP',
       inquiry
+    };
+  }
+
+  /**
+   * 60s DOKU Check-Status lag backoff schedule: 15s -> 30s -> 60s -> 120s (max 4 attempts).
+   */
+  static INQUIRY_RECHECK_BACKOFF_MS = [15000, 30000, 60000, 120000];
+
+  /**
+   * Enqueues a signature-verified webhook callback whose DOKU Check-Status inquiry has not
+   * yet settled (e.g. 60s propagation lag) without mutating order/payment/ledger state.
+   */
+  static enqueuePendingInquiryRecheck({
+    providerName = 'doku',
+    orderId,
+    invoiceNumber,
+    providerRef = null,
+    providerEventId = null,
+    expectedAmount = null,
+    expectedCurrency = 'IDR',
+    reason = 'GATEWAY_STATUS_UNCONFIRMED',
+    now = Date.now()
+  }) {
+    if (!state.pending_inquiry_rechecks) state.pending_inquiry_rechecks = [];
+    const existing = state.pending_inquiry_rechecks.find(
+      r => r.provider === providerName &&
+        r.order_id === orderId &&
+        r.invoice_number === invoiceNumber &&
+        r.status === 'PENDING_INQUIRY_RECHECK'
+    );
+    if (existing) {
+      existing.last_webhook_at = new Date(now).toISOString();
+      existing.last_reason = reason;
+      DurableFinancialStore.persist('pending_inquiry_rechecks', state.pending_inquiry_rechecks);
+      return existing;
+    }
+
+    const backoff = PaymentService.INQUIRY_RECHECK_BACKOFF_MS;
+    const entry = {
+      id: `inq-recheck-${uuidv4()}`,
+      provider: providerName,
+      order_id: orderId,
+      invoice_number: invoiceNumber,
+      provider_ref: providerRef,
+      provider_event_id: providerEventId,
+      expected_amount: expectedAmount,
+      expected_currency: expectedCurrency,
+      status: 'PENDING_INQUIRY_RECHECK',
+      attempts: 0,
+      max_attempts: backoff.length,
+      backoff_schedule_ms: [...backoff],
+      last_reason: reason,
+      created_at: new Date(now).toISOString(),
+      last_webhook_at: new Date(now).toISOString(),
+      next_retry_at: new Date(now + backoff[0]).toISOString(),
+      resolved_at: null
+    };
+    state.pending_inquiry_rechecks.push(entry);
+    DurableFinancialStore.persist('pending_inquiry_rechecks', state.pending_inquiry_rechecks);
+    return entry;
+  }
+
+  /**
+   * Idempotently processes due PENDING_INQUIRY_RECHECK items with exponential-style backoff
+   * (15s -> 30s -> 60s -> 120s, max 4 attempts). Zero fake mutations occur unless DOKU confirms PAID.
+   */
+  static async processPendingInquiryRechecks({
+    now = Date.now(),
+    force = false,
+    actorId = 'INQUIRY_RECHECK_WORKER'
+  } = {}) {
+    if (!state.pending_inquiry_rechecks) state.pending_inquiry_rechecks = [];
+    const due = state.pending_inquiry_rechecks.filter(item => {
+      if (item.status !== 'PENDING_INQUIRY_RECHECK') return false;
+      if (force) return true;
+      return Date.parse(item.next_retry_at) <= now;
+    });
+
+    const results = [];
+    for (const item of due) {
+      item.attempts += 1;
+      item.last_attempt_at = new Date(now).toISOString();
+      try {
+        const rec = await PaymentService.reconcileDokuOrderStatus({
+          orderId: item.order_id,
+          invoiceNumber: item.invoice_number,
+          actorId
+        });
+        if (rec.status === MONEY_STATE.PAID) {
+          item.status = 'CONFIRMED_AND_CAPTURED';
+          item.resolved_at = new Date(now).toISOString();
+          item.last_reason = rec.action || 'CONFIRMED';
+        } else if (rec.status === MONEY_STATE.PAYMENT_EXPIRED) {
+          item.status = 'EXPIRED_CLOSED';
+          item.resolved_at = new Date(now).toISOString();
+          item.last_reason = 'ORDER_EXPIRED';
+        } else if (item.attempts >= item.max_attempts) {
+          item.status = 'EXHAUSTED_MANUAL_REVIEW_REQUIRED';
+          item.last_reason = `MAX_ATTEMPTS_REACHED_${rec.normalizedStatus || rec.status}`;
+        } else {
+          const delay = PaymentService.INQUIRY_RECHECK_BACKOFF_MS[Math.min(item.attempts, PaymentService.INQUIRY_RECHECK_BACKOFF_MS.length - 1)];
+          item.next_retry_at = new Date(now + delay).toISOString();
+          item.last_reason = `STILL_${rec.normalizedStatus || rec.status}`;
+        }
+        results.push({ id: item.id, orderId: item.order_id, status: item.status, attempts: item.attempts, action: rec.action });
+      } catch (err) {
+        item.last_reason = err.code || err.message;
+        if (item.attempts >= item.max_attempts) {
+          item.status = 'EXHAUSTED_MANUAL_REVIEW_REQUIRED';
+        } else {
+          const delay = PaymentService.INQUIRY_RECHECK_BACKOFF_MS[Math.min(item.attempts, PaymentService.INQUIRY_RECHECK_BACKOFF_MS.length - 1)];
+          item.next_retry_at = new Date(now + delay).toISOString();
+        }
+        results.push({ id: item.id, orderId: item.order_id, status: item.status, attempts: item.attempts, error: err.message });
+      }
+    }
+
+    DurableFinancialStore.persist('pending_inquiry_rechecks', state.pending_inquiry_rechecks);
+    return {
+      processed: results.length,
+      remaining_pending: state.pending_inquiry_rechecks.filter(r => r.status === 'PENDING_INQUIRY_RECHECK').length,
+      results
     };
   }
 

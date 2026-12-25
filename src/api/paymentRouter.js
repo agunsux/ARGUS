@@ -18,6 +18,20 @@ const { state } = require('../database');
 const { requireAdmin } = require('../middleware/auth');
 const { FinancialLedger } = require('../settlement/FinancialLedger');
 
+/**
+ * Production perimeter guard for all payment sandbox/debug routes.
+ * Rejects with 403 SANDBOX_ENDPOINT_DISABLED_IN_PROD in production unless explicitly enabled.
+ */
+function guardSandboxRoute(req, res, next) {
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_PAYMENT_SANDBOX_ROUTES !== 'true') {
+    return res.status(403).json({
+      error: 'Payment sandbox endpoints are disabled in production.',
+      code: 'SANDBOX_ENDPOINT_DISABLED_IN_PROD'
+    });
+  }
+  return next();
+}
+
 function getCallerUserId(req) {
   if (req.user && req.user.id) return req.user.id;
   const { SessionStore } = require('../services/sessionStore');
@@ -273,7 +287,7 @@ router.get(['/v1/payments/doku/config', '/payments/doku/config'], (req, res) => 
       success: true,
       provider: 'doku',
       integration: 'Direct API',
-      target_entity: 'PT SHINERVA PRAJNA TEJAS',
+      target_entity: require('../config/businessProfile').businessProfile.legalName,
       settlement_mechanism: 'Hold & Release Settlement',
       release_endpoint: 'POST /finance/v1/release',
       is_available: true,
@@ -473,7 +487,7 @@ router.post('/v1/payments/create', async (req, res) => {
  * GET /api/v1/payments/sandbox/diagnostics
  * Safe masked diagnostic metadata for Sandbox debugging (zero secrets leaked)
  */
-router.get('/v1/payments/sandbox/diagnostics', requireAdmin, async (req, res) => {
+router.get('/v1/payments/sandbox/diagnostics', guardSandboxRoute, requireAdmin, async (req, res) => {
   const doku = paymentManager.getProvider('doku');
   const crypto = require('crypto');
   const rawSecret = doku?.secretKey || process.env.DOKU_SANDBOX_SECRET_KEY || process.env.DOKU_SECRET_KEY || '';
@@ -686,7 +700,7 @@ router.get('/v1/payments/sandbox/diagnostics', requireAdmin, async (req, res) =>
  * Performs an end-to-end live DOKU Sandbox payment, status inquiry, webhook, and escrow test.
  * Strictly forbidden in production (is_sandbox must be true, enableProduction must be false).
  */
-router.post(['/v1/payments/sandbox/execute-live-cycle', '/payments/sandbox/execute-live-cycle'], async (req, res) => {
+router.post(['/v1/payments/sandbox/execute-live-cycle', '/payments/sandbox/execute-live-cycle'], guardSandboxRoute, requireAdmin, async (req, res) => {
   const doku = paymentManager.getProvider('doku');
   if (!doku || !doku.isSandbox || doku.enableProduction) {
     return res.status(403).json({ error: 'Live Sandbox cycle is strictly restricted to Sandbox environment.', code: 'FORBIDDEN_IN_PRODUCTION' });
@@ -970,7 +984,7 @@ router.post(['/v1/payments/sandbox/execute-live-cycle', '/payments/sandbox/execu
  * GET /api/v1/payments/sandbox/details/:orderId
  * Dedicated Sandbox audit inspection endpoint
  */
-router.get('/v1/payments/sandbox/details/:orderId', (req, res) => {
+router.get('/v1/payments/sandbox/details/:orderId', guardSandboxRoute, requireAdmin, (req, res) => {
   const orderId = req.params.orderId;
   let order = (state.orders || []).find(o => o.id === orderId);
   if (!order) {
@@ -1394,6 +1408,26 @@ router.post('/admin/payments/provider/:provider/health', requireAdmin, (req, res
     });
   } catch (err) {
     res.status(400).json({ error: err.message });
+  }
+});
+
+/**
+ * POST /api/admin/payments/doku/process-inquiry-rechecks
+ * Idempotent processor for DOKU 60s delayed Check-Status inquiry queue (PENDING_INQUIRY_RECHECK)
+ */
+router.post('/admin/payments/doku/process-inquiry-rechecks', requireAdmin, async (req, res) => {
+  try {
+    const force = req.body?.force === true || req.query?.force === 'true';
+    const result = await PaymentService.processPendingInquiryRechecks({
+      force,
+      actorId: req.user?.id || 'ADMIN_INQUIRY_RECHECK'
+    });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    res.status(err.status || 500).json({
+      error: err.message,
+      code: err.code || 'INQUIRY_RECHECK_FAILED'
+    });
   }
 });
 

@@ -3820,14 +3820,15 @@ router.get('/automation/history', requireAdmin, async (req, res) => {
 
 router.get('/system-settings', requireAdmin, (req, res) => {
   try {
+    const { businessProfile } = require('../config/businessProfile');
     res.json({
       success: true,
       legal_entity: {
-        company_name: 'PT Shinerva Prajna Tejas',
+        company_name: businessProfile.legalName,
         brand_name: 'TIKUM',
-        address: 'Jl. Pasirluyu No. 79, Bandung 40254, Indonesia',
-        entity_type: 'Perseroan Terbatas (PT)',
-        kemenkumham_status: 'Tersedia (AHU Terdaftar)',
+        address: businessProfile.businessAddress,
+        entity_type: businessProfile.entity_type === 'CV' ? 'Commanditaire Vennootschap (CV)' : 'Perseroan Terbatas Perorangan (PT Perorangan)',
+        kemenkumham_status: businessProfile.legal_basis,
         tax_compliance: 'PMK 37/2025 (PPh 22 & PPN Terintegrasi)'
       },
       operational_contacts: {
@@ -3838,14 +3839,14 @@ router.get('/system-settings', requireAdmin, (req, res) => {
       },
       payment_gateways: {
         architecture: 'DOKU Primary (Direct API) -> iPaymu Secondary',
-        target_entity: 'PT Shinerva Prajna Tejas',
+        target_entity: businessProfile.legalName,
         settlement_mechanism: 'Hold & Release Settlement',
         release_authority: 'ARGUS Trust Engine',
         primary: {
           provider: 'DOKU',
           role: 'PRIMARY_PAYMENT_GATEWAY',
           integration: 'Direct API',
-          target_entity: 'PT Shinerva Prajna Tejas',
+          target_entity: businessProfile.legalName,
           status: 'ACTIVE_READY',
           escrow_model: 'Hold & Release Settlement (POST /finance/v1/release)',
           release_authority: 'ARGUS Trust Engine',
