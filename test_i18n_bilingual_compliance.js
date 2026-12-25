@@ -290,7 +290,7 @@ server.listen(0, async () => {
     { path: '/privacy', expectedContent: 'Kebijakan Privasi' },
     { path: '/faq', expectedContent: 'Pertanyaan yang Sering Diajukan' },
     { path: '/refund-policy', expectedContent: 'Kebijakan Pengembalian Dana' },
-    { path: '/contact', expectedContent: 'PT SHINERVA PRAJNA TEJAS' }
+    { path: '/contact', expectedContent: 'CV SURYA CIPTA MANDIRI' }
   ];
 
   try {

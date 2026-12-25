@@ -14,12 +14,12 @@
   const KEY_MAP = {
     how: ['footer.how', 'Cara Kerja', 'How It Works'],
     login: ['nav.login', 'Masuk', 'Sign In'],
-    sell: ['nav.sellTicket', 'Jual Tiket', 'Sell Tickets'],
+    sell: ['landing.storeCtaSell', '+ Jual Tiket', '+ Sell Ticket'],
     browse: ['nav.events', 'Jelajah Event', 'Explore Events'],
     account: ['nav.account', 'Tiket & Akun Saya', 'My Tickets and Account'],
     faq: ['footer.faq', 'FAQ & Bantuan', 'FAQ and Help'],
-    title: ['landing.heroTitle', 'Jual Beli Tiket Tanpa Khawatir.', 'Buy and Sell Tickets with Confidence.'],
-    subtitle: ['landing.heroSubtitle', 'Harga wajar, terverifikasi, aman sampai masuk venue.', 'Fair prices, verified tickets, and safer entry.'],
+    title: ['landing.storeHeroTitle', 'Jual beli tiket tanpa khawatir.', 'Buy and sell tickets without worry.'],
+    subtitle: ['landing.storeHeroSubtitle', 'Harga wajar, penjual terverifikasi, dan opsi pendampingan langsung di lokasi acara.', 'Fair prices, verified sellers, and optional in-person assistance at the venue.'],
     search: ['common.search', 'Cari', 'Search'],
     location: ['regionFilter.all', 'Lokasi', 'Location'],
     time: ['common.date', 'Waktu', 'Time'],
@@ -33,21 +33,37 @@
     soon: ['events.sortDate', 'Tanggal Terdekat', 'Soonest'],
     cheapest: ['events.sortPriceAsc', 'Harga Termurah', 'Lowest Price'],
     archive: ['footer.pastEvents', 'Arsip', 'Archive'],
-    spotlight: ['landing.spotlightTitle', 'Sedang Dicari / Sold Out', 'Most Wanted / Sold Out'],
-    upcoming: ['events.upcomingEvents', 'Event Mendatang', 'Upcoming Events'],
+    spotlight: ['landing.storeSpotlightTitle', 'Paling banyak dicari', 'Most searched'],
+    spotlightSub: ['landing.storeSpotlightSub', 'Tiket terbatas untuk acara yang sudah habis atau hampir penuh.', 'Limited tickets for sold-out or nearly full events.'],
+    upcoming: ['landing.storeCatalogTitle', 'Jadwal acara pilihan', 'Featured event schedule'],
+    upcomingSub: ['landing.storeCatalogSub', 'Hanya menampilkan acara aktif dari sumber resmi di Indonesia & Asia Tenggara.', 'Showing only active events from official sources across Indonesia & Southeast Asia.'],
     loading: ['common.loading', 'Memuat event…', 'Loading events…'],
     retry: ['common.retry', 'Coba lagi', 'Try again'],
-    closing: ['landing.closingCtaHeading', 'Punya tiket yang batal dipakai?', "Have a ticket you can't use?"],
-    sellNow: ['landing.closingCtaSellBtn', 'Jual Tiket Sekarang', 'Sell Tickets Now'],
+    prelaunchBanner: ['landing.storePrelaunchBanner', 'Saat ini tiket sudah bisa ditelusuri dan didaftarkan. Pembayaran online terproteksi akan aktif setelah proses tinjauan mitra pembayaran berizin BI selesai.', 'Tickets can now be browsed and listed. Protected online payments will launch after review by our Bank Indonesia–licensed payment partner is complete.'],
+    pillar1Title: ['landing.storePillar1Title', 'Tiket diperiksa dulu', 'Tickets checked first'],
+    pillar1Desc: ['landing.storePillar1Desc', 'Bukti pembelian dicek dan kode tiket dicatat agar tidak bisa dijual dua kali.', 'Purchase proof is reviewed and ticket codes are recorded to prevent duplicate listings.'],
+    pillar2Title: ['landing.storePillar2Title', 'Harga tetap wajar', 'Prices stay fair'],
+    pillar2Desc: ['landing.storePillar2Desc', 'Mengikuti aturan transfer promotor dan batas harga tiap acara.', 'Follows promoter transfer rules and each event’s price limits.'],
+    pillar3Title: ['landing.storePillar3Title', 'Ada bantuan di venue', 'On-site venue support'],
+    pillar3Desc: ['landing.storePillar3Desc', 'Tim TIKUM siap mendampingi serah terima di Titik Kumpul. Sementara tersedia di Jabodetabek dan Bandung — kota lain segera menyusul.', 'The TIKUM team assists handover at the Meeting Point. Currently available in Jabodetabek and Bandung — other cities coming soon.'],
+    closing: ['landing.storeClosingTitle', 'Punya tiket yang tidak jadi dipakai?', 'Have a ticket you can’t use?'],
+    closingSub: ['landing.storeClosingSub', 'Pasang dengan mudah, lihat estimasi dana bersih sejak awal, dan tentukan cara serah terima yang paling nyaman.', 'List easily, see your estimated net payout upfront, and pick the handover option that suits you best.'],
+    sellNow: ['landing.storeClosingBtn', 'Pasang Tiket Sekarang', 'List Your Ticket Now'],
+    howLink: ['landing.storeHowLink', 'Lihat cara kerja →', 'See how it works →'],
+    footerSummary: ['landing.storeFooterSummary', 'TIKUM — Platform jual beli tiket sekunder dengan fokus keamanan dan harga wajar.', 'TIKUM — A secondary ticket marketplace focused on safety and fair prices.'],
+    footerOperator: ['landing.storeFooterOperator', 'Dioperasikan oleh CV Surya Cipta Mandiri · Bandung', 'Operated by CV Surya Cipta Mandiri · Bandung'],
+    badgePic: ['landing.storeBadgePic', 'Tersedia pendampingan PIC', 'PIC assistance available'],
+    badgeBelowFace: ['landing.storeBadgeBelowFace', 'Harga di bawah nominal resmi', 'Below official face value'],
+    badgeIdLock: ['landing.storeBadgeIdLock', 'Hanya info resmi — tidak bisa dijual ulang', 'Official info only — non-resaleable'],
     deal: ['nav.dealRoomLookup', 'Amankan Deal Sosmed', 'Secure a Social Deal'],
     terms: ['footer.terms', 'Syarat & Ketentuan', 'Terms & Conditions'],
     privacy: ['footer.privacyPolicy', 'Privasi', 'Privacy'],
-    placeholder: ['landing.searchPlaceholder', 'Cari konser, artis, venue, atau kota...', 'Search concerts, artists, venues, or cities...'],
+    placeholder: ['landing.storeSearchPlaceholder', 'Cari konser, artis, atau kota…', 'Search concerts, artists, or cities…'],
     empty: ['common.noResults', 'Tidak ada event yang cocok. Ubah pencarian atau filter.', 'No matching events. Change your search or filters.'],
     error: ['errors.network', 'Katalog tidak dapat dimuat.', "The catalog couldn't load."],
     from: ['common.from', 'Mulai', 'From'],
     details: ['common.details', 'Lihat info tiket', 'See ticket info'],
-    prelaunch: ['landing.prelaunchNoticeDesc', 'Ajukan listing dengan harga wajar. Checkout dan pembayaran belum tersedia.', 'Submit a listing at a fair price. Checkout and payments are not available yet.'],
+    prelaunch: ['landing.storeClosingSub', 'Pasang dengan mudah, lihat estimasi dana bersih sejak awal, dan tentukan cara serah terima yang paling nyaman.', 'List easily, see your estimated net payout upfront, and pick the handover option that suits you best.'],
     live: ['landing.twoWayBuyerF1', 'Pasang di TIKUM dengan harga wajar. Pembayaran aman lewat mitra resmi.', 'List on TIKUM at a fair price. Protected settlement via authorized partner.'],
     high: [null, 'High Demand', 'High Demand']
   };
@@ -107,6 +123,8 @@
     if (search) search.placeholder = copyText('placeholder');
     const closing = $('closingCopy');
     if (closing) closing.textContent = isLiveMode ? copyText('live') : copyText('prelaunch');
+    const prelaunchBanner = $('prelaunchBanner');
+    if (prelaunchBanner) prelaunchBanner.hidden = isLiveMode;
     document.querySelectorAll('a[href^="/"]').forEach(a => {
       const rawHref = a.getAttribute('data-base-href') || a.getAttribute('href');
       if (!a.getAttribute('data-base-href')) a.setAttribute('data-base-href', rawHref.split('?')[0]);
@@ -202,6 +220,23 @@
     const displayCity = (e.localized_fields && e.localized_fields.city_display_name) || e.city;
     const body = node('div','store-card-body');
     body.append(node('h3',null,title(e)), node('p',null,[date,displayCity].filter(Boolean).join(' · ')), node('p',null,money ? `${copyText('from')} ${money}` : copyText('details')));
+    const policy = String(e.transfer_policy || e.metadata?.transfer_policy || '').toUpperCase();
+    const pills = [];
+    if (policy === 'NON_TRANSFERABLE_ID_LOCK') {
+      pills.push(node('span', 'store-card-pill lock', copyText('badgeIdLock')));
+    } else {
+      if (policy === 'BELOW_FACE_VALUE_ONLY') {
+        pills.push(node('span', 'store-card-pill cap', copyText('badgeBelowFace')));
+      }
+      if (e.is_regular_pic_area === true && e.resale_listing_enabled !== false) {
+        pills.push(node('span', 'store-card-pill pic', copyText('badgePic')));
+      }
+    }
+    if (pills.length) {
+      const pillWrap = node('div', 'store-card-pills');
+      pillWrap.append(...pills);
+      body.append(pillWrap);
+    }
     link.append(poster,body);
     return link;
   }
@@ -250,6 +285,8 @@
   fetch('/api/v1/payments/active-config').then(res => res.ok ? res.json() : null).then(config => {
     isLiveMode = config?.marketplace_mode === 'LIVE' && config.is_payment_gateway_frozen === false;
     $('closingCopy').textContent = isLiveMode ? copyText('live') : copyText('prelaunch');
+    const prelaunchBanner = $('prelaunchBanner');
+    if (prelaunchBanner) prelaunchBanner.hidden = isLiveMode;
   }).catch(() => {});
   load();
 })();

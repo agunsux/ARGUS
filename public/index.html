@@ -186,7 +186,7 @@
     <nav class="desktop-links" aria-label="Navigasi utama"><a href="/cara-kerja" data-copy="how">Cara Kerja</a><a href="/faq">FAQ</a></nav>
     <button type="button" class="theme-button" data-store-theme aria-label="Ganti tema terang atau gelap"><span aria-hidden="true" data-theme-icon>☀</span></button>
     <a class="desktop-login" href="/login" data-copy="login">Masuk</a>
-    <a class="store-cta" href="/deal/create" data-copy="sell">Jual Tiket</a>
+    <a class="store-cta" href="/deal/create" data-copy="sell">+ Jual Tiket</a>
   </div></header>
   <aside id="pwa-install" class="pwa-install store-wrap" aria-label="Pasang Tikum" hidden>
     <button type="button" data-pwa-action hidden>Pasang Aplikasi Tikum</button>
@@ -229,13 +229,16 @@
   </aside>
   <main id="mainContent" class="store-wrap">
     <section class="store-hero" aria-labelledby="heroTitle">
-      <h1 id="heroTitle" data-copy="title">Jual Beli Tiket Tanpa Khawatir.</h1>
-      <p data-copy="subtitle">Harga wajar, terverifikasi, aman sampai masuk venue.</p>
+      <h1 id="heroTitle" data-copy="title">Jual beli tiket tanpa khawatir.</h1>
+      <p data-copy="subtitle">Harga wajar, penjual terverifikasi, dan opsi pendampingan langsung di lokasi acara.</p>
       <form id="store-search" class="store-search" role="search" action="/">
-        <input id="searchInput" name="q" type="search" aria-label="Cari event" placeholder="Cari konser, artis, venue, atau kota..." autocomplete="off">
+        <input id="searchInput" name="q" type="search" aria-label="Cari event" placeholder="Cari konser, artis, atau kota…" autocomplete="off">
         <button type="submit" data-copy="search">Cari</button>
       </form>
     </section>
+    <div id="prelaunchBanner" class="store-prelaunch-banner" role="note" data-copy="prelaunchBanner">
+      Saat ini tiket sudah bisa ditelusuri dan didaftarkan. Pembayaran online terproteksi akan aktif setelah proses tinjauan mitra pembayaran berizin BI selesai.
+    </div>
     <div class="store-filters" aria-label="Filter event">
       <select id="cityFilter" aria-label="Lokasi"><option value="" data-copy="location">Lokasi</option><option>Jakarta</option><option>Bandung</option><option>Bali</option><option value="SG">Singapura</option><option value="MY">Malaysia</option><option value="TH">Thailand</option><option value="PH">Filipina</option></select>
       <select id="dateFilter" aria-label="Waktu"><option value="" data-copy="time">Waktu</option><option value="week" data-copy="nextWeek">Minggu Depan</option><option value="month" data-copy="month">Bulan Ini</option><option value="horizon" data-copy="horizon">4 Bulan Ke Depan</option></select>
@@ -244,24 +247,46 @@
       <a href="/past-events" data-copy="archive">Arsip</a>
     </div>
     <section id="spotlight" class="store-section" aria-labelledby="spotlightTitle" hidden>
-      <h2 id="spotlightTitle" data-copy="spotlight">Sedang Dicari / Sold Out</h2>
+      <h2 id="spotlightTitle" data-copy="spotlight">Paling banyak dicari</h2>
+      <p class="store-section-sub" data-copy="spotlightSub">Tiket terbatas untuk acara yang sudah habis atau hampir penuh.</p>
       <div id="spotlightGrid" class="store-grid"></div>
     </section>
     <section id="catalog" class="store-section" aria-labelledby="catalogTitle">
-      <h2 id="catalogTitle" tabindex="-1" data-copy="upcoming">Event Mendatang</h2>
+      <h2 id="catalogTitle" tabindex="-1" data-copy="upcoming">Jadwal acara pilihan</h2>
+      <p class="store-section-sub" data-copy="upcomingSub">Hanya menampilkan acara aktif dari sumber resmi di Indonesia &amp; Asia Tenggara.</p>
       <p id="catalogStatus" class="store-status" role="status" data-copy="loading">Memuat event…</p>
       <button id="catalogRetry" class="store-cta" type="button" data-copy="retry" hidden>Coba lagi</button>
       <noscript><a href="/events">Buka katalog event</a></noscript>
       <div id="catalogGrid" class="store-grid"></div>
     </section>
+    <section id="trustPillars" class="store-pillars" aria-label="Tiga pilar keamanan TIKUM">
+      <article class="store-pillar">
+        <h3 data-copy="pillar1Title">Tiket diperiksa dulu</h3>
+        <p data-copy="pillar1Desc">Bukti pembelian dicek dan kode tiket dicatat agar tidak bisa dijual dua kali.</p>
+      </article>
+      <article class="store-pillar">
+        <h3 data-copy="pillar2Title">Harga tetap wajar</h3>
+        <p data-copy="pillar2Desc">Mengikuti aturan transfer promotor dan batas harga tiap acara.</p>
+      </article>
+      <article class="store-pillar">
+        <h3 data-copy="pillar3Title">Ada bantuan di venue</h3>
+        <p data-copy="pillar3Desc">Tim TIKUM siap mendampingi serah terima di Titik Kumpul. Sementara tersedia di Jabodetabek dan Bandung — kota lain segera menyusul.</p>
+      </article>
+    </section>
     <section class="store-closing" aria-labelledby="closingTitle">
-      <div><h2 id="closingTitle" data-copy="closing">Punya tiket yang batal dipakai?</h2>
-      <p id="closingCopy">Ajukan listing dengan harga wajar. Checkout dan pembayaran belum tersedia.</p></div>
-      <a class="store-cta" href="/deal/create" data-copy="sellNow">Jual Tiket Sekarang</a>
+      <div><h2 id="closingTitle" data-copy="closing">Punya tiket yang tidak jadi dipakai?</h2>
+      <p id="closingCopy" data-copy="closingSub">Pasang dengan mudah, lihat estimasi dana bersih sejak awal, dan tentukan cara serah terima yang paling nyaman.</p></div>
+      <div class="store-closing-actions">
+        <a class="store-cta" href="/deal/create" data-copy="sellNow">Pasang Tiket Sekarang</a>
+        <a class="store-closing-link" href="/cara-kerja" data-copy="howLink">Lihat cara kerja →</a>
+      </div>
     </section>
   </main>
   <footer class="store-wrap store-footer">
-    <p>CV Surya Cipta Mandiri</p>
+    <div class="store-footer-brand">
+      <p data-copy="footerSummary">TIKUM — Platform jual beli tiket sekunder dengan fokus keamanan dan harga wajar.</p>
+      <p class="store-footer-operator" data-copy="footerOperator">Dioperasikan oleh CV Surya Cipta Mandiri · Bandung</p>
+    </div>
     <nav aria-label="Tautan footer"><a href="/cara-kerja" data-copy="how">Cara Kerja</a><a href="/faq">FAQ</a><a href="/deal" data-copy="deal">Amankan Deal Sosmed</a><a href="/blog">Blog</a><a href="/terms" data-copy="terms">Syarat &amp; Ketentuan</a><a href="/privacy" data-copy="privacy">Privasi</a></nav>
     <select id="storeLanguage" class="store-lang-select" data-tikum-lang-select aria-label="Bahasa / Language"><option value="id" lang="id-ID">Bahasa Indonesia</option><option value="en" lang="en">English</option><option value="th" lang="th-TH">ไทย</option><option value="vi" lang="vi-VN">Tiếng Việt</option><option value="tl" lang="fil-PH">Filipino</option><option value="ms" lang="ms-MY">Bahasa Melayu</option><option value="zh-Hans" lang="zh-Hans">简体中文</option></select>
   </footer>
