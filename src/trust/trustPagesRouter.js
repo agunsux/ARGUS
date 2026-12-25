@@ -25,7 +25,7 @@ const { renderFooterHtml, businessProfile } = require('../config/businessProfile
 const { t, normalizeLocale } = require('../i18n');
 const { getTrustCopy, getSinglePathDisputeMatrix } = require('./trustPagesLocales');
 
-function renderSinglePathDisputeMatrixHtml(lang) {
+function renderSinglePathDisputeMatrixHtml(lang, { showPrelaunchNotice = true } = {}) {
   const dm = getSinglePathDisputeMatrix(lang);
   if (!dm) return '';
   return `
@@ -38,9 +38,9 @@ function renderSinglePathDisputeMatrixHtml(lang) {
       <h2 id="dispute-matrix-heading" style="font-size:21px; font-weight:800; color:var(--text-primary, #FFFFFF); margin:0 0 8px;">${escHtml(dm.heading)}</h2>
       <p style="font-size:14px; color:var(--text-muted, #CBD5E1); line-height:1.6; margin:0 0 16px;">${escHtml(dm.subtitle)}</p>
 
-      <div role="note" style="background:var(--surface-elevated, var(--palette-midnight-navy, #172333)); border-left:4px solid var(--palette-terracotta, #E36F45); border-radius:8px; padding:12px 14px; margin-bottom:18px; font-size:13px; color:var(--text-muted, #CBD5E1); line-height:1.55;">
+      ${showPrelaunchNotice ? `<div role="note" style="background:var(--surface-elevated, var(--palette-midnight-navy, #172333)); border-left:4px solid var(--palette-terracotta, #E36F45); border-radius:8px; padding:12px 14px; margin-bottom:18px; font-size:13px; color:var(--text-muted, #CBD5E1); line-height:1.55;">
         <strong style="color:var(--text-primary, #FFFFFF);"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></strong> ${escHtml(dm.prelaunchNotice)}
-      </div>
+      </div>` : ''}
 
       <div style="display:flex; flex-direction:column; gap:12px;">
         ${dm.rows.map(row => `
@@ -105,7 +105,7 @@ router.get(['/create', '/deal/create'], (req, res) => {
     .replace(/(data-i18n="picCoverage\.(\w+)"[^>]*>)[^<]*/g, (_, tag, key) => tag + escHtml(t(`picCoverage.${key}`, lang))));
 });
 
-function renderTrustLayout({ lang = 'id', title, description, canonicalPath, h1, h1Key, subtitle, subtitleKey, breadcrumbKey, breadcrumbs, faqPairs = [], contentHtml }) {
+function renderTrustLayout({ lang = 'id', title, description, canonicalPath, h1, h1Key, subtitle, subtitleKey, breadcrumbKey, breadcrumbs, faqPairs = [], contentHtml, closingBlock = null }) {
   const loc = normalizeLocale(lang);
   const breadcrumbJsonLd = StructuredDataFactory.createBreadcrumbSchema(breadcrumbs);
   const faqJsonLd = faqPairs.length > 0 ? StructuredDataFactory.createFAQSchema(faqPairs) : null;
@@ -131,6 +131,25 @@ function renderTrustLayout({ lang = 'id', title, description, canonicalPath, h1,
       </div>
     </section>
   ` : '';
+
+  const closingHtml = closingBlock ? `
+    <div style="margin-top:32px; background:var(--palette-primary-blue, #15365B); border:1px solid rgba(227,111,69,0.55); border-radius:12px; padding:28px; text-align:center;">
+      <h3 style="font-size:20px; font-weight:800; color:var(--palette-soft-white, #FFFFFF); margin:0 0 18px;">${escHtml(closingBlock.heading)}</h3>
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+        <a href="/events" class="btn btn-secondary" style="min-height:44px; display:inline-flex; align-items:center; gap:8px;">${escHtml(closingBlock.browseCta)}</a>
+        <a href="/deal/create" class="btn btn-primary" style="min-height:44px; display:inline-flex; align-items:center; gap:8px;">${escHtml(closingBlock.sellCta)}</a>
+      </div>
+    </div>
+  ` : `
+    <div style="margin-top:40px; background:var(--palette-primary-blue, #15365B); border:1px solid rgba(227,111,69,0.55); border-radius:12px; padding:28px; text-align:center;">
+      <h3 style="font-size:20px; font-weight:800; color:var(--palette-soft-white, #FFFFFF); margin-bottom:8px;" data-i18n="trust.readyHeading">${escHtml(t('trust.readyHeading', loc))}</h3>
+      <p style="color:var(--palette-secondary-text, #CBD5E1); font-size:14px; margin-bottom:20px;" data-i18n="trust.readySubtitle">${escHtml(t('trust.readySubtitle', loc))}</p>
+      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+        <a href="/events" class="btn btn-primary"><i class="fa-solid fa-calendar-days"></i> <span data-i18n="trust.browseCatalogBtn">${escHtml(t('trust.browseCatalogBtn', loc))}</span></a>
+        <a href="/create" class="btn btn-secondary"><i class="fa-solid fa-plus-circle"></i> <span data-i18n="trust.sellMyTicketBtn">${escHtml(t('trust.sellMyTicketBtn', loc))}</span></a>
+      </div>
+    </div>
+  `;
 
   return `<!DOCTYPE html>
 <html lang="${loc}" data-storefront data-sidebar-parity>
@@ -163,15 +182,7 @@ function renderTrustLayout({ lang = 'id', title, description, canonicalPath, h1,
 
     ${contentHtml}
     ${faqSectionHtml}
-
-    <div style="margin-top:40px; background:var(--palette-primary-blue, #15365B); border:1px solid rgba(227,111,69,0.55); border-radius:12px; padding:28px; text-align:center;">
-      <h3 style="font-size:20px; font-weight:800; color:var(--palette-soft-white, #FFFFFF); margin-bottom:8px;" data-i18n="trust.readyHeading">${escHtml(t('trust.readyHeading', loc))}</h3>
-      <p style="color:var(--palette-secondary-text, #CBD5E1); font-size:14px; margin-bottom:20px;" data-i18n="trust.readySubtitle">${escHtml(t('trust.readySubtitle', loc))}</p>
-      <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
-        <a href="/events" class="btn btn-primary"><i class="fa-solid fa-calendar-days"></i> <span data-i18n="trust.browseCatalogBtn">${escHtml(t('trust.browseCatalogBtn', loc))}</span></a>
-        <a href="/create" class="btn btn-secondary"><i class="fa-solid fa-plus-circle"></i> <span data-i18n="trust.sellMyTicketBtn">${escHtml(t('trust.sellMyTicketBtn', loc))}</span></a>
-      </div>
-    </div>
+    ${closingHtml}
   </main>
   ${renderFooterHtml(loc, { whatsappSectionId: ['/buyer-protection', '/panduan-pembeli'].includes(canonicalPath) ? 'pic-coverage-heading' : undefined })}
   ${renderSharedFooterScripts()}
@@ -180,27 +191,73 @@ function renderTrustLayout({ lang = 'id', title, description, canonicalPath, h1,
 }
 
 // -------------------------------------------------------------
-// 1. /how-it-works
+// 1. /how-it-works & /cara-kerja
 // -------------------------------------------------------------
 router.get(['/how-it-works', '/cara-kerja'], (req, res) => {
   const lang = resolveRequestLang(req);
   const copy = getTrustCopy('howItWorks', lang);
 
-  const contentHtml = `
-    <div style="display:flex; flex-direction:column; gap:20px;">
-      ${copy.steps.map((step, idx) => `
-      <div style="background:var(--palette-surface, #24364D); border:1px solid rgba(203,213,225,0.22); border-radius:12px; padding:24px;">
-        <div style="display:flex; gap:14px; align-items:flex-start;">
-          <div style="width:36px; height:36px; border-radius:50%; ${idx === 3 ? 'background:#10b981;' : 'background:var(--palette-primary-blue, #15365B); border:1px solid rgba(227,111,69,0.55);'} color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-weight:800; flex-shrink:0;">${idx + 1}</div>
-          <div>
-            <h3 style="font-size:18px; font-weight:700; color:var(--text-primary); margin:0 0 6px;">${step.title}</h3>
-            <p style="color:var(--text-muted); font-size:14px; line-height:1.6; margin:0;">${step.desc}</p>
-          </div>
-        </div>
+  const renderSteps = (items) => items.map((step, idx) => `
+    <article class="ck-step">
+      <div class="ck-step-num" aria-hidden="true">${idx + 1}</div>
+      <div>
+        <h3>${escHtml(step.title)}</h3>
+        <p>${escHtml(step.desc)}</p>
       </div>
-      `).join('')}
+    </article>
+  `).join('');
+
+  const fee = copy.feeBlock;
+  const checks = copy.checksBlock;
+  const sk = copy.suratKuasaBlock;
+
+  const contentHtml = `
+    <div class="ck-notice" role="note">${escHtml(copy.prelaunchBox)}</div>
+
+    <div class="ck-tabs" role="tablist" aria-label="Pilih alur transaksi">
+      <button type="button" role="tab" id="ck-tab-buy" class="ck-tab" data-ck-tab aria-selected="true" aria-controls="ck-panel-buy">${escHtml(copy.tabBuy)}</button>
+      <button type="button" role="tab" id="ck-tab-sell" class="ck-tab" data-ck-tab aria-selected="false" aria-controls="ck-panel-sell" tabindex="-1">${escHtml(copy.tabSell)}</button>
     </div>
-    ${renderSinglePathDisputeMatrixHtml(lang)}
+
+    <section id="ck-panel-buy" class="ck-tabpanel" role="tabpanel" aria-labelledby="ck-tab-buy">
+      ${renderSteps(copy.buySteps)}
+    </section>
+
+    <section id="ck-panel-sell" class="ck-tabpanel" role="tabpanel" aria-labelledby="ck-tab-sell" hidden>
+      ${renderSteps(copy.sellSteps)}
+    </section>
+
+    <section class="ck-card" aria-labelledby="ck-fee-heading">
+      <h2 id="ck-fee-heading">${escHtml(fee.heading)}</h2>
+      <p class="ck-lead">${escHtml(fee.subtitle)}</p>
+      <div class="ck-fee-rows">
+        <div class="ck-fee-row"><span>${escHtml(fee.rowPriceLabel)}</span><strong>${escHtml(fee.rowPriceVal)}</strong></div>
+        <div class="ck-fee-row"><span>${escHtml(fee.rowFeeLabel)}</span><span>${escHtml(fee.rowFeeVal)}</span></div>
+        <div class="ck-fee-row total"><span>${escHtml(fee.rowNetLabel)}</span><span>${escHtml(fee.rowNetVal)}</span></div>
+      </div>
+      <p style="font-size:13px; color:var(--text-muted,#CBD5E1); margin:12px 0 0; line-height:1.5;">${escHtml(fee.note)}</p>
+    </section>
+
+    ${renderSinglePathDisputeMatrixHtml(lang, { showPrelaunchNotice: false })}
+
+    <section class="ck-card" aria-labelledby="ck-checks-heading">
+      <h2 id="ck-checks-heading">${escHtml(checks.heading)}</h2>
+      <div class="ck-checks" style="margin-top:14px;">
+        ${checks.items.map(item => `
+          <article class="ck-check-item">
+            <h3>${escHtml(item.title)}</h3>
+            <p>${escHtml(item.desc)}</p>
+          </article>
+        `).join('')}
+      </div>
+    </section>
+
+    <section class="ck-card" aria-labelledby="ck-sk-heading">
+      <h2 id="ck-sk-heading">${escHtml(sk.heading)}</h2>
+      <p class="ck-lead">${escHtml(sk.body)}</p>
+      <a href="/surat-kuasa" class="btn btn-secondary" style="min-height:44px; display:inline-flex; align-items:center; gap:8px;">${escHtml(sk.cta)}</a>
+    </section>
+    <script src="/js/cara-kerja-tabs.js" defer></script>
   `;
 
   const html = renderTrustLayout({
@@ -215,7 +272,8 @@ router.get(['/how-it-works', '/cara-kerja'], (req, res) => {
       { name: copy.breadcrumb, url: '/how-it-works' }
     ],
     faqPairs: copy.faqs,
-    contentHtml
+    contentHtml,
+    closingBlock: copy.closingBlock
   });
 
   res.type('html').send(html);

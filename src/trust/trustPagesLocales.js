@@ -10,88 +10,315 @@ function pickLocale(map, lang) {
 const TRUST_PAGES_CONTENT = {
   howItWorks: {
     id: {
-      title: 'Cara Kerja Tikum — Transaksi Tiket Aman dengan Escrow & Verifikasi | Tikum',
-      description: 'Pelajari mekanisme transaksi tiket konser dan event di Tikum: mulai dari pendaftaran tiket, pembayaran escrow, verifikasi gerbang venue, hingga pencairan dana aman.',
-      h1: 'Bagaimana Tikum Melindungi Transaksi Anda',
-      subtitle: 'Alur transaksi tiket konser dan event langsung yang dirancang dengan perlindungan escrow dan verifikasi gerbang.',
+      title: 'Cara Kerja TIKUM — Alur Jual Beli Tiket yang Jelas | Tikum',
+      description: 'Alur jelas jual beli tiket di TIKUM: rincian biaya sejak awal, opsi pendampingan Event PIC di Jabodetabek & Bandung (kota lain segera menyusul), serta jalur penanganan kendala.',
+      h1: 'Cara kerja yang jelas dari awal sampai acara.',
+      subtitle: 'Tidak ada biaya tersembunyi dan tidak perlu menebak aturan. Berikut alur jual beli tiket di TIKUM.',
       breadcrumb: 'Cara Kerja',
+      prelaunchBox: 'Mode pra-peluncuran: pendaftaran tiket sudah dibuka, sementara transaksi pembayaran dan penahanan dana baru aktif setelah persetujuan mitra pembayaran berizin BI.',
+      tabBuy: 'Beli tiket',
+      tabSell: 'Jual tiket',
+      buySteps: [
+        { title: 'Cari tiket sesuai acara', desc: 'Setiap listing mencantumkan kategori, harga jual dibanding harga resmi, aturan transfer promotor, dan ketersediaan PIC di lokasi.' },
+        { title: 'Bayar melalui kanal resmi (aktif setelah peluncuran pembayaran)', desc: 'Pilih metode pembayaran digital yang tersedia. Rincian biaya tampil penuh sebelum kamu membayar, dan dana belum langsung diteruskan ke penjual.' },
+        { title: 'Siapkan tiket & Surat Kuasa', desc: 'Jika acara mewajibkan pemeriksaan nama, buat draf Surat Kuasa langsung dari halaman /surat-kuasa. Penjual menandatanganinya di atas meterai Rp10.000 beserta salinan KTP.' },
+        { title: 'Serah terima & masuk ke venue', desc: 'Untuk acara bertanda PIC (sementara tersedia di Jabodetabek dan Bandung, kota lain segera menyusul), tim TIKUM mendampingi serah terima dan pencatatan di Titik Kumpul. Untuk kota lain atau transfer mandiri, penjual mengirim tiket lewat kanal resmi setelah pesanan terkonfirmasi.' },
+        { title: 'Transaksi selesai', desc: 'Setelah tiket digunakan tanpa kendala sesuai prosedur verifikasi, barulah dana diteruskan ke penjual.' }
+      ],
+      sellSteps: [
+        { title: 'Pilih acara & detail tiket', desc: 'Tentukan acara yang masih dalam jendela penjualan, kategori, jumlah tiket, serta jenisnya (e-ticket atau wristband/fisik).' },
+        { title: 'Atur harga wajar', desc: 'Masukkan harga resmi di tiket dan harga jualmu. Sistem langsung menampilkan potongan biaya layanan dan estimasi dana yang kamu terima sebelum listing tayang.' },
+        { title: 'Lampirkan bukti kepemilikan', desc: 'Masukkan nomor pesanan atau kode unik tiket beserta bukti pembelian (maks. 5 file × 5 MB). Seluruh file disimpan privat dan tidak ditampilkan ke publik.' },
+        { title: 'Serah terima sesuai opsi yang dipilih', desc: 'Pilih Dibantu PIC di Venue (sementara tersedia di Jabodetabek dan Bandung, kota lain segera menyusul) atau Transfer Mandiri lewat kanal resmi.' },
+        { title: 'Terima pencairan dana (aktif setelah peluncuran pembayaran)', desc: 'Setelah serah terima terverifikasi dan tidak ada laporan kendala, dana bersih diteruskan ke rekeningmu.' }
+      ],
+      feeBlock: {
+        heading: 'Biaya jelas sejak awal',
+        subtitle: 'Tidak ada potongan mendadak setelah tiket laku. Contoh untuk 1 tiket:',
+        rowPriceLabel: 'Harga jual tiket',
+        rowPriceVal: 'Rp 1.500.000',
+        rowFeeLabel: 'Biaya layanan penjual (6%, min. Rp35.000, maks. Rp300.000)',
+        rowFeeVal: '–Rp 90.000',
+        rowNetLabel: 'Estimasi yang kamu terima',
+        rowNetVal: 'Rp 1.410.000',
+        note: 'Untuk acara tertentu dengan batas harga dari promotor, harga jual tidak boleh menyamai atau melebihi harga resmi tiket.'
+      },
+      checksBlock: {
+        heading: 'Pemeriksaan sebelum tiket tayang',
+        items: [
+          { title: 'Verifikasi bukti pembelian', desc: 'Tim memeriksa kesesuaian acara, kategori, dan nominal resmi dari dokumen privat penjual sebelum transaksi diproses.' },
+          { title: 'Satu kode, satu listing aktif', desc: 'Kode unik atau nomor pesanan tiket dicatat untuk mencegah tiket yang sama dijual berulang kali di platform.' },
+          { title: 'Kepatuhan aturan promotor', desc: 'Acara yang melarang pemindahtanganan identitas dikunci hanya sebagai informasi katalog, dan acara dengan batas harga dijaga agar tidak melewati nominal resmi.' }
+        ]
+      },
+      suratKuasaBlock: {
+        heading: 'Perlu Surat Kuasa untuk penukaran tiket?',
+        body: 'Isi data dasar pembeli dan penjual langsung dari browser, lalu cetak atau simpan sebagai PDF. Dokumen tidak disimpan di server kami. Jangan lupa siapkan meterai Rp10.000 dan fotokopi KTP penjual saat serah terima.',
+        cta: 'Buat Surat Kuasa →'
+      },
+      closingBlock: {
+        heading: 'Siap jual atau cari tiket dengan lebih tenang?',
+        browseCta: 'Jelajahi Acara',
+        sellCta: '+ Jual Tiket'
+      },
       steps: [
-        { title: 'Penjual Mendaftarkan Tiket Terverifikasi', desc: 'Penjual mengunggah bukti e-voucher asli, nomor barcode unik, dan kategori tempat duduk. Sistem Tikum memvalidasi format data dan mencegah duplikasi tiket yang sama didaftarkan berkali-kali.' },
-        { title: 'Pembeli Membayar Melalui Perlindungan Platform-Held', desc: 'Dana pembayaran dikelola dengan sistem penahanan transaksi administratif platform (platform-held). Uang <strong>tidak langsung dikirim</strong> kepada penjual sampai serah terima dan validasi tiket terpenuhi.' },
-        { title: 'Penyerahan Tiket & Verifikasi Akses Gerbang', desc: 'Pembeli menerima dokumen e-voucher atau panduan penukaran wristband fisik. Untuk event tertentu dengan penugasan operasional resmi, koordinator lapangan (Event PIC) disiagakan untuk mendokumentasikan kendala tiket.' },
-        { title: 'Penyelesaian Transaksi & Pencairan Penjual', desc: 'Setelah validasi tiket selesai atau berakhirnya batas waktu verifikasi tanpa ada sengketa (dispute), dana diteruskan ke rekening penjual.' }
+        { title: 'Cari tiket sesuai acara', desc: 'Setiap listing mencantumkan kategori, harga jual dibanding harga resmi, aturan transfer promotor, dan ketersediaan PIC di lokasi.' },
+        { title: 'Bayar melalui kanal resmi (aktif setelah peluncuran pembayaran)', desc: 'Rincian biaya tampil penuh sebelum kamu membayar, dan dana belum langsung diteruskan ke penjual.' },
+        { title: 'Serah terima & masuk ke venue', desc: 'Acara bertanda Event PIC sementara tersedia di Jabodetabek dan Bandung (kota lain segera menyusul).' },
+        { title: 'Transaksi selesai', desc: 'Setelah tiket digunakan tanpa kendala sesuai prosedur verifikasi, barulah dana diteruskan ke penjual.' }
       ],
       faqs: [
-        { q: 'Apakah Tikum menjual tiket langsung sebagai promotor?', a: 'Bukan. Tikum adalah marketplace sekunder terverifikasi yang menyediakan infrastruktur escrow dan perlindungan transaksi antar penggemar acara langsung.' },
-        { q: 'Kapan dana saya dicairkan jika saya seorang penjual?', a: 'Dana dicairkan setelah pembeli berhasil terverifikasi masuk ke lokasi acara atau jendela verifikasi berakhir tanpa adanya klaim dispute.' }
+        { q: 'Apakah TIKUM menjual tiket langsung sebagai promotor?', a: 'Bukan. TIKUM adalah marketplace tiket sekunder yang menyediakan alur verifikasi, pencatatan kode tiket, dan opsi pendampingan Event PIC di lokasi acara (sementara Jabodetabek & Bandung, kota lain segera menyusul).' },
+        { q: 'Kapan pembayaran online mulai aktif?', a: 'Mode pra-peluncuran saat ini membuka pendaftaran tiket. Transaksi pembayaran dan penahanan dana baru aktif setelah persetujuan tertulis mitra pembayaran berizin BI.' }
       ]
     },
     en: {
-      title: 'How Tikum Works — Safe Ticket Transactions with Escrow & Gate Verification | Tikum',
-      description: 'Learn how concert and live event ticket transactions work on Tikum: verified listing, platform-held protection, gate verification, and secure settlement.',
-      h1: 'How Tikum Protects Your Transactions',
-      subtitle: 'A concert and live event ticket flow built with neutral platform-held custody and physical gate verification.',
+      title: 'How TIKUM Works — Clear Ticket Buying & Selling Flow | Tikum',
+      description: 'Clear flow for buying and selling tickets on TIKUM: upfront fees, optional Event PIC assistance in Jabodetabek & Bandung (other cities coming soon), and transparent issue handling.',
+      h1: 'A clear flow from listing to showtime.',
+      subtitle: 'No hidden fees and no guessing the rules. Here is how buying and selling tickets works on TIKUM.',
       breadcrumb: 'How It Works',
+      prelaunchBox: 'Pre-launch mode: ticket listing is open, while online payments and fund holding will activate only after approval by our Bank Indonesia–licensed payment partner.',
+      tabBuy: 'Buy tickets',
+      tabSell: 'Sell tickets',
+      buySteps: [
+        { title: 'Find tickets for your event', desc: 'Each listing shows the category, asking price vs official face value, promoter transfer rules, and on-site PIC availability.' },
+        { title: 'Pay via official channels (active after payment launch)', desc: 'Pick an available digital payment method. The full fee breakdown appears before you pay, and funds are not sent straight to the seller.' },
+        { title: 'Prepare ticket & Surat Kuasa', desc: 'If the event requires an ID name check, draft a Power of Attorney directly on /surat-kuasa. The seller signs over a Rp10,000 stamp duty (meterai) with a copy of their ID.' },
+        { title: 'Handover & venue entry', desc: 'For PIC-supported events (currently available in Jabodetabek and Bandung — other cities coming soon), the TIKUM team assists handover and documentation at the Meeting Point. For other cities or self-transfer, the seller sends the ticket via the official channel once confirmed.' },
+        { title: 'Transaction completed', desc: 'Funds are released to the seller only after the ticket is used without issue under verification procedures.' }
+      ],
+      sellSteps: [
+        { title: 'Choose event & ticket details', desc: 'Select an event still inside its listing window, ticket category, quantity, and format (e-ticket or physical wristband).' },
+        { title: 'Set a fair price', desc: 'Enter the official face value and your asking price. You see the service fee deduction and estimated net payout before publishing.' },
+        { title: 'Attach ownership proof', desc: 'Enter the order number or unique ticket code plus purchase proof (max 5 files × 5 MB). All files stay private and are never shown publicly.' },
+        { title: 'Handover via your chosen option', desc: 'Choose Assisted by Venue PIC (currently Jabodetabek and Bandung — other cities coming soon) or Self-Transfer via official channels.' },
+        { title: 'Receive payout (active after payment launch)', desc: 'Once handover is verified with no active issue report, your net payout is sent to your registered bank account.' }
+      ],
+      feeBlock: {
+        heading: 'Upfront, transparent fees',
+        subtitle: 'No surprise deductions after a ticket sells. Example for 1 ticket:',
+        rowPriceLabel: 'Ticket selling price',
+        rowPriceVal: 'Rp 1,500,000',
+        rowFeeLabel: 'Seller service fee (6%, min. Rp35,000, max. Rp300,000)',
+        rowFeeVal: '–Rp 90,000',
+        rowNetLabel: 'Estimated payout you receive',
+        rowNetVal: 'Rp 1,410,000',
+        note: 'For certain events with promoter price caps, asking price cannot equal or exceed the official face value.'
+      },
+      checksBlock: {
+        heading: 'Checks before a ticket goes live',
+        items: [
+          { title: 'Purchase proof verification', desc: 'Our team checks event, category, and official face value against private seller documents before a transaction proceeds.' },
+          { title: 'One code, one active listing', desc: 'Unique ticket codes or order numbers are recorded to stop the same ticket from being listed more than once.' },
+          { title: 'Promoter rule compliance', desc: 'Non-transferable ID-locked events stay catalog-info only, and capped events are locked below official face value.' }
+        ]
+      },
+      suratKuasaBlock: {
+        heading: 'Need a Surat Kuasa for wristband exchange?',
+        body: 'Fill basic buyer and seller details directly in your browser, then print or save as PDF. Nothing is stored on our servers. Remember to bring a Rp10,000 stamp duty (meterai) and a copy of the seller’s ID at handover.',
+        cta: 'Create Surat Kuasa →'
+      },
+      closingBlock: {
+        heading: 'Ready to buy or sell tickets with peace of mind?',
+        browseCta: 'Browse Events',
+        sellCta: '+ Sell Ticket'
+      },
       steps: [
-        { title: 'Sellers List Verified Tickets', desc: 'Sellers upload genuine e-voucher proofs, unique barcode identifiers, and seat categories. Tikum validates data structure and prevents duplicate ticket submissions.' },
-        { title: 'Buyers Pay via Platform-Held Protection', desc: 'Buyer transactions are safeguarded by platform-held control. Funds are <strong>not disbursed to the seller</strong> until the ticket verification and handover requirements are satisfied.' },
-        { title: 'Ticket Handover & Gate Verification', desc: 'Buyers receive digital e-voucher documents or official wristband exchange instructions. For select events with active assignments, on-site Event PIC coordinators assist with documentation.' },
-        { title: 'Transaction Settlement & Seller Payout', desc: 'Following successful ticket validation or expiration of the review window without dispute, proceeds are disbursed to the seller.' }
+        { title: 'Find tickets for your event', desc: 'Each listing shows category, asking price vs official face value, transfer rules, and on-site PIC availability.' },
+        { title: 'Pay via official channels (active after payment launch)', desc: 'Full fee breakdown appears upfront and funds are not sent straight to the seller.' },
+        { title: 'Handover & venue entry', desc: 'Event PIC support is currently available in Jabodetabek and Bandung (other cities coming soon).' },
+        { title: 'Transaction completed', desc: 'Funds are released after verification procedures complete without issues.' }
       ],
       faqs: [
-        { q: 'Does Tikum sell tickets directly as a promoter?', a: 'No. Tikum is a verified secondary marketplace providing transaction protection infrastructure between live event fans.' },
-        { q: 'When are funds released if I am a seller?', a: 'Funds are disbursed after the buyer is verified through the venue gate or after the post-event dispute window closes without claims.' }
+        { q: 'Does TIKUM sell tickets directly as a promoter?', a: 'No. TIKUM is a secondary ticket marketplace providing verification, duplicate-code checks, and optional on-site Event PIC assistance (currently Jabodetabek & Bandung — other cities coming soon).' },
+        { q: 'When do online payments go live?', a: 'Pre-launch mode currently accepts ticket listings. Payments and fund holding activate only after written approval from our Bank Indonesia–licensed payment partner.' }
       ]
     },
     ms: {
-      title: 'Cara Tikum Berfungsi — Transaksi Tiket Selamat & Pengesahan | Tikum',
-      description: 'Ketahui bagaimana transaksi tiket konsert dan acara langsung berfungsi di Tikum: penyenaraian terbukti, perlindungan pegangan platform, pengesahan pintu masuk dan penyelesaian selamat.',
-      h1: 'Bagaimana Tikum Melindungi Transaksi Anda',
-      subtitle: 'Aliran transaksi tiket konsert dan acara langsung yang direka dengan pegangan platform neutral dan pengesahan pintu masuk.',
-      breadcrumb: 'Cara Berfungsi',
+      title: 'Cara Kerja TIKUM — Aliran Jual Beli Tiket yang Jelas | Tikum',
+      description: 'Aliran jelas jual beli tiket di TIKUM: caj telus sejak awal, pilihan bantuan Event PIC di Jabodetabek & Bandung (bandar lain akan menyusul), serta laluan penyelesaian kendala.',
+      h1: 'Cara kerja yang jelas dari awal hingga acara.',
+      subtitle: 'Tiada caj tersembunyi dan tidak perlu meneka peraturan. Berikut aliran jual beli tiket di TIKUM.',
+      breadcrumb: 'Cara Kerja',
+      prelaunchBox: 'Mod pra-pelancaran: pendaftaran tiket sudah dibuka, manakala pembayaran dalam talian dan penahanan dana hanya aktif selepas kelulusan rakan pembayaran berlesen BI.',
+      tabBuy: 'Beli tiket',
+      tabSell: 'Jual tiket',
+      buySteps: [
+        { title: 'Cari tiket ikut acara', desc: 'Setiap penyenaraian memaparkan kategori, harga jualan berbanding harga rasmi, peraturan pindahan penganjur, dan ketersediaan PIC di lokasi.' },
+        { title: 'Bayar melalui saluran rasmi (aktif selepas pelancaran pembayaran)', desc: 'Pilih kaedah pembayaran digital tersedia. Butiran caj dipaparkan penuh sebelum bayaran dibuat, dan dana tidak terus dihantar kepada penjual.' },
+        { title: 'Sediakan tiket & Surat Kuasa', desc: 'Jika acara memerlukan semakan nama, sediakan draf Surat Kuasa di halaman /surat-kuasa. Penjual menandatanganinya dengan setem hasil / meterai Rp10.000 beserta salinan KTP.' },
+        { title: 'Serahan & masuk ke venue', desc: 'Untuk acara bertanda PIC (kini tersedia di Jabodetabek dan Bandung — bandar lain akan menyusul), pasukan TIKUM membantu serahan di Titik Pertemuan. Untuk bandar lain atau pindahan kendiri, penjual menghantar tiket melalui saluran rasmi.' },
+        { title: 'Transaksi selesai', desc: 'Selepas tiket digunakan tanpa masalah mengikut prosedur pengesahan, barulah dana disalurkan kepada penjual.' }
+      ],
+      sellSteps: [
+        { title: 'Pilih acara & butiran tiket', desc: 'Pilih acara yang masih dalam tempoh jualan, kategori, kuantiti, serta jenis tiket (e-tiket atau gelang fizikal).' },
+        { title: 'Tetapkan harga wajar', desc: 'Masukkan harga rasmi dan harga jualan. Sistem terus memaparkan potongan caj perkhidmatan serta anggaran bayaran bersih sebelum disiarkan.' },
+        { title: 'Lampirkan bukti pemilikan', desc: 'Masukkan nombor pesanan atau kod unik tiket bersama bukti pembelian (maks. 5 fail × 5 MB). Semua fail disimpan secara peribadi.' },
+        { title: 'Serahan mengikut pilihan', desc: 'Pilih Dibantu PIC di Venue (kini Jabodetabek dan Bandung — bandar lain akan menyusul) atau Pindahan Kendiri melalui saluran rasmi.' },
+        { title: 'Terima bayaran (aktif selepas pelancaran pembayaran)', desc: 'Selepas serahan disahkan tanpa laporan masalah, dana bersih disalurkan ke akaun bank anda.' }
+      ],
+      feeBlock: {
+        heading: 'Caj jelas sejak awal',
+        subtitle: 'Tiada potongan mengejut selepas tiket terjual. Contoh untuk 1 tiket:',
+        rowPriceLabel: 'Harga jualan tiket',
+        rowPriceVal: 'Rp 1.500.000',
+        rowFeeLabel: 'Caj perkhidmatan penjual (6%, min. Rp35.000, maks. Rp300.000)',
+        rowFeeVal: '–Rp 90.000',
+        rowNetLabel: 'Anggaran yang anda terima',
+        rowNetVal: 'Rp 1.410.000',
+        note: 'Bagi acara tertentu dengan had harga penganjur, harga jualan tidak boleh menyamai atau melebihi harga rasmi tiket.'
+      },
+      checksBlock: {
+        heading: 'Semakan sebelum tiket disiarkan',
+        items: [
+          { title: 'Pengesahan bukti pembelian', desc: 'Pasukan menyemak acara, kategori, dan nilai rasmi daripada dokumen peribadi penjual sebelum transaksi diproses.' },
+          { title: 'Satu kod, satu penyenaraian aktif', desc: 'Kod unik atau nombor pesanan direkodkan bagi menghalang tiket yang sama dijual berulang kali.' },
+          { title: 'Pematuhan peraturan penganjur', desc: 'Acara yang melarang pindahan identiti dikunci sebagai info katalog sahaja, dan acara berhad harga dijaga di bawah nilai rasmi.' }
+        ]
+      },
+      suratKuasaBlock: {
+        heading: 'Perlukan Surat Kuasa untuk penukaran tiket?',
+        body: 'Isi butiran asas pembeli dan penjual terus dari pelayar, kemudian cetak atau simpan sebagai PDF. Dokumen tidak disimpan di pelayan kami.',
+        cta: 'Buat Surat Kuasa →'
+      },
+      closingBlock: {
+        heading: 'Bersedia menjual atau mencari tiket dengan lebih tenang?',
+        browseCta: 'Layari Acara',
+        sellCta: '+ Jual Tiket'
+      },
       steps: [
-        { title: 'Penjual Menyenaraikan Tiket Terbukti', desc: 'Penjual memuat naik bukti e-baucar asal, pengecam kod bar unik, dan kategori tempat duduk. Sistem Tikum menentusahkan format dan menghalang penduaan tiket.' },
-        { title: 'Pembeli Membayar Melalui Perlindungan Pegangan Platform', desc: 'Dana pembayaran diurus melalui kawalan pentadbiran platform (platform-held). Wang <strong>tidak dihantar terus</strong> kepada penjual sehingga pengesahan dan serahan tiket selesai.' },
-        { title: 'Serahan Tiket & Pengesahan Pintu Masuk', desc: 'Pembeli menerima dokumen e-baucar atau arahan penukaran gelang tangan rasmi. Untuk acara terpilih, penyelaras lapangan (Event PIC) sedia membantu dokumentasi di lokasi.' },
-        { title: 'Penyelesaian Transaksi & Bayaran Penjual', desc: 'Selepas pengesahan tiket selesai atau tempoh semakan berakhir tanpa pertikaian, hasil jualan disalurkan ke akaun bank penjual.' }
+        { title: 'Cari tiket ikut acara', desc: 'Setiap penyenaraian memaparkan kategori, harga jualan berbanding harga rasmi, dan ketersediaan Event PIC.' },
+        { title: 'Bayar melalui saluran rasmi', desc: 'Butiran caj dipaparkan penuh dan dana tidak terus dihantar kepada penjual.' },
+        { title: 'Serahan & masuk ke venue', desc: 'Event PIC sementara tersedia di Jabodetabek dan Bandung (bandar lain akan menyusul).' },
+        { title: 'Transaksi selesai', desc: 'Dana disalurkan selepas pengesahan selesai tanpa masalah.' }
       ],
       faqs: [
-        { q: 'Adakah Tikum menjual tiket terus sebagai penganjur?', a: 'Tidak. Tikum ialah pasaran tiket sekunder terbukti yang menyediakan infrastruktur perlindungan transaksi antara peminat acara.' },
-        { q: 'Bilakah dana dilepaskan jika saya penjual?', a: 'Dana disalurkan selepas pembeli disahkan memasuki lokasi acara atau tetingkap semakan pasca-acara tamat tanpa tuntutan pertikaian.' }
+        { q: 'Adakah TIKUM menjual tiket sebagai penganjur?', a: 'Tidak. TIKUM ialah pasaran tiket sekunder dengan semakan bukti, pencegahan penduaan kod, dan pilihan bantuan Event PIC (kini Jabodetabek & Bandung — bandar lain akan menyusul).' }
       ]
     },
     tl: {
-      title: 'Paano Gumagana ang Tikum — Ligtas na Transaksyon at Beripikasyon | Tikum',
-      description: 'Alamin kung paano gumagana ang transaksyon ng tiket sa Tikum: beripikadong listing, proteksyong hawak ng platform, beripikasyon sa gate, at ligtas na payout.',
-      h1: 'Paano Pinoprotektahan ng Tikum ang Iyong mga Transaksyon',
-      subtitle: 'Daloy ng transaksyon ng tiket na binuo gamit ang proteksyong hawak ng platform at pisikal na beripikasyon sa gate.',
+      title: 'Paano Gumagana ang TIKUM — Malinaw na Daloy ng Tiket | Tikum',
+      description: 'Malinaw na proseso sa pagbili at pagbebenta ng tiket sa TIKUM: malinaw na bayarin, Event PIC sa Jabodetabek at Bandung (susunod ang ibang lungsod), at patas na pagresolba.',
+      h1: 'Malinaw na proseso mula simula hanggang event.',
+      subtitle: 'Walang nakatagong bayarin at hindi kailangang hulaan ang patakaran. Narito ang daloy sa TIKUM.',
       breadcrumb: 'Paano Ito Gumagana',
+      prelaunchBox: 'Pre-launch mode: bukas na ang paglilista ng tiket, habang ang online payment at fund holding ay magiging aktibo matapos aprubahan ng payment partner na lisensyado ng BI.',
+      tabBuy: 'Bumili ng tiket',
+      tabSell: 'Magbenta ng tiket',
+      buySteps: [
+        { title: 'Maghanap ng tiket ayon sa event', desc: 'Makikita sa bawat listing ang kategorya, presyo kumpara sa opisyal na presyo, patakaran ng promoter, at kung may PIC sa venue.' },
+        { title: 'Magbayad sa opisyal na kanal (aktibo pagkatapos ng payment launch)', desc: 'Pumili ng digital payment method. Makikita ang buong bayarin bago magbayad, at hindi agad ipinapadala ang pondo sa nagbebenta.' },
+        { title: 'Ihanda ang tiket at Surat Kuasa', desc: 'Kung kailangan ng name check, gumawa ng draft sa /surat-kuasa. Pipirmahan ito ng nagbebenta na may Rp10.000 meterai at kopya ng ID.' },
+        { title: 'Paglipat at pagpasok sa venue', desc: 'Para sa mga event na may PIC (kasalukuyang Jabodetabek at Bandung — susunod ang ibang lungsod), tumutulong ang TIKUM sa Meeting Point.' },
+        { title: 'Tapos na ang transaksyon', desc: 'Ilalabas lamang ang pondo sa nagbebenta matapos magamit ang tiket nang walang problema.' }
+      ],
+      sellSteps: [
+        { title: 'Pumili ng event at detalye ng tiket', desc: 'Piliin ang aktibong event, kategorya, dami, at uri ng tiket (e-ticket o pisikal na wristband).' },
+        { title: 'Magtakda ng patas na presyo', desc: 'Ilagay ang opisyal na presyo at presyo ng benta. Ipinapakita agad ang fee at tinatayang matatanggap.' },
+        { title: 'Maglakip ng patunay ng pagbili', desc: 'Ilagay ang order number o unique ticket code kasama ang patunay (hanggang 5 file × 5 MB). Pribado ang lahat ng file.' },
+        { title: 'Paglipat ayon sa napiling opsyon', desc: 'Piliin ang Event PIC sa Venue (Jabodetabek at Bandung — susunod ang ibang lungsod) o Self-Transfer.' },
+        { title: 'Tanggapin ang payout (aktibo pagkatapos ng payment launch)', desc: 'Pagkatapos ng beripikasyon nang walang reklamo, ipinapadala ang net payout sa iyong bank account.' }
+      ],
+      feeBlock: {
+        heading: 'Malinaw na bayarin mula simula',
+        subtitle: 'Walang biglaang bawas kapag nabenta ang tiket. Halimbawa para sa 1 tiket:',
+        rowPriceLabel: 'Presyo ng pagbenta ng tiket',
+        rowPriceVal: 'Rp 1.500.000',
+        rowFeeLabel: 'Service fee ng nagbebenta (6%, min. Rp35.000, max. Rp300.000)',
+        rowFeeVal: '–Rp 90.000',
+        rowNetLabel: 'Tinatayang matatanggap mo',
+        rowNetVal: 'Rp 1.410.000',
+        note: 'Para sa ilang event na may price cap mula sa promoter, hindi maaaring pumantay o lumampas sa opisyal na presyo.'
+      },
+      checksBlock: {
+        heading: 'Pagsusuri bago i-post ang tiket',
+        items: [
+          { title: 'Beripikasyon ng patunay ng pagbili', desc: 'Sinusuri ng team ang event, kategorya, at opisyal na halaga bago ituloy ang transaksyon.' },
+          { title: 'Isang code, isang aktibong listing', desc: 'Itinatala ang ticket code o order number upang maiwasan ang dobleng pagbebenta.' },
+          { title: 'Pagsunod sa patakaran ng promoter', desc: 'Naka-lock bilang info lang ang non-transferable events, at pinapanatiling mas mababa sa face value ang capped events.' }
+        ]
+      },
+      suratKuasaBlock: {
+        heading: 'Kailangan ng Surat Kuasa sa pagkuha ng tiket?',
+        body: 'Punan ang detalye sa browser at i-print o i-save bilang PDF. Hindi ito iniimbak sa aming server.',
+        cta: 'Gumawa ng Surat Kuasa →'
+      },
+      closingBlock: {
+        heading: 'Handa nang bumili o magbenta ng tiket nang panatag?',
+        browseCta: 'Tingnan ang mga Event',
+        sellCta: '+ Magbenta ng Tiket'
+      },
       steps: [
-        { title: 'Naglilista ang Nagbebenta ng Beripikadong Tiket', desc: 'Nag-a-upload ang nagbebenta ng orihinal na e-voucher proof, natatanging barcode, at kategorya ng upuan. Pinipigilan ng sistema ng Tikum ang dobleng paglilista.' },
-        { title: 'Nagbabayad ang Mamimili sa Proteksyong Hawak ng Platform', desc: 'Ang bayad ay pinoprotektahan sa ilalim ng administratibong pangangalaga ng platform. Ang pondo ay <strong>hindi agad ipinapadala</strong> sa nagbebenta hanggang matapos ang beripikasyon.' },
-        { title: 'Paglipat ng Tiket at Beripikasyon sa Gate', desc: 'Natatanggap ng mamimili ang e-voucher o gabay sa pagkuha ng wristband. Para sa mga piling kaganapan, tumutulong ang Event PIC sa venue.' },
-        { title: 'Settlement ng Transaksyon at Payout sa Nagbebenta', desc: 'Matapos ang beripikasyon o paglipas ng panahon ng pagsusuri nang walang alitan, ilalabas ang pondo sa account ng nagbebenta.' }
+        { title: 'Maghanap ng tiket', desc: 'Makikita ang kategorya, presyo, patakaran ng promoter, at Event PIC.' },
+        { title: 'Magbayad sa opisyal na kanal', desc: 'Malinaw ang bayarin at hindi agad ipinapadala ang pondo.' },
+        { title: 'Paglipat sa venue', desc: 'Available ang Event PIC sa Jabodetabek at Bandung (susunod ang ibang lungsod).' },
+        { title: 'Tapos na ang transaksyon', desc: 'Ilalabas ang pondo pagkatapos ng beripikasyon.' }
       ],
       faqs: [
-        { q: 'Direkta bang nagbebenta ng tiket ang Tikum bilang promoter?', a: 'Hindi. Ang Tikum ay isang beripikadong secondary marketplace na nagbibigay ng imprastraktura para sa ligtas na transaksyon ng mga tagahanga.' },
-        { q: 'Kailan ilalabas ang pondo kung ako ang nagbebenta?', a: 'Ilalabas ang pondo matapos makumpirma ang pagpasok ng mamimili o matapos ang post-event review window nang walang dispute.' }
+        { q: 'Nagbebenta ba ng tiket ang TIKUM bilang promoter?', a: 'Hindi. Ang TIKUM ay secondary ticket marketplace na may beripikasyon at opsyonal na Event PIC (Jabodetabek at Bandung — susunod ang ibang lungsod).' }
       ]
     },
     th: {
-      title: 'วิธีการทำงานของ Tikum — ซื้อขายบัตรปลอดภัยพร้อมระบบตรวจสอบ | Tikum',
-      description: 'เรียนรู้ขั้นตอนการซื้อขายบัตรคอนเสิร์ตและงานอีเวนต์บน Tikum ตั้งแต่การลงรายการบัตร ระบบพักเงินโดยแพลตฟอร์ม การตรวจสอบที่ประตูงาน จนถึงการโอนเงินอย่างปลอดภัย',
-      h1: 'Tikum คุ้มครองธุรกรรมของคุณอย่างไร',
-      subtitle: 'ขั้นตอนการซื้อขายบัตรงานอีเวนต์ที่ออกแบบพร้อมระบบพักเงินภายใต้การดูแลของแพลตฟอร์มและการตรวจสอบที่ประตูทางเข้า',
+      title: 'วิธีการทำงานของ TIKUM — ขั้นตอนซื้อขายบัตรที่ชัดเจน | Tikum',
+      description: 'ขั้นตอนการซื้อขายบัตรบน TIKUM ที่โปร่งใส ค่าธรรมเนียมชัดเจน พร้อมบริการ Event PIC ใน Jabodetabek และ Bandung (เมืองอื่นเร็ว ๆ นี้)',
+      h1: 'ขั้นตอนชัดเจนตั้งแต่ลงขายจนถึงวันงาน',
+      subtitle: 'ไม่มีค่าธรรมเนียมแอบแฝง ไม่ต้องเดากติกา นี่คือวิธีซื้อขายบัตรบน TIKUM',
       breadcrumb: 'วิธีการทำงาน',
+      prelaunchBox: 'โหมดก่อนเปิดใช้งานจริง: เปิดให้ลงทะเบียนบัตรแล้ว ส่วนการชำระเงินและพักเงินจะเปิดใช้งานหลังได้รับการอนุมัติจากพันธมิตรชำระเงินที่ได้รับใบอนุญาตจาก BI',
+      tabBuy: 'ซื้อบัตร',
+      tabSell: 'ขายบัตร',
+      buySteps: [
+        { title: 'ค้นหาบัตรตามงานอีเวนต์', desc: 'ทุกรายการแสดงประเภท ราคาเทียบกับหน้าบัตรทางการ กติกาผู้จัด และความพร้อมของเจ้าหน้าที่ PIC หน้างาน' },
+        { title: 'ชำระผ่านช่องทางทางการ (เปิดหลังระบบชำระเงินพร้อม)', desc: 'แสดงค่าธรรมเนียมครบก่อนชำระ และเงินจะยังไม่ถูกโอนให้ผู้ขายทันที' },
+        { title: 'เตรียมบัตรและหนังสือมอบอำนาจ (Surat Kuasa)', desc: 'หากงานต้องตรวจชื่อ สามารถสร้างร่างได้ที่ /surat-kuasa พร้อมอากร Rp10.000 และสำเนาบัตรผู้ขาย' },
+        { title: 'ส่งมอบและเข้างาน', desc: 'สำหรับงานที่มี Event PIC (ปัจจุบัน Jabodetabek และ Bandung — เมืองอื่นเร็ว ๆ นี้) ทีมจะช่วยประสานงานที่จุดนัดพบ' },
+        { title: 'ปิดธุรกรรม', desc: 'เงินจะถูกโอนให้ผู้ขายหลังจากใช้บัตรเข้างานได้เรียบร้อยตามขั้นตอนตรวจสอบ' }
+      ],
+      sellSteps: [
+        { title: 'เลือกงานและรายละเอียดบัตร', desc: 'เลือกงานที่ยังเปิดรับลงขาย ประเภท จำนวน และรูปแบบบัตร (e-ticket หรือสายรัดข้อมือ)' },
+        { title: 'ตั้งราคายุติธรรม', desc: 'กรอกราคาหน้าบัตรและราคาขาย ระบบแสดงค่าบริการและยอดสุทธิโดยประมาณทันที' },
+        { title: 'แนบหลักฐานความเป็นเจ้าของ', desc: 'กรอกเลขคำสั่งซื้อหรือรหัสบัตร พร้อมหลักฐาน (สูงสุด 5 ไฟล์ × 5 MB) โดยจัดเก็บเป็นความลับ' },
+        { title: 'ส่งมอบตามตัวเลือกที่กำหนด', desc: 'เลือก Event PIC หน้างาน (Jabodetabek และ Bandung — เมืองอื่นเร็ว ๆ นี้) หรือส่งมอบด้วยตนเอง' },
+        { title: 'รับเงินโอน (เปิดหลังระบบชำระเงินพร้อม)', desc: 'เมื่อยืนยันการส่งมอบและไม่มีปัญหา ยอดสุทธิจะถูกโอนเข้าบัญชีของคุณ' }
+      ],
+      feeBlock: {
+        heading: 'ค่าธรรมเนียมชัดเจนตั้งแต่ต้น',
+        subtitle: 'ไม่มีหักเพิ่มทีหลัง ตัวอย่างสำหรับ 1 ใบ:',
+        rowPriceLabel: 'ราคาขายบัตร',
+        rowPriceVal: 'Rp 1.500.000',
+        rowFeeLabel: 'ค่าบริการผู้ขาย (6%, ขั้นต่ำ Rp35.000, สูงสุด Rp300.000)',
+        rowFeeVal: '–Rp 90.000',
+        rowNetLabel: 'ยอดสุทธิโดยประมาณที่คุณได้รับ',
+        rowNetVal: 'Rp 1.410.000',
+        note: 'สำหรับงานที่มีเพดานราคาจากผู้จัด ราคาขายต้องไม่เท่ากับหรือสูงกว่าราคาหน้าบัตรทางการ'
+      },
+      checksBlock: {
+        heading: 'การตรวจสอบก่อนรายการบัตรเผยแพร่',
+        items: [
+          { title: 'ตรวจสอบหลักฐานการซื้อ', desc: 'ทีมตรวจงาน ประเภท และราคาทางการจากเอกสารลับของผู้ขายก่อนดำเนินการ' },
+          { title: 'หนึ่งรหัส หนึ่งรายการที่เปิดขาย', desc: 'บันทึกรหัสบัตรหรือเลขคำสั่งซื้อเพื่อป้องกันการขายซ้ำ' },
+          { title: 'ปฏิบัติตามกติกาผู้จัด', desc: 'งานที่ห้ามโอนสิทธิ์จะแสดงเป็นข้อมูลเท่านั้น และงานที่จำกัดราคาจะถูกล็อกไม่ให้เกินหน้าบัตร' }
+        ]
+      },
+      suratKuasaBlock: {
+        heading: 'ต้องการหนังสือมอบอำนาจ (Surat Kuasa) หรือไม่?',
+        body: 'กรอกข้อมูลพื้นฐานจากเบราว์เซอร์แล้วพิมพ์หรือบันทึกเป็น PDF ไม่มีการเก็บไฟล์ไว้บนเซิร์ฟเวอร์ของเรา',
+        cta: 'สร้าง Surat Kuasa →'
+      },
+      closingBlock: {
+        heading: 'พร้อมซื้อหรือขายบัตรอย่างสบายใจแล้วหรือยัง?',
+        browseCta: 'เลือกดูงานอีเวนต์',
+        sellCta: '+ ขายบัตร'
+      },
       steps: [
-        { title: 'ผู้ขายลงรายการบัตรที่ผ่านการตรวจสอบ', desc: 'ผู้ขายอัปโหลดหลักฐาน e-voucher ตัวจริง หมายเลขบาร์โค้ดเฉพาะ และประเภทที่นั่ง ระบบ Tikum ตรวจสอบรูปแบบข้อมูลและป้องกันการลงรายการบัตรซ้ำ' },
-        { title: 'ผู้ซื้อชำระเงินผ่านระบบพักเงินของแพลตฟอร์ม', desc: 'ยอดชำระจะถูกดูแลภายใต้การควบคุมของแพลตฟอร์ม (platform-held) เงินจะ<strong>ไม่ถูกโอนให้ผู้ขายทันที</strong>จนกว่าจะผ่านเงื่อนไขการส่งมอบและตรวจสอบบัตร' },
-        { title: 'การส่งมอบบัตรและการตรวจสอบที่ประตูงาน', desc: 'ผู้ซื้อได้รับเอกสาร e-voucher หรือคำแนะนำการแลกสายรัดข้อมือทางการ สำหรับอีเวนต์ที่ร่วมรายการ เจ้าหน้าที่ Event PIC จะช่วยประสานงานและบันทึกหลักฐานหน้างาน' },
-        { title: 'การปิดบัญชีธุรกรรมและจ่ายเงินให้ผู้ขาย', desc: 'เมื่อการตรวจสอบบัตรเสร็จสมบูรณ์หรือพ้นระยะเวลาตรวจสอบหลังจบงานโดยไม่มีข้อพิพาท เงินรายได้จะถูกโอนเข้าบัญชีผู้ขาย' }
+        { title: 'ค้นหาบัตรตามงานอีเวนต์', desc: 'แสดงประเภท ราคา กติกาผู้จัด และความพร้อมของ Event PIC' },
+        { title: 'ชำระผ่านช่องทางทางการ', desc: 'แสดงค่าธรรมเนียมครบและยังไม่โอนเงินทันที' },
+        { title: 'ส่งมอบและเข้างาน', desc: 'Event PIC ให้บริการใน Jabodetabek และ Bandung (เมืองอื่นเร็ว ๆ นี้)' },
+        { title: 'ปิดธุรกรรม', desc: 'โอนเงินหลังตรวจสอบเสร็จสิ้นโดยไม่มีปัญหา' }
       ],
       faqs: [
-        { q: 'Tikum เป็นผู้จัดงานที่จำหน่ายบัตรโดยตรงหรือไม่?', a: 'ไม่ใช่ Tikum เป็นตลาดซื้อขายบัตรมือสองที่ผ่านการตรวจสอบ โดยให้บริการโครงสร้างพื้นฐานการคุ้มครองธุรกรรมระหว่างแฟนงานอีเวนต์' },
-        { q: 'ผู้ขายจะได้รับเงินเมื่อใด?', a: 'เงินจะถูกโอนออกหลังจากผู้ซื้อเข้างานสำเร็จหรือสิ้นสุดช่วงเวลาตรวจสอบข้อพิพาทหลังจบงานโดยไม่มีคำร้องเรียน' }
+        { q: 'TIKUM เป็นผู้จัดงานหรือไม่?', a: 'ไม่ใช่ TIKUM เป็นตลาดซื้อขายบัตรมือสองพร้อมระบบตรวจสอบและบริการ Event PIC (Jabodetabek และ Bandung — เมืองอื่นเร็ว ๆ นี้)' }
       ]
     }
   },
@@ -1141,191 +1368,191 @@ function getTrustCopy(section, lang) {
 
 const SINGLE_PATH_DISPUTE_MATRIX = {
   id: {
-    heading: 'Kalau Ada Masalah — Matriks Resolusi Satu Jalur',
-    subtitle: 'Setiap kendala tiket memiliki satu jalur penanganan yang jelas, terukur, dan berbasis bukti — bukan sekadar "hubungi CS".',
-    prelaunchNotice: 'Status Pra-Peluncuran: Pembayaran online dan fitur penahanan dana aktif segera setelah peninjauan tertulis mitra pembayaran berizin Bank Indonesia selesai.',
+    heading: 'Kalau ada kendala, ini jalurnya',
+    subtitle: 'Setiap masalah punya alur penanganan yang pasti berdasarkan bukti transaksi, bukan sekadar diarahkan menghubungi admin.',
+    prelaunchNotice: 'Mode pra-peluncuran: pendaftaran tiket sudah dibuka, sementara transaksi pembayaran dan penahanan dana baru aktif setelah persetujuan mitra pembayaran berizin BI.',
     colScenario: 'Situasi / Kendala',
     colPath: 'Jalur Penanganan Tunggal',
     colOutcome: 'Keputusan Dana',
-    picHighlightBadge: 'Keunggulan Fisik TIKUM: Event PIC di Titik Kumpul Venue',
-    suratKuasaCta: 'Butuh Surat Kuasa Penukaran Wristband? Buat & Cetak Gratis (Client-Side)',
+    picHighlightBadge: 'Pendampingan Event PIC: Jabodetabek & Bandung — kota lain segera menyusul',
+    suratKuasaCta: 'Buat Surat Kuasa →',
     rows: [
       {
         code: 'SELLER_TRANSFER_FAILURE',
         scenario: 'Penjual tidak menyerahkan tiket',
-        path: 'Batas waktu serah terima lewat tanpa e-tiket/akses resmi terverifikasi → pesanan dibatalkan otomatis oleh sistem.',
-        outcome: 'Refund 100% ke pembeli; akun penjual dibatasi/dikenai sanksi.'
+        path: 'Pesanan dibatalkan dan pengembalian dana diproses penuh ke pembeli setelah pembayaran live aktif.',
+        outcome: 'Pengembalian penuh ke pembeli setelah pembayaran live aktif.'
       },
       {
         code: 'GATE_REJECTED_PIC',
-        scenario: 'Tiket ditolak di gerbang venue',
-        path: 'Pendampingan langsung Event PIC fisik di Titik Kumpul venue (untuk cakupan aktif) + protokol bukti langsung di lokasi (foto/video layar turnstile & slip penolakan), tanpa membiarkan pembeli sendirian menunggu klaim 48 jam. Keputusan cepat 1×24 jam.',
-        outcome: 'Refund 100% ke pembeli; akun penjual disuspend permanen.',
+        scenario: 'Tiket ditolak di pintu masuk',
+        path: 'Untuk acara berlayanan PIC di Jabodetabek dan Bandung, tim kami di Titik Kumpul membantu mendokumentasikan kejadian di lokasi sebagai bukti tinjauan. Untuk kota lain atau transfer mandiri, ajukan laporan dengan foto bukti penolakan dan waktu kejadian agar segera ditinjau tim kami. (Keputusan resmi masuk atau tidaknya penonton tetap berada di tangan promotor dan venue.)',
+        outcome: 'Ditinjau berbasis bukti lokasi; pengembalian penuh jika penolakan terverifikasi.',
         highlight: true
       },
       {
         code: 'CATEGORY_MISMATCH',
-        scenario: 'Kategori / tier tiket tidak sesuai listing',
-        path: 'Laporkan perbedaan kategori/kursi sebelum masuk gerbang dengan bukti e-tiket vs detail listing → pencairan dibekukan untuk verifikasi bukti.',
-        outcome: 'Refund 100% ke pembeli jika ketidaksesuaian terverifikasi; penjual tidak dibayar.'
+        scenario: 'Kategori tiket lebih rendah dari listing',
+        path: 'Jika tiket tetap digunakan dan selisih kategorinya terbukti, pengembalian dihitung dari selisih harga sesuai bukti pesanan.',
+        outcome: 'Pengembalian selisih harga sesuai bukti pesanan.'
       },
       {
         code: 'PROMOTER_CANCELLED',
         scenario: 'Acara dibatalkan promotor',
-        path: 'Pengumuman resmi pembatalan dari promotor primer diverifikasi → transaksi dibatalkan menyeluruh.',
-        outcome: 'Refund 100% ke pembeli (termasuk biaya layanan); penjual tidak menerima pencairan.'
+        path: 'Pembeli mendapat pengembalian dana sesuai kebijakan acara yang berlaku, tanpa penalti bagi penjual.',
+        outcome: 'Refund sesuai kebijakan acara; tanpa penalti bagi penjual.'
       },
       {
         code: 'EVENT_POSTPONED',
-        scenario: 'Tanggal acara diundur promotor',
-        path: 'Tiket tetap berlaku untuk jadwal pengganti dan penyelesaian dana ditahan hingga tanggal baru; jika promotor membuka opsi refund resmi, TIKUM memfasilitasi pembatalan.',
-        outcome: 'Dana tetap ditahan hingga jadwal baru (atau refund sesuai kebijakan pembatalan promotor).'
+        scenario: 'Tanggal acara diundur',
+        path: 'Tiket tetap mengikuti jadwal baru yang diumumkan promotor. Jika jadwal baru tidak memungkinkan, ikuti opsi penyelesaian pada halaman pesanan.',
+        outcome: 'Mengikuti jadwal baru atau opsi pada halaman pesanan.'
       },
       {
         code: 'BUYER_NO_SHOW',
         scenario: 'Pembeli berhalangan hadir',
-        path: 'Tiket sah telah diserahkan tepat waktu sesuai listing; pembatalan sepihak karena kendala pribadi tidak membatalkan kewajiban transaksi.',
-        outcome: 'Pencairan 100% ke penjual (pembeli dapat mendaftarkan ulang tiket sesuai aturan event).'
+        path: 'Tiket yang valid tidak dapat dikembalikan karena perubahan rencana pribadi. Kamu bisa mendaftarkannya kembali sebelum jendela penjualan ditutup.',
+        outcome: 'Tidak dapat dikembalikan; dapat didaftarkan kembali sebelum batas waktu.'
       }
     ]
   },
   en: {
-    heading: 'If Something Goes Wrong — Single-Path Resolution Matrix',
-    subtitle: 'Every ticket issue follows one clear, evidence-backed path — never a vague "contact customer support" dead end.',
-    prelaunchNotice: 'Pre-Launch Notice: Online payments and fund holding activate as soon as written underwriting approval from our Bank Indonesia–licensed payment partner is finalized.',
+    heading: 'If something goes wrong, here is the path',
+    subtitle: 'Every issue follows a clear evidence-based path — not just a vague prompt to message support.',
+    prelaunchNotice: 'Pre-launch mode: ticket listing is open, while online payments and fund holding activate only after approval by our Bank Indonesia–licensed payment partner.',
     colScenario: 'Scenario',
     colPath: 'Single Resolution Path',
     colOutcome: 'Fund Outcome',
-    picHighlightBadge: 'TIKUM On-Site Advantage: Physical Event PIC at Venue Meeting Point',
-    suratKuasaCta: 'Need a Wristband Collection Power of Attorney? Generate & Print Free (Client-Side)',
+    picHighlightBadge: 'Event PIC Assistance: Jabodetabek & Bandung — other cities coming soon',
+    suratKuasaCta: 'Create Surat Kuasa →',
     rows: [
       {
         code: 'SELLER_TRANSFER_FAILURE',
-        scenario: 'Seller fails to deliver ticket',
-        path: 'Handover deadline expires without verified e-ticket/transfer delivery → order is cancelled automatically.',
-        outcome: '100% buyer refund; seller listing privileges restricted.'
+        scenario: 'Seller does not hand over the ticket',
+        path: 'Order is cancelled and a full refund is processed to the buyer once live payments are active.',
+        outcome: 'Full buyer refund once live payments are active.'
       },
       {
         code: 'GATE_REJECTED_PIC',
-        scenario: 'Ticket rejected at venue gate',
-        path: 'Direct assistance from a physical Event PIC at the Venue Meeting Point (where covered) + on-site evidence protocol (turnstile screen photo/video & rejection slip) instead of leaving buyers alone to wait 48h. Decision within 24h.',
-        outcome: '100% buyer refund; seller permanently suspended.',
+        scenario: 'Ticket rejected at the entrance',
+        path: 'For PIC-covered events in Jabodetabek and Bandung, our Meeting Point team helps document the incident on site for review. For other cities or self-transfer, submit a report with rejection photos and timestamp for prompt review. (Final admission decisions always rest with the promoter and venue.)',
+        outcome: 'Evidence-based review; full refund if rejection is verified.',
         highlight: true
       },
       {
         code: 'CATEGORY_MISMATCH',
-        scenario: 'Ticket category/tier does not match listing',
-        path: 'Report seat/tier discrepancy before gate entry with e-ticket vs listing proof → payout frozen for verification.',
-        outcome: '100% buyer refund once mismatch is verified; zero seller payout.'
+        scenario: 'Ticket category is lower than listed',
+        path: 'If the ticket is still used and the category gap is proven, the refund equals the price difference based on order proof.',
+        outcome: 'Refund of verified price difference.'
       },
       {
         code: 'PROMOTER_CANCELLED',
         scenario: 'Event cancelled by promoter',
-        path: 'Official cancellation from the primary promoter is verified → order cancelled in full.',
-        outcome: '100% buyer refund (including service fee); zero seller payout.'
+        path: 'Buyers receive a refund according to applicable event policy, with zero penalty to the seller.',
+        outcome: 'Refund per event policy; no seller penalty.'
       },
       {
         code: 'EVENT_POSTPONED',
-        scenario: 'Event date rescheduled by promoter',
-        path: 'Tickets remain valid for the new date and settlement stays held until the rescheduled show; if the promoter opens official refunds, TIKUM facilitates cancellation.',
-        outcome: 'Held until the new event date (or refunded if promoter authorizes cancellation).'
+        scenario: 'Event date postponed',
+        path: 'Tickets stay valid for the new schedule announced by the promoter. If the new date does not work, follow the resolution options on your order page.',
+        outcome: 'Follows new date or order-page options.'
       },
       {
         code: 'BUYER_NO_SHOW',
         scenario: 'Buyer unable to attend',
-        path: 'Valid ticket was delivered on time per listing; personal change of plans is non-refundable.',
-        outcome: '100% payout to seller (buyer may relist if permitted by event rules).'
+        path: 'Valid tickets cannot be refunded for personal schedule changes. You may relist before the selling window closes.',
+        outcome: 'Non-refundable; may be relisted before cutoff.'
       }
     ]
   },
   ms: {
-    heading: 'Jika Berlaku Masalah — Matriks Penyelesaian Satu Laluan',
-    subtitle: 'Setiap isu tiket mempunyai satu laluan tindakan yang jelas dan berasaskan bukti — tanpa sekadar jawapan "hubungi khidmat pelanggan".',
-    prelaunchNotice: 'Status Pra-Pelancaran: Pembayaran dalam talian dan penahanan dana diaktifkan sebaik sahaja kelulusan bertulis rakan gerbang pembayaran berlesen Bank Indonesia selesai.',
+    heading: 'Jika ada masalah, ini laluannya',
+    subtitle: 'Setiap isu mempunyai aliran penyelesaian yang jelas berasaskan bukti transaksi, bukan sekadar disuruh menghubungi admin.',
+    prelaunchNotice: 'Mod pra-pelancaran: pendaftaran tiket sudah dibuka, manakala pembayaran dan penahanan dana aktif selepas kelulusan rakan pembayaran berlesen BI.',
     colScenario: 'Situasi / Isu',
     colPath: 'Laluan Penyelesaian Tunggal',
     colOutcome: 'Keputusan Dana',
-    picHighlightBadge: 'Kelebihan Fizikal TIKUM: Event PIC di Titik Pertemuan Lokasi',
-    suratKuasaCta: 'Perlukan Surat Kuasa Penukaran Gelang? Jana & Cetak Percuma (Client-Side)',
+    picHighlightBadge: 'Bantuan Event PIC: Jabodetabek & Bandung — bandar lain akan menyusul',
+    suratKuasaCta: 'Buat Surat Kuasa →',
     rows: [
-      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'Penjual tidak menyerahkan tiket', path: 'Tarikh akhir serahan tamat tanpa e-tiket sah → pesanan dibatalkan secara automatik.', outcome: 'Bayaran balik 100% kepada pembeli; akaun penjual dikenakan sekatan.' },
-      { code: 'GATE_REJECTED_PIC', scenario: 'Tiket ditolak di pintu masuk', path: 'Bantuan fizikal Event PIC di Titik Pertemuan lokasi + protokol bukti langsung di pintu masuk dalam 24 jam (bukan menunggu tuntutan 48 jam bersendirian).', outcome: 'Bayaran balik 100% kepada pembeli; penjual digantung kekal.', highlight: true },
-      { code: 'CATEGORY_MISMATCH', scenario: 'Kategori tiket tidak sepadan penyenaraian', path: 'Laporkan perbezaan kategori sebelum masuk dengan bukti e-tiket → pelepasan dana dibekukan.', outcome: 'Bayaran balik 100% kepada pembeli selepas disahkan.' },
-      { code: 'PROMOTER_CANCELLED', scenario: 'Acara dibatalkan penganjur', path: 'Pembatalan rasmi penganjur disahkan → pesanan dibatalkan sepenuhnya.', outcome: 'Bayaran balik 100% kepada pembeli termasuk caj perkhidmatan.' },
-      { code: 'EVENT_POSTPONED', scenario: 'Tarikh acara ditunda', path: 'Tiket kekal sah untuk tarikh baharu dan dana ditahan sehingga tarikh baharu; jika penganjur membuka bayaran balik rasmi, TIKUM membantu pembatalan.', outcome: 'Dana ditahan sehingga tarikh baharu.' },
-      { code: 'BUYER_NO_SHOW', scenario: 'Pembeli tidak dapat hadir', path: 'Tiket sah telah diserahkan tepat pada masanya; pertukaran rancangan peribadi tidak layak bayaran balik.', outcome: 'Bayaran 100% kepada penjual.' }
+      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'Penjual tidak menyerahkan tiket', path: 'Pesanan dibatalkan dan bayaran balik penuh diproses selepas pembayaran live aktif.', outcome: 'Bayaran balik penuh selepas pembayaran live aktif.' },
+      { code: 'GATE_REJECTED_PIC', scenario: 'Tiket ditolak di pintu masuk', path: 'Untuk acara berlayanan PIC di Jabodetabek dan Bandung, pasukan kami di Titik Pertemuan membantu dokumentasi di lokasi. Untuk bandar lain atau pindahan kendiri, hantar foto bukti penolakan dan masa kejadian. (Keputusan kemasukan rasmi kekal pada penganjur dan venue.)', outcome: 'Semakan bukti lokasi; bayaran balik penuh jika disahkan.', highlight: true },
+      { code: 'CATEGORY_MISMATCH', scenario: 'Kategori tiket lebih rendah daripada listing', path: 'Jika tiket tetap digunakan dan perbezaan kategori terbukti, bayaran balik dikira daripada perbezaan harga.', outcome: 'Bayaran balik perbezaan harga mengikut bukti pesanan.' },
+      { code: 'PROMOTER_CANCELLED', scenario: 'Acara dibatalkan penganjur', path: 'Pembeli menerima bayaran balik mengikut polisi acara tanpa penalti kepada penjual.', outcome: 'Bayaran balik ikut polisi acara; tiada penalti penjual.' },
+      { code: 'EVENT_POSTPONED', scenario: 'Tarikh acara ditunda', path: 'Tiket kekal mengikut jadual baharu penganjur. Jika tidak sesuai, ikuti pilihan penyelesaian di halaman pesanan.', outcome: 'Mengikut jadual baharu atau pilihan halaman pesanan.' },
+      { code: 'BUYER_NO_SHOW', scenario: 'Pembeli tidak dapat hadir', path: 'Tiket sah tidak boleh dipulangkan kerana perubahan rancangan peribadi. Anda boleh menyenaraikannya semula sebelum tetingkap ditutup.', outcome: 'Tidak boleh dipulangkan; boleh disenaraikan semula.' }
     ]
   },
   tl: {
-    heading: 'Kung May Problema — Single-Path na Matriks ng Solusyon',
-    subtitle: 'Bawat isyu sa tiket ay may malinaw at nakabatay sa ebidensyang hakbang — hindi basta "makipag-ugnayan sa CS".',
-    prelaunchNotice: 'Paunawa sa Pre-Launch: Magiging aktibo ang online payment at fund holding kapag nakumpleto ang nakasulat na pag-apruba ng payment partner na lisensyado ng Bank Indonesia.',
+    heading: 'Kung may aberya, ito ang malinaw na proseso',
+    subtitle: 'Bawat problema ay may malinaw na hakbang batay sa ebidensya ng transaksyon, hindi lang basta ituturo sa admin.',
+    prelaunchNotice: 'Pre-launch mode: bukas ang paglilista ng tiket, habang ang online payment at fund holding ay magiging aktibo matapos aprubahan ng payment partner na lisensyado ng BI.',
     colScenario: 'Sitwasyon',
     colPath: 'Nag-iisang Proseso ng Solusyon',
     colOutcome: 'Desisyon sa Pondo',
-    picHighlightBadge: 'Bentahe ng TIKUM sa Venue: Pisikal na Event PIC sa Meeting Point',
-    suratKuasaCta: 'Kailangan ng Authorization Letter (Surat Kuasa)? Gumawa at Mag-print Libre',
+    picHighlightBadge: 'Tulong ng Event PIC: Jabodetabek at Bandung — susunod ang ibang lungsod',
+    suratKuasaCta: 'Gumawa ng Surat Kuasa →',
     rows: [
-      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'Hindi naipadala ng nagbebenta ang tiket', path: 'Lumipas ang deadline nang walang beripikadong tiket → awtomatikong kanselado ang order.', outcome: '100% refund sa mamimili; nililimitahan ang account ng nagbebenta.' },
-      { code: 'GATE_REJECTED_PIC', scenario: 'Tinanggihan ang tiket sa gate', path: 'Pisikal na tulong ng Event PIC sa venue meeting point + live on-site evidence protocol sa loob ng 24 oras.', outcome: '100% refund sa mamimili; permanenteng suspendido ang nagbebenta.', highlight: true },
-      { code: 'CATEGORY_MISMATCH', scenario: 'Hindi tugma ang kategorya ng tiket', path: 'Iulat ang pagkakaiba bago pumasok gamit ang e-tiket laban sa listing → naka-freeze ang payout.', outcome: '100% refund sa mamimili kapag napatunayan.' },
-      { code: 'PROMOTER_CANCELLED', scenario: 'Kinansela ng promoter ang event', path: 'Bineberipika ang opisyal na anunsyo ng kanselasyon → kanselado ang transaksyon.', outcome: '100% refund sa mamimili kasama ang service fee.' },
-      { code: 'EVENT_POSTPONED', scenario: 'Na-reschedule ang petsa ng event', path: 'Nananatiling balido ang tiket at nakahawak ang pondo hanggang sa bagong petsa.', outcome: 'Hawak hanggang bagong petsa (o refund kung bukas ang promoter refund).' },
-      { code: 'BUYER_NO_SHOW', scenario: 'Hindi makakadalo ang mamimili', path: 'Naipadala sa oras ang balidong tiket; hindi refundable ang personal na pagbabago ng plano.', outcome: '100% payout sa nagbebenta.' }
+      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'Hindi ibinigay ng nagbebenta ang tiket', path: 'Kakanselahin ang order at ipoproseso ang buong refund kapag aktibo na ang live payment.', outcome: 'Buong refund sa mamimili kapag live na ang bayad.' },
+      { code: 'GATE_REJECTED_PIC', scenario: 'Tinanggihan ang tiket sa gate', path: 'Para sa mga event na may PIC sa Jabodetabek at Bandung, tumutulong ang team sa Meeting Point sa pagdokumento. Para sa ibang lungsod, magpadala ng larawan at oras ng pagtanggi. (Ang pinal na desisyon sa pagpasok ay nasa promoter at venue.)', outcome: 'Susuriin batay sa ebidensya; buong refund kung napatunayan.', highlight: true },
+      { code: 'CATEGORY_MISMATCH', scenario: 'Mas mababa ang kategorya ng tiket', path: 'Kung ginamit pa rin ang tiket at napatunayan ang agwat sa kategorya, ang refund ay katumbas ng diperensya sa presyo.', outcome: 'Refund ng diperensya sa presyo.' },
+      { code: 'PROMOTER_CANCELLED', scenario: 'Kinansela ng promoter ang event', path: 'Matatanggap ng mamimili ang refund ayon sa patakaran ng event, nang walang parusa sa nagbebenta.', outcome: 'Refund ayon sa polisiya; walang parusa sa nagbebenta.' },
+      { code: 'EVENT_POSTPONED', scenario: 'Na-reschedule ang petsa ng event', path: 'Nananatiling balido ang tiket sa bagong iskedyul. Kung hindi puwede, sundin ang opsyon sa page ng order.', outcome: 'Susunod sa bagong iskedyul o opsyon sa order page.' },
+      { code: 'BUYER_NO_SHOW', scenario: 'Hindi makakadalo ang mamimili', path: 'Hindi refundable ang balidong tiket dahil sa personal na pagbabago. Maaari mo itong ilista muli bago magsara ang selling window.', outcome: 'Hindi refundable; puwedeng ilista muli.' }
     ]
   },
   th: {
-    heading: 'หากเกิดปัญหา — ตารางแนวทางแก้ไขแบบขั้นตอนเดียว',
-    subtitle: 'ทุกปัญหาบัตรมีขั้นตอนการจัดการที่ชัดเจนและอิงหลักฐานจริง ไม่จบแค่คำว่า "ติดต่อฝ่ายบริการลูกค้า"',
-    prelaunchNotice: 'สถานะก่อนเปิดใช้งานจริง: การชำระเงินออนไลน์และระบบพักเงินจะเปิดใช้งานทันทีหลังได้รับการอนุมัติเป็นลายลักษณ์อักษรจากพันธมิตรผู้ให้บริการชำระเงินที่ได้รับใบอนุญาตจากธนาคารกลางอินโดนีเซีย',
+    heading: 'หากมีปัญหา นี่คือขั้นตอนที่ชัดเจน',
+    subtitle: 'ทุกปัญหามีแนวทางจัดการที่ชัดเจนตามหลักฐานธุรกรรม ไม่ใช่แค่บอกให้ติดต่อแอดมิน',
+    prelaunchNotice: 'โหมดก่อนเปิดใช้งานจริง: เปิดให้ลงทะเบียนบัตรแล้ว ส่วนการชำระเงินและพักเงินจะเปิดใช้งานหลังได้รับการอนุมัติจากพันธมิตรชำระเงินที่ได้รับใบอนุญาตจาก BI',
     colScenario: 'สถานการณ์ / ปัญหา',
     colPath: 'ขั้นตอนการจัดการแบบตรงจุด',
     colOutcome: 'ผลลัพธ์ด้านการเงิน',
-    picHighlightBadge: 'จุดเด่นภาคสนามของ TIKUM: เจ้าหน้าที่ Event PIC ประจำจุดนัดพบหน้างาน',
-    suratKuasaCta: 'ต้องการหนังสือมอบอำนาจแลกสายรัดข้อมือ (Surat Kuasa)? สร้างและพิมพ์ฟรี',
+    picHighlightBadge: 'บริการช่วยดูแลโดย Event PIC: Jabodetabek และ Bandung — เมืองอื่นเร็ว ๆ นี้',
+    suratKuasaCta: 'สร้าง Surat Kuasa →',
     rows: [
-      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'ผู้ขายไม่ส่งมอบบัตร', path: 'เลยกำหนดส่งมอบโดยไม่มีบัตรที่ตรวจสอบได้ → ยกเลิกคำสั่งซื้ออัตโนมัติ', outcome: 'คืนเงินให้ผู้ซื้อ 100% และจำกัดสิทธิ์บัญชีผู้ขาย' },
-      { code: 'GATE_REJECTED_PIC', scenario: 'บัตรถูกปฏิเสธที่ประตูเข้างาน', path: 'มีเจ้าหน้าที่ Event PIC ช่วยเหลือหน้างานที่จุดนัดพบพร้อมเก็บหลักฐานหน้าประตูทันที (ไม่ต้องรอเคลมลำพัง 48 ชม.) พิจารณาภายใน 24 ชม.', outcome: 'คืนเงินให้ผู้ซื้อ 100% และระงับบัญชีผู้ขายถาวร', highlight: true },
-      { code: 'CATEGORY_MISMATCH', scenario: 'ประเภทบัตรไม่ตรงตามรายการ', path: 'แจ้งความไม่ตรงกันก่อนเข้าประตูพร้อมหลักฐาน e-ticket เทียบกับรายการ → ระงับการจ่ายเงินเพื่อตรวจสอบ', outcome: 'คืนเงินให้ผู้ซื้อ 100% เมื่อยืนยันว่าไม่ตรงจริง' },
-      { code: 'PROMOTER_CANCELLED', scenario: 'ผู้จัดงานยกเลิกคอนเสิร์ต', path: 'ตรวจสอบประกาศยกเลิกอย่างเป็นทางการจากผู้จัดงาน → ยกเลิกรายการทั้งหมด', outcome: 'คืนเงินให้ผู้ซื้อ 100% รวมค่าธรรมเนียมบริการ' },
-      { code: 'EVENT_POSTPONED', scenario: 'เลื่อนวันจัดงาน', path: 'บัตรยังคงใช้ได้ในวันใหม่และคงสถานะพักเงินไว้จนถึงวันแสดงใหม่ หากผู้จัดเปิดคืนเงิน TIKUM ช่วยดำเนินการยกเลิก', outcome: 'พักเงินไว้จนถึงกำหนดการใหม่' },
-      { code: 'BUYER_NO_SHOW', scenario: 'ผู้ซื้อไม่สามารถไปร่วมงานได้', path: 'ผู้ขายส่งมอบบัตรถูกต้องตามเวลาแล้ว การเปลี่ยนแผนส่วนตัวไม่สามารถขอคืนเงินได้', outcome: 'โอนเงิน 100% ให้ผู้ขาย' }
+      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'ผู้ขายไม่ส่งมอบบัตร', path: 'ยกเลิกคำสั่งซื้อและคืนเงินเต็มจำนวนให้ผู้ซื้อเมื่อระบบชำระเงินจริงเปิดใช้งาน', outcome: 'คืนเงินเต็มจำนวนเมื่อระบบชำระเงินพร้อม' },
+      { code: 'GATE_REJECTED_PIC', scenario: 'บัตรถูกปฏิเสธที่ประตูเข้างาน', path: 'สำหรับงานที่มี PIC ใน Jabodetabek และ Bandung ทีมที่จุดนัดพบจะช่วยเก็บหลักฐานหน้างาน ส่วนเมืองอื่นหรือการส่งมอบเองให้ส่งรูปหลักฐานและเวลาเพื่อตรวจสอบ (การตัดสินสิทธิ์เข้างานขั้นสุดท้ายเป็นของผู้จัดและสถานที่จัดงาน)', outcome: 'ตรวจสอบจากหลักฐานจริง คืนเงินเต็มจำนวนหากยืนยันได้', highlight: true },
+      { code: 'CATEGORY_MISMATCH', scenario: 'ประเภทบัตรต่ำกว่าที่ระบุไว้', path: 'หากยังใช้บัตรเข้างานและพิสูจน์ส่วนต่างได้ จะคืนเงินตามส่วนต่างราคาที่ปรากฏในหลักฐานคำสั่งซื้อ', outcome: 'คืนเงินตามส่วนต่างราคา' },
+      { code: 'PROMOTER_CANCELLED', scenario: 'ผู้จัดงานยกเลิกงาน', path: 'ผู้ซื้อได้รับเงินคืนตามนโยบายของงาน โดยไม่มีค่าปรับสำหรับผู้ขาย', outcome: 'คืนเงินตามนโยบายงาน ไม่มีค่าปรับผู้ขาย' },
+      { code: 'EVENT_POSTPONED', scenario: 'เลื่อนวันจัดงาน', path: 'บัตรยังคงใช้ได้ตามกำหนดการใหม่ หากไม่สะดวกให้ทำตามตัวเลือกแก้ไขในหน้าคำสั่งซื้อ', outcome: 'ตามกำหนดการใหม่หรือตัวเลือกในหน้าคำสั่งซื้อ' },
+      { code: 'BUYER_NO_SHOW', scenario: 'ผู้ซื้อไม่สามารถไปร่วมงานได้', path: 'บัตรที่ถูกต้องไม่สามารถคืนเงินได้จากการเปลี่ยนแผนส่วนตัว สามารถนำมาลงขายใหม่ก่อนปิดรับได้', outcome: 'ไม่คืนเงิน สามารถลงขายใหม่ได้' }
     ]
   },
   vi: {
-    heading: 'Khi Có Sự Cố — Ma Trận Xử Lý Một Luồng Rõ Ràng',
-    subtitle: 'Mọi sự cố vé đều có một quy trình xử lý cụ thể dựa trên bằng chứng — không kết thúc bằng câu trả lời chung chung "liên hệ CSKH".',
-    prelaunchNotice: 'Trạng thái Tiền Ra Mắt: Thanh toán trực tuyến và cơ chế giữ tiền sẽ kích hoạt ngay sau khi hoàn tất phê duyệt bằng văn bản từ đối tác cổng thanh toán được Ngân hàng Indonesia cấp phép.',
+    heading: 'Khi có sự cố, đây là quy trình rõ ràng',
+    subtitle: 'Mỗi vấn đề đều có hướng xử lý cụ thể dựa trên bằng chứng giao dịch, không chỉ là hướng dẫn chung chung liên hệ admin.',
+    prelaunchNotice: 'Chế độ tiền ra mắt: đã mở đăng vé; thanh toán trực tuyến và tạm giữ tiền chỉ hoạt động sau khi được đối tác thanh toán được BI cấp phép phê duyệt.',
     colScenario: 'Tình huống',
     colPath: 'Quy trình xử lý duy nhất',
     colOutcome: 'Kết quả dòng tiền',
-    picHighlightBadge: 'Lợi thế thực địa TIKUM: Nhân sự Event PIC trực tiếp tại điểm hẹn sân khấu',
-    suratKuasaCta: 'Cần Giấy Ủy Quyền đổi vòng tay (Surat Kuasa)? Tạo & In miễn phí tại trình duyệt',
+    picHighlightBadge: 'Hỗ trợ Event PIC: Jabodetabek & Bandung — các thành phố khác sắp triển khai',
+    suratKuasaCta: 'Tạo Surat Kuasa →',
     rows: [
-      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'Người bán không giao vé', path: 'Quá hạn giao vé mà không có vé hợp lệ → hệ thống tự động hủy đơn.', outcome: 'Hoàn tiền 100% cho người mua; hạn chế tài khoản người bán.' },
-      { code: 'GATE_REJECTED_PIC', scenario: 'Vé bị từ chối tại cổng soát vé', path: 'Event PIC hỗ trợ trực tiếp tại điểm hẹn sân khấu + lập biên bản bằng chứng tại chỗ ngay lập tức, quyết định trong 24 giờ.', outcome: 'Hoàn tiền 100% cho người mua; khóa vĩnh viễn tài khoản người bán.', highlight: true },
-      { code: 'CATEGORY_MISMATCH', scenario: 'Hạng vé không đúng tin đăng', path: 'Báo cáo sai lệch hạng vé kèm ảnh e-ticket trước khi vào cổng → đóng băng giải ngân để xác minh.', outcome: 'Hoàn tiền 100% cho người mua nếu xác minh sai lệch.' },
-      { code: 'PROMOTER_CANCELLED', scenario: 'Ban tổ chức hủy sự kiện', path: 'Xác minh thông báo hủy chính thức từ ban tổ chức → hủy toàn bộ giao dịch.', outcome: 'Hoàn tiền 100% cho người mua (gồm phí dịch vụ).' },
-      { code: 'EVENT_POSTPONED', scenario: 'Sự kiện bị dời ngày', path: 'Vé giữ nguyên hiệu lực cho ngày mới và tiền tiếp tục được giữ đến lịch mới.', outcome: 'Giữ tiền đến ngày mới (hoặc hoàn tiền nếu BTC mở hoàn vé).' },
-      { code: 'BUYER_NO_SHOW', scenario: 'Người mua không thể tham dự', path: 'Vé hợp lệ đã được giao đúng hạn; lý do cá nhân không thuộc diện hoàn tiền.', outcome: 'Giải ngân 100% cho người bán.' }
+      { code: 'SELLER_TRANSFER_FAILURE', scenario: 'Người bán không giao vé', path: 'Đơn hàng được hủy và hoàn tiền đầy đủ cho người mua khi thanh toán trực tuyến hoạt động.', outcome: 'Hoàn tiền đầy đủ khi thanh toán live hoạt động.' },
+      { code: 'GATE_REJECTED_PIC', scenario: 'Vé bị từ chối tại cổng vào', path: 'Với sự kiện có PIC tại Jabodetabek và Bandung, đội ngũ tại điểm hẹn hỗ trợ ghi nhận hiện trường. Với thành phố khác hoặc tự chuyển vé, hãy gửi ảnh và thời điểm bị từ chối để xét duyệt. (Quyết định cuối cùng về quyền vào cổng thuộc về ban tổ chức và địa điểm.)', outcome: 'Xét duyệt dựa trên bằng chứng; hoàn tiền đủ nếu xác minh.', highlight: true },
+      { code: 'CATEGORY_MISMATCH', scenario: 'Hạng vé thấp hơn tin đăng', path: 'Nếu vẫn sử dụng vé và chứng minh được chênh lệch hạng vé, hoàn tiền theo đúng chênh lệch giá trên đơn.', outcome: 'Hoàn phần chênh lệch giá theo bằng chứng.' },
+      { code: 'PROMOTER_CANCELLED', scenario: 'Ban tổ chức hủy sự kiện', path: 'Người mua được hoàn tiền theo chính sách sự kiện áp dụng, không phạt người bán.', outcome: 'Hoàn tiền theo chính sách sự kiện; không phạt người bán.' },
+      { code: 'EVENT_POSTPONED', scenario: 'Sự kiện bị dời ngày', path: 'Vé tiếp tục áp dụng theo lịch mới của ban tổ chức. Nếu không thể tham dự, làm theo tùy chọn trên trang đơn hàng.', outcome: 'Theo lịch mới hoặc tùy chọn trang đơn hàng.' },
+      { code: 'BUYER_NO_SHOW', scenario: 'Người mua không thể tham dự', path: 'Vé hợp lệ không hoàn tiền do thay đổi kế hoạch cá nhân. Bạn có thể đăng bán lại trước khi đóng thời hạn.', outcome: 'Không hoàn tiền; có thể đăng bán lại.' }
     ]
   },
   zh: {
-    heading: '遇到问题怎么办 — 单一路径争议处理矩阵',
-    subtitle: '每种票务异常均有明确且基于证据的处理路径，不再只是模糊的“请联系客服”。',
-    prelaunchNotice: '预上线说明：在线支付与资金托管功能将在获得印尼央行持牌支付合作伙伴书面审批后正式启用。',
+    heading: '遇到问题时，请按这条路径处理',
+    subtitle: '每类异常都有基于交易凭证的明确处理流程，而不是只让你去联系客服。',
+    prelaunchNotice: '预上线模式：已开放挂单登记；在线支付与资金暂存将在印尼央行（BI）持牌支付合作伙伴批准后正式启用。',
     colScenario: '异常场景',
     colPath: '单一处理路径',
     colOutcome: '资金处理结果',
-    picHighlightBadge: 'TIKUM 现场优势：场馆集合点驻场 Event PIC 实体协助',
-    suratKuasaCta: '需要手环兑换授权书（Surat Kuasa）？免费浏览器端生成与打印',
+    picHighlightBadge: 'Event PIC 现场协助：Jabodetabek 与 Bandung — 其他城市即将开放',
+    suratKuasaCta: '创建 Surat Kuasa →',
     rows: [
-      { code: 'SELLER_TRANSFER_FAILURE', scenario: '卖家未按时交付门票', path: '超过交付截止时间仍未提供有效电子票 → 系统自动取消订单。', outcome: '全额退还买家 100%；限制卖家账户权限。' },
-      { code: 'GATE_REJECTED_PIC', scenario: '门票在场馆闸机被拒', path: '覆盖场次由驻场 Event PIC 在集合点现场协助取证（闸机拒绝画面与凭证），无需买家孤立等待 48 小时，24 小时内裁决。', outcome: '全额退还买家 100%；永久封禁违规卖家账户。', highlight: true },
-      { code: 'CATEGORY_MISMATCH', scenario: '门票等级/座位与挂单不符', path: '入场前提交电子票与挂单对比证据 → 立即冻结放款进行核验。', outcome: '核实不符后全额退还买家 100%。' },
-      { code: 'PROMOTER_CANCELLED', scenario: '主办方取消演出', path: '核实官方主办方取消公告 → 全面取消订单。', outcome: '全额退还买家 100%（含服务费）；卖家无放款。' },
-      { code: 'EVENT_POSTPONED', scenario: '演出日期延期', path: '门票顺延至新日期有效，结算继续保留至新演出日；若主办方开放退款则协助取消。', outcome: '资金保留至新演出日期。' },
-      { code: 'BUYER_NO_SHOW', scenario: '买家因个人原因无法到场', path: '卖家已按时交付有效门票，买家个人行程变动不支持单方退款。', outcome: '向卖家放款 100%（符合规则时买家可重新挂售）。' }
+      { code: 'SELLER_TRANSFER_FAILURE', scenario: '卖家未交付门票', path: '订单取消，并在实时支付启用后向买家全额退款。', outcome: '实时支付启用后全额退还买家。' },
+      { code: 'GATE_REJECTED_PIC', scenario: '门票在入场口被拒', path: 'Jabodetabek 与 Bandung 覆盖场次由集合点团队现场协助记录凭证；其他城市或自行交接请提交拒入照片及时间以便核查。（最终是否放行由主办方与场馆决定。）', outcome: '基于现场证据核查；核实后全额退款。', highlight: true },
+      { code: 'CATEGORY_MISMATCH', scenario: '门票等级低于挂单描述', path: '如仍使用门票且等级差异属实，按订单凭证退还对应差价。', outcome: '按订单凭证退还差价。' },
+      { code: 'PROMOTER_CANCELLED', scenario: '主办方取消活动', path: '买家按适用活动政策获得退款，不对卖家处以罚金。', outcome: '按活动政策退款；卖家无罚金。' },
+      { code: 'EVENT_POSTPONED', scenario: '活动日期延期', path: '门票顺延至主办方公布的新日期。如不便参加，请按订单页选项处理。', outcome: '顺延新日期或按订单页选项处理。' },
+      { code: 'BUYER_NO_SHOW', scenario: '买家无法到场', path: '有效门票不因个人行程变化退款。你可在销售窗口关闭前重新挂售。', outcome: '不可退款；可在截止前重新挂售。' }
     ]
   }
 };
