@@ -10,12 +10,19 @@ const { TechnicalSEOService } = require('../src/seo/TechnicalSEOService');
 const { VenueRegistry } = require('../src/discovery/VenueRegistry');
 const { CityRegistry } = require('../src/discovery/CityRegistry');
 const { articleRepository } = require('../src/content/ArticleRepository');
+const { EDITORIAL_BLOG_POSTS } = require('../src/blog/editorialPosts');
 
 function generate() {
+  const editorial = EDITORIAL_BLOG_POSTS
+    .filter(p => p.status === 'PUBLISHED' && (!p.published_at || Date.parse(p.published_at) <= Date.now()))
+    .map(p => ({ ...p, status: 'published', updated_at: p.updated_at || p.published_at }));
+  const editorialSlugs = new Set(editorial.map(p => p.slug));
+  const legacy = articleRepository.getPublishedArticles().filter(p => !editorialSlugs.has(p.slug));
+
   const xml = TechnicalSEOService.generateSitemapXml({
     getVenues: () => VenueRegistry.getAllVenues(),
     getCities: () => CityRegistry.getAllCities(),
-    getPublishedArticles: () => articleRepository.getPublishedArticles()
+    getPublishedArticles: () => [...editorial, ...legacy]
   });
 
   const targetPath = path.resolve(__dirname, 'sitemap-snapshot.xml');

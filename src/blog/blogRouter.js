@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const { getBlogStore, CATEGORIES, slugPattern } = require('./store');
+const { EDITORIAL_BLOG_POSTS } = require('./editorialPosts');
 const { words } = require('./GeoSeoScorer');
 const { articleRepository } = require('../content/ArticleRepository');
 const { TechnicalSEOService } = require('../seo/TechnicalSEOService');
@@ -20,37 +21,100 @@ const xml = value => escape(String(value ?? '').replace(/[\x00-\x08\x0b\x0c\x0e-
 const jsonld = obj => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...obj }).replace(/</g, '\\u003c')}</script>`;
 const plain = value => String(value ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const url = slug => `${BASE}/blog/${encodeURIComponent(slug)}`;
+const ORG_AUTHORS = new Set(['Redaksi TIKUM', 'Tim TIKUM', 'Tim Editorial Tikum', 'Tim Riset Keamanan Tikum']);
 const iso = value => Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : null;
+const isoWithTz = value => (typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d{1,3})?)?(?:Z|[+-]\d\d:\d\d)$/.test(value.trim()) && Number.isFinite(Date.parse(value))) ? value.trim() : iso(value);
 const date = value => iso(value) ? `${new Intl.DateTimeFormat('id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' }).format(new Date(value))} WIB` : '';
 const publication = p => iso(p.published_at || p.scheduled_publish_at || p.updated_at);
-const time = p => publication(p) ? `<time datetime="${publication(p)}">${date(publication(p))}</time>` : '';
+const publicationDisplay = p => isoWithTz(p.published_at || p.scheduled_publish_at || p.updated_at);
+const time = p => publication(p) ? `<time datetime="${publicationDisplay(p)}">${date(publication(p))}</time>` : '';
 const pageLink = (path, lang) => `${path}${lang !== 'id' ? `${path.includes('?') ? '&' : '?'}lang=${lang}` : ''}`;
 const category = p => CATEGORIES[p.category] || String(p.category || '').replace(/_/g, ' ');
 const navName = { id: 'Blog', en: 'Blog', ms: 'Blog', tl: 'Blog', th: 'บล็อก' };
+const isSafeHref = href => href === '/' || /^\/(?![\\/])[a-z0-9][a-z0-9/_.#?=&%+~-]*$/i.test(href) || /^https:\/\/[a-z0-9][a-z0-9.:-]*(?:[/?#][^\\\s<>]*)?$/i.test(href);
+const isExternalHref = href => /^https:\/\//i.test(href) && !/^https:\/\/tikum\.app(?:[/?#]|$)/i.test(href);
 
 // Only known Markdown constructs generate HTML; author-provided raw HTML stays text.
 function inline(text) {
-  const tokens = /\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`/g;
-  let result = '', at = 0;
-  for (const m of text.matchAll(tokens)) {
-    result += escape(text.slice(at, m.index));
-    if (m[1]) {
-      const href = m[2];
-      const safe = /^\/(?![\\/])[a-z0-9][a-z0-9/_.#?=&%+~-]*$/i.test(href) || /^https:\/\/[a-z0-9][a-z0-9.:-]*(?:[/?#][^\\\s<>]*)?$/i.test(href);
-      result += safe ? `<a href="${escape(href)}">${escape(m[1])}</a>` : escape(m[1]);
-    } else if (m[3]) result += `<strong>${escape(m[3])}</strong>`;
-    else if (m[4]) result += `<em>${escape(m[4])}</em>`;
-    else result += `<code>${escape(m[5])}</code>`;
-    at = m.index + m[0].length;
+  const src = String(text ?? '');
+  let result = '', i = 0;
+  while (i < src.length) {
+    if (src[i] === '[') {
+      const closeBracket = src.indexOf(']', i + 1);
+      if (closeBracket > i + 1 && src[closeBracket + 1] === '(') {
+        const closeParen = src.indexOf(')', closeBracket + 2);
+        if (closeParen > closeBracket + 2) {
+          const label = src.slice(i + 1, closeBracket);
+          const href = src.slice(closeBracket + 2, closeParen);
+          if (!/[\r\n]/.test(label) && !/[\s\r\n]/.test(href)) {
+            if (isSafeHref(href)) {
+              const attrs = isExternalHref(href) ? ' target="_blank" rel="noopener noreferrer nofollow"' : '';
+              result += `<a href="${escape(href)}"${attrs}>${escape(label)}</a>`;
+            } else {
+              result += escape(label);
+            }
+            i = closeParen + 1;
+            continue;
+          }
+        }
+      }
+    }
+    if (src[i] === '*' && src[i + 1] === '*') {
+      const end = src.indexOf('**', i + 2);
+      if (end > i + 2 && !src.slice(i + 2, end).includes('\n')) {
+        result += `<strong>${inline(src.slice(i + 2, end))}</strong>`;
+        i = end + 2;
+        continue;
+      }
+    }
+    if (src[i] === '*' && src[i + 1] !== '*') {
+      let end = -1;
+      for (let j = i + 1; j < src.length && src[j] !== '\n'; j++) {
+        if (src[j] === '*' && src[j - 1] !== '*' && src[j + 1] !== '*') { end = j; break; }
+      }
+      if (end > i + 1) {
+        result += `<em>${inline(src.slice(i + 1, end))}</em>`;
+        i = end + 1;
+        continue;
+      }
+    }
+    if (src[i] === '`') {
+      const end = src.indexOf('`', i + 1);
+      if (end > i + 1 && !src.slice(i + 1, end).includes('\n')) {
+        result += `<code>${escape(src.slice(i + 1, end))}</code>`;
+        i = end + 1;
+        continue;
+      }
+    }
+    result += escape(src[i]);
+    i++;
   }
-  return result + escape(text.slice(at));
+  return result;
+}
+function splitTableRow(line) {
+  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim());
+}
+function isTableBlock(lines) {
+  return lines.length >= 2 && lines[0].includes('|') && /^\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?$/.test(lines[1].trim());
 }
 function markdown(body) {
   return String(body).split(/\r?\n\s*\r?\n/).filter(Boolean).map(block => {
     const lines = block.split(/\r?\n/);
-    if (lines.every(line => /^(?:[-*]|\d+\.)\s/.test(line))) {
+    if (lines.length === 1 && /^---+$/.test(lines[0].trim())) return '<hr>';
+    if (isTableBlock(lines)) {
+      const headers = splitTableRow(lines[0]);
+      const rows = lines.slice(2).filter(l => l.trim() && l.includes('|')).map(splitTableRow);
+      return `<div class="blog-table-scroll" role="region" aria-label="Tabel panduan" tabindex="0"><table><thead><tr>${headers.map(h => `<th scope="col">${inline(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${headers.map((_, idx) => `<td>${inline(r[idx] || '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    }
+    const marker = /^\d/.test(lines[0]) ? /^\d+\.\s+/ : /^[-*]\s+/;
+    if (marker.test(lines[0]) && lines.slice(1).every(line => marker.test(line) || /^\s+\S/.test(line))) {
       const tag = /^\d/.test(lines[0]) ? 'ol' : 'ul';
-      return `<${tag}>${lines.map(line => `<li>${inline(line.replace(/^(?:[-*]|\d+\.)\s+/, ''))}</li>`).join('')}</${tag}>`;
+      const items = [];
+      for (const line of lines) {
+        if (marker.test(line)) items.push([line.replace(marker, '')]);
+        else items[items.length - 1].push(line.trim());
+      }
+      return `<${tag}>${items.map(parts => `<li>${parts.map(inline).join('<br>')}</li>`).join('')}</${tag}>`;
     }
     const heading = lines[0].match(/^(#{1,6})\s+(.+)$/);
     if (heading) {
@@ -61,23 +125,39 @@ function markdown(body) {
   }).join('\n');
 }
 function layout({ lang, title, head = '', body }) {
-  return `<!doctype html><html lang="${lang}" data-storefront data-sidebar-parity><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)} · TIKUM</title>${themeScript}${drawerScript}<link rel="stylesheet" href="/css/tikum-tokens.css"><link rel="stylesheet" href="/css/header-shared.css"><link rel="stylesheet" href="/css/blog-studio.css"><link rel="alternate" type="application/rss+xml" href="${BASE}/blog/rss.xml">${styles}${head}</head><body class="blog-page">
+  return `<!doctype html><html lang="${lang}" data-storefront data-sidebar-parity><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)} · TIKUM</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">${themeScript}${drawerScript}<link rel="stylesheet" href="/css/tikum-tokens.css"><link rel="stylesheet" href="/css/header-shared.css"><link rel="stylesheet" href="/css/blog-studio.css"><link rel="alternate" type="application/rss+xml" href="${BASE}/blog/rss.xml">${styles}${head}</head><body class="blog-page">
 ${renderSidebarHeader(lang)}${body}${renderFooterHtml(lang)}${renderSharedFooterScripts()}</body></html>`;
 }
 function renderArticle(p, lang, events = [], preview = false) {
   const canonical = url(p.slug), title = escape(p.title), summary = escape(p.tldr);
   const crumbs = [{ name: 'TIKUM', item: `${BASE}/` }, { name: navName[lang], item: `${BASE}/blog` }, { name: p.title, item: canonical }];
   const faq = p.faq_json || [];
+  const tags = Array.isArray(p.tags) ? p.tags.filter(t => typeof t === 'string' && t.trim()) : [];
   const updated = iso(p.updated_at);
+  const updatedRaw = isoWithTz(p.updated_at);
+  const publishedRaw = publicationDisplay(p);
+  const publisherName = p.publisher_name || (PUBLISHER === 'CV SURYA CIPTA MANDIRI' ? 'TIKUM (CV Surya Cipta Mandiri)' : PUBLISHER);
+  const blogPosting = {
+    '@type': 'BlogPosting',
+    headline: p.title,
+    description: p.tldr,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    url: canonical,
+    datePublished: publishedRaw,
+    dateModified: updatedRaw,
+    inLanguage: p.in_language || (p.lang === 'id' ? 'id-ID' : p.lang),
+    ...(tags.length ? { keywords: tags.join(', ') } : {}),
+    author: { '@type': ORG_AUTHORS.has(p.author_name) ? 'Organization' : 'Person', name: p.author_name },
+    publisher: { '@type': 'Organization', name: publisherName, alternateName: 'TIKUM', url: BASE }
+  };
   const head = preview ? '<meta name="robots" content="noindex,nofollow">' : `<link rel="canonical" href="${canonical}"><meta name="description" content="${summary}">
-<meta property="og:type" content="article"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}"><meta property="og:url" content="${canonical}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${summary}">
-${jsonld({ '@type': 'BlogPosting', headline: p.title, description: p.tldr, mainEntityOfPage: canonical, url: canonical, datePublished: publication(p), dateModified: updated, inLanguage: p.lang, author: { '@type': p.author_name === 'Redaksi TIKUM' ? 'Organization' : 'Person', name: p.author_name }, publisher: { '@type': 'Organization', name: PUBLISHER, alternateName: 'TIKUM', url: BASE } })}
-${jsonld({ '@type': 'BreadcrumbList', itemListElement: crumbs.map((x, i) => ({ '@type': 'ListItem', position: i + 1, ...x })) })}
-${jsonld({ '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: escape(f.answer) } })) })}`;
+<meta property="og:type" content="article"><meta property="og:site_name" content="TIKUM"><meta property="og:locale" content="${p.lang === 'id' ? 'id_ID' : escape(p.lang || 'id_ID')}"><meta property="og:title" content="${title}"><meta property="og:description" content="${summary}"><meta property="og:url" content="${canonical}">${publishedRaw ? `<meta property="article:published_time" content="${escape(publishedRaw)}">` : ''}${updatedRaw ? `<meta property="article:modified_time" content="${escape(updatedRaw)}">` : ''}<meta name="twitter:card" content="summary"><meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${summary}">
+${jsonld(blogPosting)}
+${jsonld({ '@type': 'BreadcrumbList', itemListElement: crumbs.map((x, i) => ({ '@type': 'ListItem', position: i + 1, ...x })) })}${faq.length ? `\n${jsonld({ '@type': 'FAQPage', mainEntity: faq.map(f => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: escape(f.answer) } })) })}` : ''}`;
   return layout({ lang, title: p.title, head, body: `<main id="main-content" class="blog-wrap"><nav class="blog-crumb" aria-label="Breadcrumb"><a href="/">TIKUM</a> / <a href="${pageLink('/blog', lang)}">${navName[lang]}</a></nav>
-<article class="blog-article" lang="${escape(p.lang || 'id')}"><header><p class="blog-kicker">${preview ? 'Pratinjau privat • ' : ''}${escape(category(p))}</p><h1>${title}</h1><p class="blog-meta">Ditulis oleh ${escape(p.author_name)}${p.reviewed_by ? ` • Ditinjau oleh ${escape(p.reviewed_by)}` : ''} • ${Math.max(1, Math.ceil(words(p.body_markdown) / 200))} menit baca</p><p class="blog-meta">${preview && p.status !== 'PUBLISHED' ? 'Belum dipublikasikan' : time(p)}${updated ? ` • Diperbarui ${date(updated)}` : ''}</p></header>
+<article class="blog-article" lang="${escape(p.lang || 'id')}"><header><p class="blog-kicker">${preview ? 'Pratinjau privat • ' : ''}${escape(category(p))}</p><h1>${title}</h1><p class="blog-meta">Ditulis oleh ${escape(p.author_name)}${p.reviewed_by ? ` • Ditinjau oleh ${escape(p.reviewed_by)}` : ''} • ${Math.max(1, Math.ceil(words(p.body_markdown) / 200))} menit baca</p><p class="blog-meta">${preview && p.status !== 'PUBLISHED' ? 'Belum dipublikasikan' : time(p)}${updated ? ` • Diperbarui ${date(updated)}` : ''}</p>${tags.length ? `<ul class="blog-tags" aria-label="Tag artikel">${tags.map(tag => `<li>${escape(tag)}</li>`).join('')}</ul>` : ''}</header>
 <aside class="blog-summary"><h2>Ringkasan Cepat</h2><p>${summary}</p></aside>
-${p.key_facts_json?.length ? `<section><h2>Yang perlu dicek</h2><table aria-label="Fakta penting"><tbody>${p.key_facts_json.map(x => `<tr><th scope="row">${escape(x.label)}</th><td>${escape(x.value)}</td></tr>`).join('')}</tbody></table></section>` : ''}
+${p.key_facts_json?.length ? `<section><h2>Yang perlu dicek</h2><div class="blog-table-scroll"><table class="blog-facts" aria-label="Fakta penting"><tbody>${p.key_facts_json.map(x => `<tr><th scope="row">${escape(x.label)}</th><td>${escape(x.value)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
 <div class="blog-prose">${markdown(p.body_markdown)}</div>
 ${faq.length ? `<section><h2>Pertanyaan pembaca</h2>${faq.map(x => `<details><summary>${escape(x.question)}</summary><p>${escape(x.answer)}</p></details>`).join('')}</section>` : ''}
 <aside class="blog-note"><h2>Catatan Redaksi</h2><p>Panduan biaya dan kebijakan mengacu pada <a href="/terms">ketentuan resmi ${PUBLISHER}</a>. Simulasi bukan harga promotor atau janji bahwa pembayaran otomatis tersedia. Jadwal dan harga acara harus dicek di kanal resmi penyelenggara.</p></aside>
@@ -85,13 +165,26 @@ ${events.length ? `<section><h2>Event Terkait</h2><div class="blog-grid">${event
 <p class="blog-actions"><a href="/events">Lihat katalog event →</a> <a href="/buyer-protection">Perlindungan pembeli →</a></p></article></main>` });
 }
 
+function editorialPosts(now = Date.now()) {
+  return EDITORIAL_BLOG_POSTS.filter(p => p.status === 'PUBLISHED' && (!p.published_at || Date.parse(p.published_at) <= now));
+}
 function legacyArticles() {
   return articleRepository.getPublishedArticles().filter(p => slugPattern.test(p.slug) && !/\bargus\b/i.test(JSON.stringify(p))).map(p => ({
     ...p, lang: 'id', tldr: plain(p.description), body_markdown: plain(p.content), key_facts_json: [],
     faq_json: (p.faq || []).map(x => ({ question: plain(x.q), answer: plain(x.a) }))
   }));
 }
-async function allPublic(store) { return [...await store.publicList(), ...legacyArticles()]; }
+async function allPublic(store) {
+  const dbPosts = await store.publicList();
+  const seen = new Set(dbPosts.map(p => p.slug));
+  const curated = editorialPosts().filter(p => {
+    if (seen.has(p.slug)) return false;
+    seen.add(p.slug);
+    return true;
+  });
+  const legacy = legacyArticles().filter(p => !seen.has(p.slug));
+  return [...dbPosts, ...curated, ...legacy];
+}
 const robots = () => `${['*', 'Googlebot', 'OAI-SearchBot', 'GPTBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended'].map(bot => `User-agent: ${bot}`).join('\n')}
 Allow: /
 Disallow: /admin
@@ -130,7 +223,7 @@ function readStaticSitemapSnapshot(snapshotPath = STATIC_SITEMAP_PATH) {
       if (xmlText && xmlText.includes('<urlset')) return xmlText;
     }
   } catch (_) {}
-  return feeds['/sitemap.xml'].build(legacyArticles());
+  return feeds['/sitemap.xml'].build([...editorialPosts(), ...legacyArticles()]);
 }
 function createPublicRouter(store = getBlogStore()) {
   const router = express.Router();
@@ -172,6 +265,8 @@ function createPublicRouter(store = getBlogStore()) {
     const result = slugPattern.test(slug) ? await store.lookupSlug(slug) : {};
     if (result.post) return res.send(renderArticle(result.post, lang, await store.related(result.post.related_event_slugs)));
     if (!result.exists) {
+      const curated = editorialPosts().find(p => p.slug === slug);
+      if (curated) return res.send(renderArticle(curated, lang, await store.related(curated.related_event_slugs)));
       const old = articleRepository.getArticleBySlug(slug);
       if (old && legacyArticles().some(p => p.slug === old.slug)) return next();
     }
