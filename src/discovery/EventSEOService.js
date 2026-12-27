@@ -113,7 +113,16 @@ class EventSEOService {
     const localizedView = buildLocalizedEventView(event, activeLocale);
     const loc = localizedView.localized;
     const isHeroEvent = (event.id === 'ev-can-fd86cf7d' || (event.title && event.title.includes('Morgan Jay')));
-    const isPastOrConcluded = !isHeroEvent && !EventTemporalLifecycleEngine.isEventUpcoming(event);
+    const statusUpper = String(event.status || '').toUpperCase();
+    const lifecycleUpper = String(event.lifecycle_status || '').toUpperCase();
+    const archiveUpper = String(event.archive_status || '').toUpperCase();
+    const isCancelledEvent = ['CANCELLED', 'CANCELED', 'DIBATALKAN'].includes(statusUpper) || ['CANCELLED', 'CANCELED', 'DIBATALKAN'].includes(lifecycleUpper);
+    const isPastOrConcluded = isCancelledEvent || (!isHeroEvent && (
+      !EventTemporalLifecycleEngine.isEventUpcoming(event) ||
+      ['PAST', 'PAST_EVENT', 'COMPLETED', 'ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS', 'EXPIRED'].includes(statusUpper) ||
+      ['PAST', 'PAST_EVENT', 'COMPLETED', 'ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS', 'EXPIRED'].includes(lifecycleUpper) ||
+      ['ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS'].includes(archiveUpper)
+    ));
     const validRelated = (relatedEvents || []).filter(e => EventTemporalLifecycleEngine.isEventUpcoming(e));
     const schema = this.buildStructuredData(event, activeListings);
     const jsonLd = JSON.stringify(schema).replace(/</g, '\\u003c');
@@ -149,8 +158,11 @@ class EventSEOService {
       `<link rel="alternate" hreflang="x-default" href="${canonicalUrl}">`
     ].join('\n  ');
 
+    const { SUPPRESSED_FALLBACK_IDS } = require('./CatalogHygienePolicy');
+    const eventRecordId = String(event.id || event.event_id || '');
+    const isSuppressedRecord = Boolean(eventRecordId && SUPPRESSED_FALLBACK_IDS.has(eventRecordId));
     let robotsDirective = 'noindex, follow';
-    if ((event.verification_status === 'VERIFIED' || event.verification_status === 'PRIMARY_SOURCE_VERIFIED') && event.is_verified && event.status !== 'CANCELLED' && event.status !== 'POSTPONED') {
+    if (!isSuppressedRecord && !isCancelledEvent && (event.verification_status === 'VERIFIED' || event.verification_status === 'PRIMARY_SOURCE_VERIFIED') && event.is_verified && event.status !== 'POSTPONED') {
       robotsDirective = 'index, follow';
     } else if (event.verification_status === 'REJECTED') {
       robotsDirective = 'noindex, nofollow';
@@ -169,11 +181,13 @@ class EventSEOService {
     let resaleHtml = '';
     if (isPastOrConcluded) {
       resaleHtml = `
-        <div class="resale-card" style="background:#1e293b; border:1px solid #334155; text-align:center; padding:30px 20px; border-radius:12px; margin-bottom:24px;">
-          <div style="font-size:36px; color:#94a3b8; margin-bottom:12px;"><i class="fa-solid fa-calendar-check"></i></div>
-          <h3 style="color:#f8fafc; margin-bottom:8px;">Event Ini Telah Berakhir</h3>
-          <p style="color:#94a3b8; font-size:14px; max-width:520px; margin:0 auto;">
-            Acara ini telah terlaksana pada ${dateFormatted}. Seluruh transaksi tiket resale dan layanan escrow untuk event ini telah selesai dan ditutup.
+        <div class="resale-card" style="background:var(--bg-surface, #1e293b); border:1px solid var(--border-subtle, #334155); text-align:center; padding:30px 20px; border-radius:12px; margin-bottom:24px;">
+          <div style="font-size:36px; color:var(--text-muted, #94a3b8); margin-bottom:12px;"><i class="fa-solid ${isCancelledEvent ? 'fa-ban' : 'fa-calendar-check'}"></i></div>
+          <h3 style="color:var(--text-primary, #f8fafc); margin-bottom:8px;">${isCancelledEvent ? 'Acara telah dibatalkan' : 'Acara telah selesai'}</h3>
+          <p style="color:var(--text-muted, #94a3b8); font-size:14px; max-width:520px; margin:0 auto;">
+            ${isCancelledEvent
+              ? 'Acara ini tercatat dibatalkan oleh penyelenggara. Seluruh transaksi tiket dan pengajuan listing telah ditutup.'
+              : `Acara ini telah terlaksana pada ${dateFormatted}. Seluruh transaksi tiket resale dan pengajuan listing untuk event ini telah selesai dan ditutup.`}
           </p>
         </div>
       `;
@@ -492,9 +506,10 @@ class EventSEOService {
     // Related events section
     let relatedHtml = '';
     if (validRelated && validRelated.length > 0) {
+      const hasSameCity = validRelated.some(re => String(re.city || '').toLowerCase() === String(city || '').toLowerCase());
       relatedHtml = `
         <section class="related-events-section">
-          <h3>Event Terkait di ${city}</h3>
+          <h3>${hasSameCity ? `Event Terkait di ${city}` : 'Event Mendatang Lainnya'}</h3>
           <div class="related-grid">
             ${validRelated.slice(0, 4).map(re => `
               <a href="/events/${re.slug}" class="related-card">
@@ -508,6 +523,23 @@ class EventSEOService {
         </section>
       `;
     }
+    const guidesNavHtml = `
+      <section class="event-guides-links" style="margin-top: 28px; padding: 18px 20px; border-radius: 12px; background: var(--bg-surface, #24364D); border: 1px solid var(--border-subtle, rgba(203,213,225,0.22));">
+        <h3 style="font-size: 16px; margin: 0 0 10px; color: var(--text-primary, #F8FAFC);">${isEn ? 'Helpful Guides &amp; Links' : 'Panduan &amp; Tautan Terkait'}</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:10px 18px; font-size:13.5px;">
+          <a href="/cara-kerja" style="color:var(--focus, #38bdf8); text-decoration:underline;">${isEn ? 'How TIKUM Works' : 'Cara Kerja TIKUM'}</a>
+          <a href="/surat-kuasa" style="color:var(--focus, #38bdf8); text-decoration:underline;">${isEn ? 'Authorization Letter Generator' : 'Generator Surat Kuasa'}</a>
+          <a href="/events" style="color:var(--focus, #38bdf8); text-decoration:underline;">${isEn ? 'Upcoming Events Catalog' : 'Katalog Event Mendatang'}</a>
+          <a href="/past-events" style="color:var(--focus, #38bdf8); text-decoration:underline;">${isEn ? 'Past Events Archive' : 'Arsip Event Selesai'}</a>
+          <a href="/blog" style="color:var(--focus, #38bdf8); text-decoration:underline;">${isEn ? 'Safety Blog &amp; Tips' : 'Blog Keamanan Tiket'}</a>
+        </div>
+      </section>
+    `;
+    const { CityRegistry } = require('./CityRegistry');
+    const groundedCity = CityRegistry.getCityBySlug(String(city || '').toLowerCase().trim());
+    const cityCrumbHref = groundedCity && groundedCity.event_count > 0
+      ? `/cities/${encodeURIComponent(groundedCity.slug)}`
+      : `/events?city=${encodeURIComponent(city)}`;
 
     return `<!DOCTYPE html>
 <html lang="${localeMeta.bcp47}" data-default-locale="${activeLocale}" data-locale="${activeLocale}" data-theme="dark" data-storefront>
@@ -585,7 +617,7 @@ class EventSEOService {
     <nav style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
       <a href="/" style="color: #94a3b8; text-decoration: none;" data-i18n="nav.home">${t('nav.home', activeLocale)}</a> &rsaquo;
       <a href="/events" style="color: #94a3b8; text-decoration: none;" data-i18n="nav.events">${t('nav.events', activeLocale)}</a> &rsaquo;
-      <a href="/events/city/${encodeURIComponent(city.toLowerCase())}" style="color: #94a3b8; text-decoration: none;">${loc.city_display_name}</a> &rsaquo;
+      <a href="${cityCrumbHref}" style="color: #94a3b8; text-decoration: none;">${loc.city_display_name}</a> &rsaquo;
       <span style="color: #f8fafc;">${loc.event_title}</span>
     </nav>
 
@@ -617,7 +649,9 @@ class EventSEOService {
       })()}
       <div class="badge-row">
         <span class="badge badge-primary">${loc.category_label}</span>
-        ${isVerified ? `<span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Terverifikasi Tikum (${confidence}%)</span>` : `<span class="badge badge-warning"><i class="fa-solid fa-clock"></i> Dalam Verifikasi (${confidence}%)</span>`}
+        ${isPastOrConcluded
+          ? `<span class="badge badge-slate" style="background:#475569; color:#f8fafc;"><i class="fa-solid ${isCancelledEvent ? 'fa-ban' : 'fa-calendar-check'}"></i> ${isCancelledEvent ? 'Acara dibatalkan' : 'Acara telah selesai'}</span>`
+          : (isVerified ? `<span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Terverifikasi Tikum (${confidence}%)</span>` : `<span class="badge badge-warning"><i class="fa-solid fa-clock"></i> Dalam Verifikasi (${confidence}%)</span>`)}
       </div>
 
       <h1 style="font-size: 28px; font-weight: 800; margin: 12px 0;">${loc.event_title}</h1>
@@ -711,8 +745,9 @@ class EventSEOService {
       </div>
     </section>
 
-    <!-- Section 3: Related Events in Same City -->
+    <!-- Section 3: Related Events & Contextual Guides -->
     ${relatedHtml}
+    ${guidesNavHtml}
   </main>
 
   ${renderFooterHtml(locale)}

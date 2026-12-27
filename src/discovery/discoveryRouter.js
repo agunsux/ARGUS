@@ -358,6 +358,7 @@ router.get('/events/:slug', (req, res, next) => {
   res.setHeader('Cache-Control', 'public, s-maxage=180, stale-while-revalidate=600');
   res.setHeader('Vary', 'Cookie, Accept-Language');
 
+  const hygiene = require('./CatalogHygienePolicy');
   let event = canonicalRegistry.getEventBySlug(slug) || canonicalRegistry.getEventById(slug);
 
   if (!event) {
@@ -365,7 +366,7 @@ router.get('/events/:slug', (req, res, next) => {
     const legacy = (state.events || []).find(e => e.id === slug || e.slug === slug || EventNormalizationService.generateSlug(e.name || e.title, e.venue_city || e.city, e.date || e.start_date) === slug);
     if (!legacy) {
       return res.status(404).send(`<!DOCTYPE html>
-        <html><head><title>Event Not Found — Tikum</title></head>
+        <html><head><title>Event Not Found — Tikum</title><meta name="robots" content="noindex, follow"></head>
         <body style="font-family:sans-serif; background:#0f172a; color:#fff; text-align:center; padding:50px;">
           <h2>Event Tidak Ditemukan</h2>
           <p>Event yang Anda cari tidak terdaftar atau telah dipindahkan.</p>
@@ -375,24 +376,41 @@ router.get('/events/:slug', (req, res, next) => {
     event = canonicalRegistry.createEvent(legacy);
   }
 
-  // FAIL-CLOSED GATE FOR PUBLIC DETAIL PAGE
-  if (!showAllOrPast) {
-    const evStatus = (event.status || '').toUpperCase();
-    const evLifecycle = (event.lifecycle_status || '').toUpperCase();
-    const isCancelled = evStatus === 'CANCELLED' || evStatus === 'DIBATALKAN' || evLifecycle === 'CANCELLED';
-    const isPast = EventTemporalLifecycleEngine.isEventExpired(event, now) ||
-      ['COMPLETED', 'ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS'].includes(evLifecycle) ||
-      ['COMPLETED', 'ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS'].includes(evStatus) ||
-      event.archive_status === 'ARCHIVED';
+  // DUPLICATE_MERGED records must permanently redirect (301) to the canonical survivor slug.
+  let mergedTarget = event.merged_into || event.metadata?.merged_into || null;
+  if (mergedTarget) {
+    let cursor = event;
+    const visited = new Set([event.event_id || event.id || slug]);
+    for (let hop = 0; hop < 3 && mergedTarget; hop++) {
+      const nextSurvivor = canonicalRegistry.getEventById(mergedTarget) || canonicalRegistry.getEventBySlug(mergedTarget);
+      if (!nextSurvivor || visited.has(nextSurvivor.event_id || nextSurvivor.id)) break;
+      visited.add(nextSurvivor.event_id || nextSurvivor.id);
+      cursor = nextSurvivor;
+      mergedTarget = nextSurvivor.merged_into || nextSurvivor.metadata?.merged_into || null;
+    }
+    if (cursor && cursor !== event && cursor.slug && cursor.slug !== slug) {
+      return res.redirect(301, `/events/${encodeURIComponent(cursor.slug)}`);
+    }
+  }
 
-    const isVerified = isPast
-      ? (event.is_verified === true && event.verification_status !== 'REJECTED' && event.verification_status !== 'UNVERIFIED')
-      : (event.is_verified === true && ['VERIFIED', 'PRIMARY_SOURCE_VERIFIED', 'PARTIALLY_VERIFIED'].includes(event.verification_status));
-    const hasProvenance = isPast || Boolean(event.source_url || event.official_event_url || (event.sources && event.sources.length > 0) || (event.metadata && event.metadata.seeded_at));
+  const evStatus = (event.status || '').toUpperCase();
+  const evLifecycle = (event.lifecycle_status || '').toUpperCase();
+  const evArchive = (event.archive_status || '').toUpperCase();
+  const isCancelled = evStatus === 'CANCELLED' || evStatus === 'CANCELED' || evStatus === 'DIBATALKAN' || evLifecycle === 'CANCELLED';
+  const isRejected = event.verification_status === 'REJECTED' || evStatus === 'REJECTED';
+  const isPastOrArchived = EventTemporalLifecycleEngine.isEventExpired(event, now) ||
+    ['PAST', 'PAST_EVENT', 'COMPLETED', 'ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS', 'EXPIRED'].includes(evLifecycle) ||
+    ['PAST', 'PAST_EVENT', 'COMPLETED', 'ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS', 'EXPIRED'].includes(evStatus) ||
+    ['ARCHIVED', 'ARCHIVED_WITH_OPEN_OPERATIONS'].includes(evArchive);
 
-    if (isCancelled || !isVerified || !hasProvenance) {
+  // FAIL-CLOSED GATE FOR PUBLIC DETAIL PAGE (archived/past/cancelled events render clean 200 archive views without ?include_past=true)
+  if (!showAllOrPast && !isPastOrArchived && !isCancelled) {
+    const isVerified = event.is_verified === true && ['VERIFIED', 'PRIMARY_SOURCE_VERIFIED', 'PARTIALLY_VERIFIED'].includes(event.verification_status);
+    const hasProvenance = Boolean(event.source_url || event.official_event_url || (event.sources && event.sources.length > 0) || (event.metadata && event.metadata.seeded_at));
+
+    if (!isVerified || !hasProvenance || isRejected) {
       return res.status(404).send(`<!DOCTYPE html>
-        <html><head><title>Event Tidak Tersedia — Tikum</title></head>
+        <html><head><title>Event Tidak Tersedia — Tikum</title><meta name="robots" content="noindex, follow"></head>
         <body style="font-family:sans-serif; background:#0f172a; color:#fff; text-align:center; padding:50px;">
           <h2>Event Tidak Tersedia</h2>
           <p>Event yang Anda cari belum memiliki verifikasi resmi atau telah dibatalkan.</p>
@@ -401,42 +419,68 @@ router.get('/events/:slug', (req, res, next) => {
     }
 
     // STRICT RP 500.000 PRICE INVARIANT: Events with lowest price < 500k cannot be accessed via public direct URL
-    const isPriceDisqualified = !isPast && !CuratedCatalogPolicy.evaluateOfficialPriceQualification(event).qualified;
+    const isPriceDisqualified = !CuratedCatalogPolicy.evaluateOfficialPriceQualification(event).qualified;
     if (isPriceDisqualified) {
       return res.status(404).send(`<!DOCTYPE html>
-        <html><head><title>Event Tidak Memenuhi Kriteria — Tikum</title></head>
+        <html><head><title>Event Tidak Memenuhi Kriteria — Tikum</title><meta name="robots" content="noindex, follow"></head>
         <body style="font-family:sans-serif; background:#0f172a; color:#fff; text-align:center; padding:50px;">
           <h2>Event Tidak Tersedia di Katalog Publik</h2>
           <p>Harga tiket resmi event ini belum memenuhi kriteria katalog Tikum.</p>
           <a href="/events" style="color:#38bdf8;">Kembali ke Katalog Event</a>
         </body></html>`);
     }
+  } else if (!showAllOrPast && isRejected) {
+    return res.status(404).send(`<!DOCTYPE html>
+      <html><head><title>Event Tidak Tersedia — Tikum</title><meta name="robots" content="noindex, follow"></head>
+      <body style="font-family:sans-serif; background:#0f172a; color:#fff; text-align:center; padding:50px;">
+        <h2>Event Tidak Tersedia</h2>
+        <p>Event yang Anda cari tidak tersedia di katalog publik.</p>
+        <a href="/events" style="color:#38bdf8;">Kembali ke Katalog Event</a>
+      </body></html>`);
   }
 
-  // Corroborate with any duplicate canonical record in registry (e.g. snapshot vs LOKET live) so detail page gets full verified image provenance
+  // Corroborate with any duplicate canonical record solely for verified image provenance without hijacking canonical identity.
+  const requestedIdentity = {
+    id: event.id,
+    event_id: event.event_id,
+    slug: event.slug,
+    is_verified: event.is_verified,
+    verification_status: event.verification_status,
+    status: event.status,
+    lifecycle_status: event.lifecycle_status,
+    archive_status: event.archive_status,
+    public_visibility: event.public_visibility,
+    resale_listing_enabled: event.resale_listing_enabled
+  };
   const allCandidates = canonicalRegistry.getAllEvents().filter(e => e.event_id !== event.event_id);
   const dupMatch = EventDeduplicationService.findDuplicateCandidate(event, allCandidates);
   if (dupMatch && dupMatch.isMatch && dupMatch.canonicalEvent) {
-    event = EventDeduplicationService.mergeCanonicalPair(event, dupMatch.canonicalEvent);
+    event = { ...EventDeduplicationService.mergeCanonicalPair(event, dupMatch.canonicalEvent), ...requestedIdentity };
   }
   const resolvedDetailImg = EventVisualProvenanceService.resolveCatalogEventImageProvenance(event, event.metadata || {});
   event = { ...event, ...resolvedDetailImg, ...catalogPresentation(event) };
+  if (isPastOrArchived || isCancelled) {
+    event = { ...event, resale_listing_enabled: false };
+  }
 
   // Do not advertise inventory if the authoritative listing filters cannot run.
   let listings = [];
-  if (event.resale_listing_enabled) {
+  if (event.resale_listing_enabled && !isPastOrArchived && !isCancelled) {
     try { listings = ListingService.getActiveListings(event.event_id, now, { requireExplicitStock: true }); } catch (_) { /* fail closed */ }
   }
-  const related = canonicalRegistry.getAllEvents().filter(e => {
-    if (e.city !== event.city || e.event_id === event.event_id) return false;
-    if (!publicCatalogEvent(e, require('./CatalogHygienePolicy').getTodayWibIso(now))) return false;
-    if (!showAllOrPast) {
-      if (!EventTemporalLifecycleEngine.isEventUpcoming(e, now)) return false;
-      if (e.is_verified !== true || e.public_visibility === false || !['VERIFIED', 'PRIMARY_SOURCE_VERIFIED', 'PARTIALLY_VERIFIED'].includes(e.verification_status)) return false;
-      if (!Boolean(e.source_url && e.evidence_hash && e.verified_at)) return false;
-    }
+  const todayWib = hygiene.getTodayWibIso(now);
+  const eligibleUpcoming = canonicalRegistry.getAllEvents().filter(e => {
+    if (e.event_id === event.event_id || e.slug === event.slug) return false;
+    if (!publicCatalogEvent(e, todayWib)) return false;
+    if (!EventTemporalLifecycleEngine.isEventUpcoming(e, now)) return false;
+    if (e.is_verified !== true || e.public_visibility === false || !['VERIFIED', 'PRIMARY_SOURCE_VERIFIED', 'PARTIALLY_VERIFIED'].includes(e.verification_status)) return false;
+    if (!Boolean(e.source_url && e.evidence_hash && e.verified_at)) return false;
     return true;
   });
+  const sameCity = eligibleUpcoming.filter(e => String(e.city || '').toLowerCase() === String(event.city || '').toLowerCase());
+  const otherUpcoming = eligibleUpcoming.filter(e => String(e.city || '').toLowerCase() !== String(event.city || '').toLowerCase())
+    .sort((a, b) => (a.start_date || '9999-99-99').localeCompare(b.start_date || '9999-99-99'));
+  const related = [...sameCity, ...otherUpcoming].slice(0, 4);
 
   const html = EventSEOService.renderEventPageHtml(event, listings, related, locale, Boolean(req.user));
   res.vary('Cookie').set('Cache-Control', 'private, no-store').type('html').send(html);
@@ -469,9 +513,11 @@ function catalogPresentation(event, todayWib) {
   const image = EventVisualProvenanceService.resolveCatalogEventImageProvenance(event, event.metadata || {});
   const poster = merchandising.posterFields(image, event);
   const fallback = poster.image_origin_type === 'SVG_FALLBACK';
-  return { ...merchandising.controls(event, todayWib), ...poster, poster_url: poster.image_url, banner_url: poster.image_url,
+  return {
+    ...merchandising.controls(event, todayWib), ...poster, poster_url: poster.image_url, banner_url: poster.image_url,
     event_image: poster.image_url, thumbnail_url: poster.image_url, image_verified: !fallback,
-    is_fallback_image: fallback };
+    is_fallback_image: fallback
+  };
 }
 
 function deduplicateAndEnrichPublicEvents(events) {
@@ -766,8 +812,8 @@ router.get('/events', (req, res) => {
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <div>
               ${activeListings.length > 0 ?
-          `<div><span style="color:#34d399; font-weight:700; font-size:12px;"><i class="fa-solid fa-ticket"></i> ${esc(t('discovery.allInPrefix', locale))} ${formatCurrency(minAllInPrice || minPrice, locale)}</span> <span class="badge" style="font-size:10px; background:#15365B; color:#F3EBDD; border:1px solid rgba(203,213,225,0.25); padding:1px 6px;">${esc(minFulfillmentType === 'TIKUM_VENUE_PIC' ? t('discovery.tierPicShort', locale) : t('discovery.tierSelfShort', locale))}</span><div style="font-size:10.5px; color:#CBD5E1; margin-top:2px;">${esc(t('discovery.resaleTicketsSummary', locale).replace('{count}', String(activeListings.length)))}</div></div>` :
-          `<span style="color:#CBD5E1; font-size:12px;"><i class="fa-solid fa-ticket"></i> <span data-i18n="discovery.noResaleYet">${esc(t('discovery.noResaleYet', locale))}</span></span>`}
+        `<div><span style="color:#34d399; font-weight:700; font-size:12px;"><i class="fa-solid fa-ticket"></i> ${esc(t('discovery.allInPrefix', locale))} ${formatCurrency(minAllInPrice || minPrice, locale)}</span> <span class="badge" style="font-size:10px; background:#15365B; color:#F3EBDD; border:1px solid rgba(203,213,225,0.25); padding:1px 6px;">${esc(minFulfillmentType === 'TIKUM_VENUE_PIC' ? t('discovery.tierPicShort', locale) : t('discovery.tierSelfShort', locale))}</span><div style="font-size:10.5px; color:#CBD5E1; margin-top:2px;">${esc(t('discovery.resaleTicketsSummary', locale).replace('{count}', String(activeListings.length)))}</div></div>` :
+        `<span style="color:#CBD5E1; font-size:12px;"><i class="fa-solid fa-ticket"></i> <span data-i18n="discovery.noResaleYet">${esc(t('discovery.noResaleYet', locale))}</span></span>`}
               ${minFulfillmentType === 'TIKUM_VENUE_PIC' && !cov.isRegularPicArea ? `<p style="color:#CBD5E1; font-size:12px;"><a href="/terms#pic-coverage-heading" style="color:#F3EBDD;" data-i18n="picCoverage.eventNote">${esc(t('picCoverage.eventNote', locale))}</a></p>` : ''}
             </div>
             <div style="display:flex; gap:6px; align-items:center;">
@@ -1087,7 +1133,7 @@ router.get('/events', (req, res) => {
  * City Landing Page
  */
 router.get('/events/city/:city', (req, res) => {
-  res.redirect(`/events?city=${encodeURIComponent(req.params.city)}`);
+  res.redirect(301, `/events?city=${encodeURIComponent(req.params.city)}`);
 });
 
 /**
@@ -1095,7 +1141,7 @@ router.get('/events/city/:city', (req, res) => {
  * Category Landing Page
  */
 router.get('/events/category/:category', (req, res) => {
-  res.redirect(`/events?category=${encodeURIComponent(req.params.category)}`);
+  res.redirect(301, `/events?category=${encodeURIComponent(req.params.category)}`);
 });
 
 /**
@@ -1740,12 +1786,12 @@ async function mergeArchivedCatalogEvents(now = new Date()) {
     const repo = getCatalogRepository();
     if (repo && typeof repo.getArchivedEvents === 'function') {
       if (!repo.initialized && typeof repo.init === 'function') {
-        await repo.init().catch(() => {});
+        await repo.init().catch(() => { });
       }
       const rows = await repo.getArchivedEvents(now);
       if (Array.isArray(rows)) repoArchived = rows;
     }
-  } catch (_) {}
+  } catch (_) { }
 
   const byKey = new Map();
   for (const ev of registryEvents) {
@@ -1898,8 +1944,10 @@ async function handleGetArchivedEvents(req, res) {
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 24));
     const total_pages = Math.ceil(total / limit);
     const page = Math.max(1, Math.min(total_pages || 1, parseInt(req.query.page, 10) || 1));
-    return res.json({ success: true, total, page, limit, total_pages,
-      events: enrichedArchived.slice((page - 1) * limit, page * limit) });
+    return res.json({
+      success: true, total, page, limit, total_pages,
+      events: enrichedArchived.slice((page - 1) * limit, page * limit)
+    });
   }
   res.json({ success: true, total, events: enrichedArchived });
 }

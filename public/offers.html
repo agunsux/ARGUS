@@ -768,7 +768,7 @@
                 </div>
               </div>
               <div style="display: flex; justify-content: flex-end; gap: 8px;">
-                <a href="/pay/${offer.listing_id}" class="btn btn-success btn-sm">
+                <a href="${'/pay/' + encodeURIComponent(offer.listing_id)}" class="btn btn-success btn-sm">
                   <i class="fa-solid fa-credit-card"></i> ${_t('offers.btnPayNow', 'Bayar Sekarang (Harga Negosiasi)')}
                 </a>
               </div>
@@ -825,7 +825,7 @@
 
             ${isLimitReached && !isAccepted ? `
               <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px;">
-                <a href="/pay/${offer.listing_id}" class="btn btn-secondary btn-sm">
+                <a href="${'/pay/' + encodeURIComponent(offer.listing_id)}" class="btn btn-secondary btn-sm">
                   <i class="fa-solid fa-cart-shopping"></i> ${_t('offers.btnBuyNormal', 'Beli dengan Harga Normal ({price})').replace('{price}', _fmtIdr(offer.original_price))}
                 </a>
               </div>

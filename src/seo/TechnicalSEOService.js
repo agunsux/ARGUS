@@ -83,13 +83,12 @@ Sitemap: ${origin}/sitemap.xml
 
     const urls = [];
 
-    // 1. Core Static Pages
+    // 1. Core Static Pages (only canonical, indexable HTTP 200 URLs — no forms/auth/noindex routes)
     const staticPages = [
       { loc: '/', priority: '1.0', changefreq: 'daily' },
       { loc: '/events', priority: '0.9', changefreq: 'hourly' },
       { loc: '/past-events', priority: '0.7', changefreq: 'weekly' },
       { loc: '/offers', priority: '0.8', changefreq: 'daily' },
-      { loc: '/create', priority: '0.7', changefreq: 'monthly' },
       { loc: '/track', priority: '0.6', changefreq: 'daily' },
       { loc: '/about', priority: '0.7', changefreq: 'monthly' },
       { loc: '/fees', priority: '0.7', changefreq: 'weekly' },
@@ -100,7 +99,8 @@ Sitemap: ${origin}/sitemap.xml
       { loc: '/payment-flow', priority: '0.7', changefreq: 'monthly' },
       { loc: '/refund-policy', priority: '0.5', changefreq: 'monthly' },
       { loc: '/privacy', priority: '0.5', changefreq: 'monthly' },
-      { loc: '/contact', priority: '0.5', changefreq: 'monthly' }
+      { loc: '/contact', priority: '0.5', changefreq: 'monthly' },
+      { loc: '/surat-kuasa', priority: '0.7', changefreq: 'monthly' }
     ];
 
     for (const p of staticPages) {
@@ -112,13 +112,11 @@ Sitemap: ${origin}/sitemap.xml
       });
     }
 
-    // 2. Trust Authority Pages
+    // 2. Trust Authority Pages (omit aliases whose canonical points elsewhere)
     const trustPages = [
       { loc: '/how-it-works', priority: '0.8', changefreq: 'weekly' },
       { loc: '/buyer-protection', priority: '0.8', changefreq: 'weekly' },
-      { loc: '/panduan-pembeli', priority: '0.8', changefreq: 'weekly' },
       { loc: '/seller-protection', priority: '0.8', changefreq: 'weekly' },
-      { loc: '/panduan-penjual', priority: '0.8', changefreq: 'weekly' },
       { loc: '/ticket-verification', priority: '0.8', changefreq: 'weekly' },
       { loc: '/escrow', priority: '0.8', changefreq: 'weekly' },
       { loc: '/disputes', priority: '0.8', changefreq: 'weekly' }
@@ -133,8 +131,10 @@ Sitemap: ${origin}/sitemap.xml
       });
     }
 
-    // 3. Dynamic Canonical Events (P0 Gate: Only fully VERIFIED events enter sitemap)
+    // 3. Dynamic Canonical Events (Zero-contradiction: only verified, non-duplicate, non-cancelled, canonical slug URLs)
     try {
+      const { isDuplicateMergedRecord, SUPPRESSED_FALLBACK_IDS } = require('../discovery/CatalogHygienePolicy');
+      const { EventTemporalLifecycleEngine } = require('../discovery/EventTemporalLifecycleEngine');
       const rawEvents = typeof providers.getEvents === 'function' ? providers.getEvents() : canonicalRegistry.getAllEvents();
       const heroFallbacks = canonicalRegistry.getHeroEvents ? canonicalRegistry.getHeroEvents() : [];
       const eventMap = new Map();
@@ -147,24 +147,43 @@ Sitemap: ${origin}/sitemap.xml
         }
       }
       const events = Array.from(eventMap.values());
-      let eligibleCount = 0;
+      const byCanonicalIdentity = new Map();
       for (const ev of events) {
+        const id = String(ev.id || ev.event_id || '');
+        const statusUpper = String(ev.status || '').toUpperCase();
+        const lifecycleUpper = String(ev.lifecycle_status || '').toUpperCase();
+        const isExcludedStatus = ['CANCELLED', 'CANCELED', 'DIBATALKAN', 'POSTPONED', 'REJECTED', 'DUPLICATE_MERGED'].includes(statusUpper) ||
+          ['CANCELLED', 'CANCELED', 'DIBATALKAN', 'DUPLICATE_MERGED'].includes(lifecycleUpper);
         const isEligible = (ev.verification_status === 'VERIFIED' || ev.verification_status === 'PRIMARY_SOURCE_VERIFIED') &&
-                           ev.is_verified === true &&
-                           ev.status !== 'CANCELLED' &&
-                           ev.status !== 'POSTPONED' &&
-                           ev.slug;
-        if (isEligible) {
-          eligibleCount++;
-          const { EventTemporalLifecycleEngine } = require('../discovery/EventTemporalLifecycleEngine');
-          const isUpcoming = EventTemporalLifecycleEngine.isEventUpcoming(ev);
-          urls.push({
-            loc: `${origin}/events/${ev.slug}`,
-            lastmod: ev.updated_at ? ev.updated_at.substring(0, 10) : nowIso,
-            changefreq: isUpcoming ? 'daily' : 'monthly',
-            priority: isUpcoming ? '0.9' : '0.4'
-          });
-        }
+          ev.is_verified === true &&
+          ev.public_visibility !== false &&
+          !isExcludedStatus &&
+          !isDuplicateMergedRecord(ev) &&
+          !(id && SUPPRESSED_FALLBACK_IDS.has(id)) &&
+          Boolean(ev.slug);
+        if (!isEligible) continue;
+        // Collapse mirror records with identical title+date+city, preferring clean non-evt_ slug.
+        const normTitle = String(ev.canonical_name || ev.name || ev.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const normDate = String(ev.start_date || ev.date || '').slice(0, 10);
+        const normCity = String(ev.city || ev.venue_city || '').toLowerCase().trim();
+        const key = `${normTitle}|${normDate}|${normCity}`;
+        const prev = byCanonicalIdentity.get(key);
+        const rank = item => (String(item.slug).startsWith('evt_') ? 0 : 2) + (item.verification_status === 'PRIMARY_SOURCE_VERIFIED' ? 1 : 0);
+        if (!prev || rank(ev) > rank(prev)) byCanonicalIdentity.set(key, ev);
+      }
+      let eligibleCount = 0;
+      const seenEventSlugs = new Set();
+      for (const ev of byCanonicalIdentity.values()) {
+        if (seenEventSlugs.has(ev.slug)) continue;
+        seenEventSlugs.add(ev.slug);
+        eligibleCount++;
+        const isUpcoming = EventTemporalLifecycleEngine.isEventUpcoming(ev);
+        urls.push({
+          loc: `${origin}/events/${ev.slug}`,
+          lastmod: ev.updated_at ? ev.updated_at.substring(0, 10) : nowIso,
+          changefreq: isUpcoming ? 'daily' : 'monthly',
+          priority: isUpcoming ? '0.9' : '0.4'
+        });
       }
 
       if (eligibleCount === 0) {
@@ -175,7 +194,7 @@ Sitemap: ${origin}/sitemap.xml
           const sitemapFile = path.resolve(__dirname, '../../scripts/sitemap-snapshot.xml');
           if (fs.existsSync(sitemapFile)) {
             const sitemapXml = fs.readFileSync(sitemapFile, 'utf8');
-            const eventMatches = sitemapXml.match(/<loc>(https:\/\/tikum\.app\/events\/[^<]+)<\/loc>/g);
+            const eventMatches = sitemapXml.match(/<loc>(https:\/\/tikum\.app\/events\/[^<?]+)<\/loc>/g);
             if (eventMatches) {
               for (const em of eventMatches) {
                 const loc = em.replace(/<\/?loc>/g, '');
@@ -337,8 +356,16 @@ Sitemap: ${origin}/sitemap.xml
       } catch (e) {}
     }
 
-    // Render XML
-    const xmlEntries = urls.map(u => `  <url>
+    // Render XML (strict deduplication, canonical origin only, zero query strings)
+    const seenLocs = new Set();
+    const cleanUrls = urls.filter(u => {
+      if (!u || typeof u.loc !== 'string') return false;
+      if (!u.loc.startsWith(origin) || u.loc.includes('?')) return false;
+      if (seenLocs.has(u.loc)) return false;
+      seenLocs.add(u.loc);
+      return true;
+    });
+    const xmlEntries = cleanUrls.map(u => `  <url>
     <loc>${u.loc}</loc>
     <lastmod>${u.lastmod}</lastmod>
     <changefreq>${u.changefreq}</changefreq>
@@ -369,6 +396,7 @@ ${xmlEntries}
 
     return `
   <title>${title}</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta name="description" content="${description}">
   <meta name="robots" content="${robots}">
   <link rel="canonical" href="${canonicalUrl}">

@@ -128,7 +128,26 @@ function layout({ lang, title, head = '', body }) {
   return `<!doctype html><html lang="${lang}" data-storefront data-sidebar-parity><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)} · TIKUM</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">${themeScript}${drawerScript}<link rel="stylesheet" href="/css/tikum-tokens.css"><link rel="stylesheet" href="/css/header-shared.css"><link rel="stylesheet" href="/css/blog-studio.css"><link rel="alternate" type="application/rss+xml" href="${BASE}/blog/rss.xml">${styles}${head}</head><body class="blog-page">
 ${renderSidebarHeader(lang)}${body}${renderFooterHtml(lang)}${renderSharedFooterScripts()}</body></html>`;
 }
-function renderArticle(p, lang, events = [], preview = false) {
+function selectRelatedPosts(currentSlug, currentCategory, allPosts = [], limit = 4) {
+  const pool = (allPosts || []).filter(item => item && item.slug && item.slug !== currentSlug);
+  if (pool.length === 0) return [];
+  const sorted = pool.slice().sort((a, b) => (publication(b) || '').localeCompare(publication(a) || '') || a.slug.localeCompare(b.slug));
+  const picked = [];
+  const pickedSlugs = new Set();
+  const push = item => { if (item && !pickedSlugs.has(item.slug) && picked.length < limit) { picked.push(item); pickedSlugs.add(item.slug); } };
+  // Up to 2 same-category posts for topical relevance.
+  for (const item of sorted.filter(x => x.category === currentCategory)) {
+    if (picked.length >= Math.min(2, limit)) break;
+    push(item);
+  }
+  // Deterministic offset across all posts so every published article receives inbound links.
+  let hash = 0;
+  for (let i = 0; i < String(currentSlug).length; i++) hash = (hash * 31 + String(currentSlug).charCodeAt(i)) >>> 0;
+  const start = hash % sorted.length;
+  for (let i = 0; i < sorted.length && picked.length < limit; i++) push(sorted[(start + i) % sorted.length]);
+  return picked;
+}
+function renderArticle(p, lang, events = [], preview = false, relatedPosts = []) {
   const canonical = url(p.slug), title = escape(p.title), summary = escape(p.tldr);
   const crumbs = [{ name: 'TIKUM', item: `${BASE}/` }, { name: navName[lang], item: `${BASE}/blog` }, { name: p.title, item: canonical }];
   const faq = p.faq_json || [];
@@ -162,7 +181,8 @@ ${p.key_facts_json?.length ? `<section><h2>Yang perlu dicek</h2><div class="blog
 ${faq.length ? `<section><h2>Pertanyaan pembaca</h2>${faq.map(x => `<details><summary>${escape(x.question)}</summary><p>${escape(x.answer)}</p></details>`).join('')}</section>` : ''}
 <aside class="blog-note"><h2>Catatan Redaksi</h2><p>Panduan biaya dan kebijakan mengacu pada <a href="/terms">ketentuan resmi ${PUBLISHER}</a>. Simulasi bukan harga promotor atau janji bahwa pembayaran otomatis tersedia. Jadwal dan harga acara harus dicek di kanal resmi penyelenggara.</p></aside>
 ${events.length ? `<section><h2>Event Terkait</h2><div class="blog-grid">${events.map(e => `<div class="blog-card"><a href="/events/${encodeURIComponent(e.slug)}">${escape(e.canonical_name)}</a><p>${escape(e.venue_name)}, ${escape(e.city)}${e.start_date ? ` · ${date(e.start_date)}` : ''}</p></div>`).join('')}</div></section>` : ''}
-<p class="blog-actions"><a href="/events">Lihat katalog event →</a> <a href="/buyer-protection">Perlindungan pembeli →</a></p></article></main>` });
+${!preview && relatedPosts.length ? `<section class="blog-related" aria-label="Artikel Terkait"><h2>Artikel Terkait</h2><div class="blog-grid">${relatedPosts.slice(0, 4).map(r => `<article class="blog-card"><p class="blog-kicker">${escape(category(r))}</p><h3><a href="${pageLink(`/blog/${encodeURIComponent(r.slug)}`, lang)}">${escape(r.title)}</a></h3><p>${escape(r.tldr)}</p></article>`).join('')}</div></section>` : ''}
+<p class="blog-actions"><a href="/events">Lihat katalog event →</a> <a href="/cara-kerja">Cara kerja →</a> <a href="/surat-kuasa">Surat Kuasa →</a> <a href="/buyer-protection">Perlindungan pembeli →</a></p></article></main>` });
 }
 
 function editorialPosts(now = Date.now()) {
@@ -187,12 +207,21 @@ async function allPublic(store) {
 }
 const robots = () => `${['*', 'Googlebot', 'OAI-SearchBot', 'GPTBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended'].map(bot => `User-agent: ${bot}`).join('\n')}
 Allow: /
+Allow: /css/
+Allow: /js/
+Allow: /assets/
+Allow: /favicon.svg
+Allow: /payment-flow
 Disallow: /admin
 Disallow: /api/admin/
 Disallow: /api/cron/
 Disallow: /api/
+Disallow: /auth/
 Disallow: /uploads/
-Disallow: /pay
+Disallow: /pay$
+Disallow: /pay/
+Disallow: /pay?
+Disallow: /pay.html
 Disallow: /*?*q=
 Disallow: /*?*sort=
 Disallow: /*?*status=
@@ -258,15 +287,23 @@ function createPublicRouter(store = getBlogStore()) {
 <div class="blog-grid">${posts.slice((current - 1) * 12, current * 12).map(p => `<article class="blog-card" lang="${p.lang}"><p class="blog-kicker">${escape(category(p))}${p.featured ? ' / Pilihan redaksi' : ''}</p><h2><a href="${pageLink(`/blog/${encodeURIComponent(p.slug)}`, lang)}">${escape(p.title)}</a></h2><p>${escape(p.tldr)}</p><p class="blog-meta">${time(p)} · ${Math.max(1, Math.ceil(words(p.body_markdown) / 200))} menit baca</p></article>`).join('') || '<p>Tidak ada artikel yang cocok.</p>'}</div>
 <nav class="blog-actions" aria-label="Halaman blog">${current > 1 ? `<a href="${escape(pageUrl(current - 1))}">← Sebelumnya</a>` : ''}<span>${current} / ${pages}</span>${current < pages ? `<a href="${escape(pageUrl(current + 1))}">Berikutnya →</a>` : ''}</nav></main>` }));
   }));
+  router.get('/blog/panduan-lengkap-secondary-ticketing-di-indonesia', (_req, res) =>
+    res.redirect(301, '/blog/tiket-konser-resmi-vs-resale-apa-bedanya-dan-apa-yang-harus-dicek'));
   router.get(['/blog/:slug', '/guides/:slug'], (req, res, next) => page(req, res, next, async () => {
     const lang = resolveRequestLocale(req), slug = req.params.slug;
     res.set('Cache-Control', 'no-store');
     if (['author', 'editorial-standards', 'tentang-editorial'].includes(slug)) return next();
     const result = slugPattern.test(slug) ? await store.lookupSlug(slug) : {};
-    if (result.post) return res.send(renderArticle(result.post, lang, await store.related(result.post.related_event_slugs)));
+    if (result.post) {
+      const all = await allPublic(store).catch(() => []);
+      return res.send(renderArticle(result.post, lang, await store.related(result.post.related_event_slugs), false, selectRelatedPosts(result.post.slug, result.post.category, all, 4)));
+    }
     if (!result.exists) {
       const curated = editorialPosts().find(p => p.slug === slug);
-      if (curated) return res.send(renderArticle(curated, lang, await store.related(curated.related_event_slugs)));
+      if (curated) {
+        const all = await allPublic(store).catch(() => []);
+        return res.send(renderArticle(curated, lang, await store.related(curated.related_event_slugs), false, selectRelatedPosts(curated.slug, curated.category, all, 4)));
+      }
       const old = articleRepository.getArticleBySlug(slug);
       if (old && legacyArticles().some(p => p.slug === old.slug)) return next();
     }

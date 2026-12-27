@@ -44,7 +44,17 @@ const dbPromise = initializeDatabase().then(() => true).catch(err => {
   return false;
 });
 app.get('/api/health', createReadiness({ initialized: dbPromise }));
+app.get('/favicon.ico', (_req, res) => res.status(204).end());
 app.use('/uploads', (req, res) => res.sendStatus(404));
+
+// Prevent indexing of auth, account, transaction, and submission form surfaces.
+app.use((req, res, next) => {
+  const p = req.path || '';
+  if (/^\/(?:login|signup|register|account|profile|create|deal|pay|app|admin\/login)(?:\.html|\/|$)/i.test(p)) {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+  next();
+});
 
 // Ensure database tables are created before handling any request
 app.use(async (req, res, next) => {

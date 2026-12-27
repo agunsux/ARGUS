@@ -22,11 +22,11 @@ class InternalLinkingService {
     const category = (article.category || '').toLowerCase();
 
     // 1. Pillar Link: Every supporting article should link back to the pillar guide
-    if (slug !== 'panduan-lengkap-secondary-ticketing-di-indonesia') {
+    if (slug !== 'tiket-konser-resmi-vs-resale-apa-bedanya-dan-apa-yang-harus-dicek') {
       links.push({
         anchor: 'Panduan Lengkap Secondary Ticketing',
-        url: '/blog/panduan-lengkap-secondary-ticketing-di-indonesia',
-        title: 'Baca Panduan Lengkap Secondary Ticketing di Indonesia'
+        url: '/blog/tiket-konser-resmi-vs-resale-apa-bedanya-dan-apa-yang-harus-dicek',
+        title: 'Baca Panduan Tiket Konser Resmi vs Resale di Indonesia'
       });
     }
 
