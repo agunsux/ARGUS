@@ -99,6 +99,7 @@ router.get('/terms', (req, res) => {
 
 router.get(['/create', '/deal/create'], (req, res) => {
   const lang = resolveRequestLang(req);
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   res.vary('Cookie').type('html').send(createTemplate
     .replace('<html lang="id"', `<html lang="${lang}"`)
     .replace('<body>', req.user ? '<body data-auth="1">' : '<body data-auth="0">')
@@ -481,7 +482,7 @@ router.get(['/buyer-protection', '/panduan-pembeli', '/how-to-buy'], (req, res) 
     { q: bpEsc('faq4Q'), a: bpEsc('faq4A'), qKey: 'buyerProtectionPage.faq4Q', aKey: 'buyerProtectionPage.faq4A' }
   ];
 
-  const canonicalPath = req.path === '/buyer-protection' ? '/buyer-protection' : '/panduan-pembeli';
+  const canonicalPath = '/buyer-protection';
 
   const html = renderTrustLayout({
     lang,

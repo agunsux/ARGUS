@@ -33,9 +33,10 @@ function renderNavHeader(activeSection = '', locale = 'id') {
       { href: '/events', icon: 'fa-calendar-days', key: 'nav.events', label: 'Katalog Event', active: activeSection === 'events' },
       { href: '/venues', icon: 'fa-building', key: 'common.venue', label: 'Venue', active: activeSection === 'venues' },
       { href: '/cities', icon: 'fa-city', key: 'events.cityLabel', label: 'Kota', active: activeSection === 'cities' },
+      { href: '/artists', icon: 'fa-guitar', label: 'Artis', active: activeSection === 'artists' },
       { href: '/blog', icon: 'fa-newspaper', key: 'nav.blog', label: 'Panduan', active: activeSection === 'blog' },
       { href: '/how-it-works', icon: 'fa-circle-nodes', key: 'footer.how', label: 'Cara Kerja', active: activeSection === 'trust' },
-      { href: '/create', icon: 'fa-plus-circle', key: 'nav.sellTicket', label: 'Jual Tiket', cta: true }
+      { href: '/deal/create', icon: 'fa-plus-circle', key: 'nav.sellTicket', label: 'Jual Tiket', cta: true }
     ]
   });
 }
@@ -97,6 +98,13 @@ router.get('/venues', (req, res) => {
     <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:24px;">
       ${cardsHtml}
     </div>
+    <nav aria-label="Jelajah direktori" style="margin-top:32px; display:flex; flex-wrap:wrap; justify-content:center; gap:14px; font-size:14px;">
+      <a href="/cities" style="color:#38bdf8;">Daftar Kota</a>
+      <a href="/artists" style="color:#38bdf8;">Daftar Musisi &amp; Artis</a>
+      <a href="/promoters/apmi" style="color:#38bdf8;">Promotor APMI</a>
+      <a href="/cara-kerja" style="color:#38bdf8;">Cara Kerja</a>
+      <a href="/surat-kuasa" style="color:#38bdf8;">Surat Kuasa</a>
+    </nav>
   </main>
   ${renderFooterHtml(resolveRequestLocale(req))}
   ${renderSharedFooterScripts()}
