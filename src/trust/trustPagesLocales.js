@@ -334,7 +334,7 @@ const TRUST_PAGES_CONTENT = {
         { color: '#38bdf8', icon: 'fa-file-shield', title: 'Perlindungan dari Klaim Palsu Pembeli', body: 'Klaim pembeli hanya dapat diproses dengan bukti fisik penolakan turnstile resmi promotor atau verifikasi Event PIC. Pembeli tidak dapat membatalkan pesanan sepihak tanpa bukti sah.' }
       ],
       faqs: [
-        { q: 'Berapa lama waktu pencairan dana ke rekening bank penjual?', a: 'Setelah pembeli terverifikasi masuk atau melewati batas waktu pasca-acara (maksimal 24 jam setelah acara selesai), dana langsung ditransfer ke rekening bank penjual.' },
+        { q: 'Berapa lama waktu pencairan dana ke rekening bank penjual?', a: 'Pencairan normal diproses maksimal 3×24 jam hari kerja setelah Opsi A (konfirmasi masuk gerbang oleh PIC tanpa insiden) atau Opsi B (48 jam pasca-acara tanpa sengketa terbuka). Bila ada sengketa (DISPUTED), pencairan otomatis dibekukan selama pengumpulan bukti (maks. 5×24 jam kerja) dan investigasi manusia Maker-Checker (maks. 7–14 hari kerja sejak bukti lengkap).' },
         { q: 'Apakah penjual harus menyerahkan KTP fisik?', a: 'Sesuai protokol acara, jika tiket membutuhkan surat kuasa penukaran, penjual wajib menyediakan dokumen pendukung resmi yang aman.' }
       ]
     },
@@ -349,7 +349,7 @@ const TRUST_PAGES_CONTENT = {
         { color: '#38bdf8', icon: 'fa-file-shield', title: 'Protection Against Baseless Buyer Claims', body: 'Dispute claims require authentic turnstile rejection slips or on-site Event PIC verification. Buyers cannot cancel unilaterally without objective evidence.' }
       ],
       faqs: [
-        { q: 'How fast are seller proceeds disbursed?', a: 'Once entry is verified or the post-event review window elapses (maximum 24 hours post-event), funds are disbursed directly to your registered bank account.' },
+        { q: 'How fast are seller proceeds disbursed?', a: 'Normal payouts process within a maximum of 3×24 business hours after Option A (PIC gate-entry confirmation with zero incidents) or Option B (48 hours post-event with no open dispute). If DISPUTED, payout is frozen past 3×24 business hours during evidence collection (up to 5×24 business hours) and human Maker-Checker investigation (7–14 business days from complete evidence).' },
         { q: 'Do sellers have to provide physical national ID (KTP)?', a: 'When event promoters require power of attorney for wristband collection, sellers provide authorized encrypted delegation documents.' }
       ]
     },
@@ -364,7 +364,7 @@ const TRUST_PAGES_CONTENT = {
         { color: '#38bdf8', icon: 'fa-file-shield', title: 'Perlindungan Daripada Tuntutan Palsu Pembeli', body: 'Tuntutan pertikaian memerlukan bukti penolakan pengimbas pintu masuk rasmi atau pengesahan Event PIC. Pembeli tidak boleh membatalkan pesanan secara sebelah pihak tanpa bukti sah.' }
       ],
       faqs: [
-        { q: 'Berapa lamakah masa pembayaran ke akaun bank penjual?', a: 'Setelah kemasukan disahkan atau tetingkap semakan 24 jam pasca-acara tamat tanpa pertikaian, dana dipindahkan ke akaun bank berdaftar anda.' },
+        { q: 'Berapa lamakah masa pembayaran ke akaun bank penjual?', a: 'Pembayaran biasa diproses maksimum 3×24 jam hari bekerja selepas Pilihan A (pengesahan PIC tanpa insiden) atau Pilihan B (48 jam pasca-acara tanpa pertikaian). Jika DISPUTED, pembayaran dibekukan sepanjang pengumpulan bukti (maks. 5×24 jam bekerja) dan siasatan manusia Maker-Checker (7–14 hari bekerja).' },
         { q: 'Perlukah penjual menyerahkan kad pengenalan fizikal?', a: 'Apabila penganjur memerlukan surat kuasa penukaran gelang tangan, penjual menyediakan dokumen perwakilan disulitkan yang sah.' }
       ]
     },
@@ -379,7 +379,7 @@ const TRUST_PAGES_CONTENT = {
         { color: '#38bdf8', icon: 'fa-file-shield', title: 'Proteksyon Laban sa Walang Basehang Reklamo', body: 'Ang mga reklamo ng alitan ay nangangailangan ng opisyal na turnstile rejection evidence o beripikasyon ng Event PIC. Hindi makakapagkansela ang mamimili nang walang ebidensya.' }
       ],
       faqs: [
-        { q: 'Gaano kabilis ipinapadala ang kita ng nagbebenta?', a: 'Kapag nakumpirma ang pagpasok o lumipas ang 24-oras na review window nang walang reklamo, direkta itong ipinapadala sa iyong nakarehistrong bank account.' },
+        { q: 'Gaano kabilis ipinapadala ang kita ng nagbebenta?', a: 'Ang normal na payout ay pinoproseso nang hanggang 3×24 oras ng trabaho matapos ang Option A (kumpirmasyon ng PIC nang walang insidente) o Option B (48 oras pagkatapos ng event nang walang alitan). Kapag DISPUTED, naka-freeze ang payout habang kumukuha ng ebidensya (hanggang 5×24 oras ng trabaho) at imbestigasyon ng Maker-Checker (7–14 araw ng trabaho).' },
         { q: 'Kailangan bang ibigay ng nagbebenta ang pisikal na ID?', a: 'Kung humihingi ang organizer ng authorization letter para sa wristband pickup, nagbibigay lamang ang nagbebenta ng naka-encrypt na dokumento.' }
       ]
     },
@@ -394,7 +394,7 @@ const TRUST_PAGES_CONTENT = {
         { color: '#38bdf8', icon: 'fa-file-shield', title: 'การป้องกันการร้องเรียนเท็จจากผู้ซื้อ', body: 'คำร้องข้อพิพาทต้องมีหลักฐานการปฏิเสธจากเครื่องสแกนประตูทางเข้าจริงหรือการยืนยันจากเจ้าหน้าที่ Event PIC ผู้ซื้อไม่สามารถยกเลิกฝ่ายเดียวโดยไม่มีหลักฐานได้' }
       ],
       faqs: [
-        { q: 'ใช้เวลานานเท่าใดในการโอนเงินเข้าบัญชีธนาคารผู้ขาย?', a: 'เมื่อผู้ซื้อเข้างานสำเร็จหรือพ้นระยะเวลาตรวจสอบหลังจบงาน (ไม่เกิน 24 ชั่วโมงหลังจบงาน) เงินจะถูกโอนเข้าบัญชีธนาคารที่ลงทะเบียนไว้ทันที' },
+        { q: 'ใช้เวลานานเท่าใดในการโอนเงินเข้าบัญชีธนาคารผู้ขาย?', a: 'การจ่ายเงินปกติจะดำเนินการภายในไม่เกิน 3×24 ชั่วโมงทำการ หลังจากตัวเลือก A (Event PIC ยืนยันการเข้างานโดยไม่มีเหตุขัดข้อง) หรือตัวเลือก B (ครบ 48 ชั่วโมงหลังจบงานโดยไม่มีข้อพิพาท) หากมีสถานะ DISPUTED ยอดเงินจะถูกระงับระหว่างเก็บหลักฐาน (สูงสุด 5×24 ชั่วโมงทำการ) และตรวจสอบโดยเจ้าหน้าที่ Maker-Checker (7–14 วันทำการ)' },
         { q: 'ผู้ขายจำเป็นต้องส่งมอบบัตรประชาชนตัวจริงหรือไม่?', a: 'หากผู้จัดงานกำหนดให้ใช้หนังสือมอบอำนาจในการแลกสายรัดข้อมือ ผู้ขายจะส่งเฉพาะเอกสารมอบอำนาจที่เข้ารหัสอย่างปลอดภัยผ่านระบบเท่านั้น' }
       ]
     }
@@ -563,10 +563,10 @@ const TRUST_PAGES_CONTENT = {
       cards: [
         { color: '#ef4444', border: '#ef4444', icon: 'fa-triangle-exclamation', title: 'Kapan Dispute Dapat Diajukan?', body: 'Dispute dapat dibuka jika:<br>&bull; Barcode tiket ditolak turnstile dengan notifikasi "already used" / duplikat.<br>&bull; Kategori tiket tidak sesuai dengan apa yang dibeli.<br>&bull; Penjual tidak menyerahkan dokumen tiket sesuai batas waktu kesepakatan.' },
         { color: '#38bdf8', icon: 'fa-camera', title: 'Bukti yang Diperlukan (Evidence Bundle)', body: 'Pembeli wajib melampirkan foto/video layar scanner turnstile, slip penolakan gatekeeper, atau laporan berita acara bersama Event PIC Tikum di lokasi.' },
-        { color: '#10b981', icon: 'fa-scale-balanced', title: 'Keputusan Resolusi & Refund', body: 'Tim Trust Officer Tikum memvalidasi bukti dalam 1x24 jam. Jika dispute disetujui, dana yang ditahan dikembalikan penuh ke pembeli dan akun penjual dikenakan sanksi penangguhan permanen.' }
+        { color: '#10b981', icon: 'fa-scale-balanced', title: 'Pembekuan Dana, Investigasi & Keputusan', body: 'Begitu laporan dibuka, status menjadi DISPUTED dan pencairan otomatis dibekukan melewati 3×24 jam hari kerja. Pengumpulan bukti maksimal 5×24 jam kerja, dilanjutkan investigasi & keputusan manusia Maker-Checker (bukan mesin; PIC bertugas & penjual dilarang memutus sengketa miliknya) maksimal 7–14 hari kerja sejak bukti lengkap. Klaim sah menerima refund penuh/parsial melalui jalur resmi DOKU; klaim ditolak melepas dana maksimal 3×24 jam hari kerja.' }
       ],
       faqs: [
-        { q: 'Berapa lama proses penyelesaian dispute berlangsung?', a: 'Penyelidikan dispute turnstile di lokasi selesai dalam 1x24 jam setelah bukti lengkap diterima.' }
+        { q: 'Berapa lama proses penyelesaian dispute berlangsung?', a: 'Pengumpulan bukti maksimal 5×24 jam kerja, diikuti investigasi manusia Maker-Checker maksimal 7–14 hari kerja sejak bukti lengkap. Selama status DISPUTED, pencairan dana dibekukan melewati batas normal 3×24 jam hari kerja.' }
       ]
     },
     en: {
@@ -578,10 +578,10 @@ const TRUST_PAGES_CONTENT = {
       cards: [
         { color: '#ef4444', border: '#ef4444', icon: 'fa-triangle-exclamation', title: 'When Can a Dispute Be Opened?', body: 'A dispute can be initiated if:<br>&bull; The ticket barcode is rejected at the turnstile as "already scanned" or duplicate.<br>&bull; The ticket category differs from the purchased listing.<br>&bull; The seller fails to deliver required ticket credentials before the agreed deadline.' },
         { color: '#38bdf8', icon: 'fa-camera', title: 'Required Evidence Bundle', body: 'Buyers provide scanner error photos or videos, turnstile operator rejection slips, or an incident record with the on-site Tikum Event PIC.' },
-        { color: '#10b981', icon: 'fa-scale-balanced', title: 'Resolution Decision & Refund', body: 'Tikum Trust Officers evaluate evidence within 24 hours. Upon dispute approval, held funds are refunded in full to the buyer, and fraudulent seller accounts face permanent suspension.' }
+        { color: '#10b981', icon: 'fa-scale-balanced', title: 'Payout Freeze, Investigation & Decision', body: 'Once opened, status becomes DISPUTED and payout is frozen past the normal 3×24 business-hour SLA. Evidence collection runs up to 5×24 business hours, followed by human Maker-Checker review (never automated; assigned PIC and seller cannot decide their own dispute) within 7–14 business days of complete evidence. Valid claims receive full/partial refund via official DOKU rails; rejected claims release payout within 3×24 business hours.' }
       ],
       faqs: [
-        { q: 'How long does dispute investigation take?', a: 'Turnstile gate disputes are typically resolved within 24 hours of receiving complete evidence.' }
+        { q: 'How long does dispute investigation take?', a: 'Evidence collection takes up to 5×24 business hours, followed by human Maker-Checker investigation within 7–14 business days from complete evidence. Payout stays frozen while DISPUTED.' }
       ]
     },
     ms: {
@@ -593,10 +593,10 @@ const TRUST_PAGES_CONTENT = {
       cards: [
         { color: '#ef4444', border: '#ef4444', icon: 'fa-triangle-exclamation', title: 'Bilakah Pertikaian Boleh Dibuka?', body: 'Pertikaian boleh dimulakan jika:<br>&bull; Kod bar tiket ditolak di pintu masuk sebagai pendua.<br>&bull; Kategori tiket berbeza daripada penyenaraian yang dibeli.<br>&bull; Penjual gagal menghantar dokumen tiket sebelum tarikh akhir.' },
         { color: '#38bdf8', icon: 'fa-camera', title: 'Himpunan Bukti Diperlukan', body: 'Pembeli melampirkan foto atau video ralat pengimbas, slip penolakan pintu masuk, atau laporan insiden bersama Event PIC Tikum.' },
-        { color: '#10b981', icon: 'fa-scale-balanced', title: 'Keputusan & Bayaran Balik', body: 'Pegawai Amanah Tikum menilai bukti dalam 24 jam. Jika diluluskan, dana dipulangkan sepenuhnya kepada pembeli dan akaun penjual bermasalah digantung kekal.' }
+        { color: '#10b981', icon: 'fa-scale-balanced', title: 'Pembekuan, Siasatan & Keputusan', body: 'Apabila dibuka, status menjadi DISPUTED dan pembayaran dibekukan melepasi 3×24 jam hari bekerja. Pengumpulan bukti maks. 5×24 jam bekerja diikuti siasatan manusia Maker-Checker 7–14 hari bekerja. Tuntutan sah dibayar balik melalui saluran rasmi DOKU; tuntutan ditolak melepaskan bayaran dalam 3×24 jam hari bekerja.' }
       ],
       faqs: [
-        { q: 'Berapa lamakah siasatan pertikaian mengambil masa?', a: 'Pertikaian pintu masuk biasanya diselesaikan dalam tempoh 24 jam selepas bukti lengkap diterima.' }
+        { q: 'Berapa lamakah siasatan pertikaian mengambil masa?', a: 'Pengumpulan bukti maks. 5×24 jam bekerja dan siasatan manusia Maker-Checker 7–14 hari bekerja selepas bukti lengkap.' }
       ]
     },
     tl: {
@@ -608,10 +608,10 @@ const TRUST_PAGES_CONTENT = {
       cards: [
         { color: '#ef4444', border: '#ef4444', icon: 'fa-triangle-exclamation', title: 'Kailan Maaaring Magbukas ng Alitan?', body: 'Maaaring magbukas ng alitan kung:<br>&bull; Tinanggihan ang barcode sa turnstile bilang nagamit na o doble.<br>&bull; Iba ang kategorya ng tiket kumpara sa biniling listing.<br>&bull; Nabigo ang nagbebenta na ihatid ang tiket sa takdang oras.' },
         { color: '#38bdf8', icon: 'fa-camera', title: 'Kinakailangang Bundle ng Ebidensya', body: 'Magbibigay ang mamimili ng larawan o video ng error sa scanner, rejection slip, o ulat ng insidente kasama ang Event PIC.' },
-        { color: '#10b981', icon: 'fa-scale-balanced', title: 'Desisyon at Pagbabalik ng Bayad', body: 'Sinusuri ng Trust Officer ang ebidensya sa loob ng 24 oras. Kapag naaprubahan, ibinabalik nang buo ang bayad sa mamimili.' }
+        { color: '#10b981', icon: 'fa-scale-balanced', title: 'Pag-freeze, Imbestigasyon at Desisyon', body: 'Kapag nabuksan, nagiging DISPUTED ang status at naka-freeze ang payout lampas sa 3×24 oras ng trabaho. Hanggang 5×24 oras ng trabaho para sa ebidensya at 7–14 araw ng trabaho para sa human Maker-Checker review. Full/partial refund sa opisyal na DOKU rail kung balido, o release sa loob ng 3×24 oras ng trabaho kung tanggi.' }
       ],
       faqs: [
-        { q: 'Gaano katagal ang imbestigasyon ng alitan?', a: 'Karaniwang nareresolba ang mga alitan sa turnstile gate sa loob ng 24 oras matapos matanggap ang kumpletong ebidensya.' }
+        { q: 'Gaano katagal ang imbestigasyon ng alitan?', a: 'Hanggang 5×24 oras ng trabaho para sa ebidensya at 7–14 araw ng trabaho para sa human Maker-Checker review.' }
       ]
     },
     th: {
@@ -623,10 +623,10 @@ const TRUST_PAGES_CONTENT = {
       cards: [
         { color: '#ef4444', border: '#ef4444', icon: 'fa-triangle-exclamation', title: 'สามารถเปิดข้อพิพาทได้เมื่อใด?', body: 'สามารถเปิดข้อพิพาทได้เมื่อ:<br>&bull; บาร์โค้ดบัตรถูกเครื่องสแกนที่ประตูปฏิเสธว่าถูกใช้งานแล้วหรือซ้ำ<br>&bull; ประเภทบัตรไม่ตรงกับรายการที่สั่งซื้อ<br>&bull; ผู้ขายไม่ส่งมอบเอกสารบัตรภายในเวลาที่ตกลงกัน' },
         { color: '#38bdf8', icon: 'fa-camera', title: 'ชุดหลักฐานที่ต้องใช้ (Evidence Bundle)', body: 'ผู้ซื้อแนบภาพถ่ายหรือวิดีโอหน้าจอเครื่องสแกน ใบยืนยันการปฏิเสธจากเจ้าหน้าที่ประตู หรือบันทึกเหตุการณ์ร่วมกับ Event PIC หน้างาน' },
-        { color: '#10b981', icon: 'fa-scale-balanced', title: 'ผลการพิจารณาและการคืนเงิน', body: 'เจ้าหน้าที่ Trust Officer จะตรวจสอบหลักฐานภายใน 24 ชั่วโมง หากอนุมัติ เงินจะถูกคืนให้ผู้ซื้อเต็มจำนวนและระงับบัญชีผู้ขายที่กระทำผิดถาวร' }
+        { color: '#10b981', icon: 'fa-scale-balanced', title: 'การระงับยอดจ่าย การตรวจสอบ และคำตัดสิน', body: 'เมื่อเปิดข้อพิพาท สถานะจะเปลี่ยนเป็น DISPUTED และระงับการจ่ายเงินเกินกำหนดปกติ 3×24 ชั่วโมงทำการ เก็บหลักฐานสูงสุด 5×24 ชั่วโมงทำการ ตามด้วยการตรวจสอบโดยเจ้าหน้าที่ Maker-Checker (ไม่ใช่ระบบอัตโนมัติ) ภายใน 7–14 วันทำการ หากอนุมัติจะคืนเงินผ่านช่องทาง DOKU อย่างเป็นทางการ หรือปล่อยยอดภายใน 3×24 ชั่วโมงทำการหากถูกปฏิเสธ' }
       ],
       faqs: [
-        { q: 'การตรวจสอบข้อพิพาทใช้เวลานานเท่าใด?', a: 'ข้อพิพาทหน้าประตูทางเข้างานจะได้รับการตรวจสอบและตัดสินภายใน 24 ชั่วโมงหลังจากได้รับหลักฐานครบถ้วน' }
+        { q: 'การตรวจสอบข้อพิพาทใช้เวลานานเท่าใด?', a: 'เก็บหลักฐานสูงสุด 5×24 ชั่วโมงทำการ และตรวจสอบโดยเจ้าหน้าที่ Maker-Checker ภายใน 7–14 วันทำการหลังหลักฐานครบถ้วน' }
       ]
     }
   },
@@ -885,11 +885,11 @@ const TRUST_PAGES_CONTENT = {
       items: [
         { color: '#38bdf8', title: '1. Jaminan Keaslian & Hak Milik Tiket', body: 'Penjual menjamin bahwa tiket yang didaftarkan adalah tiket asli dari promotor resmi, sah untuk akses masuk ke venue, dimiliki langsung oleh penjual, dan tidak sedang didaftarkan atau dijual di tempat lain.' },
         { color: '#f59e0b', title: '2. Bukti Kepemilikan Wajib', body: 'Sebelum listing diaktifkan, penjual wajib mengunggah bukti e-voucher resmi, bukti invoice pembelian, dan nomor barcode/booking reference yang jelas untuk verifikasi tim operasional.' },
-        { color: '#10b981', title: '3. Jadwal Pencairan Dana Bersyarat', body: 'Dana hasil penjualan ditahan secara aman dalam sistem penahanan transaksi platform dan baru dapat dicairkan ke rekening bank penjual setelah acara selesai serta masa peninjauan sengketa gerbang 1x24 jam berlalu tanpa adanya laporan sengketa masuk.' },
+        { color: '#10b981', title: '3. Jadwal Pencairan Dana Bersyarat (3×24 Jam Hari Kerja)', body: 'Dana hasil penjualan ditahan dalam sistem penahanan transaksi platform dan dicairkan maksimal 3×24 jam hari kerja setelah Opsi A (konfirmasi masuk gerbang oleh PIC tanpa insiden) atau Opsi B (jendela pelaporan pasca-acara 48 jam berakhir tanpa sengketa terbuka). Bila berstatus DISPUTED, pencairan dibekukan hingga investigasi selesai.' },
         { color: '#f87171', border: '#ef4444', title: '4. Konsekuensi Pembatalan & Tiket Tidak Valid', body: 'Apabila penjual gagal menyerahkan tiket atau tiket terbukti tidak valid di gerbang acara, pembeli berhak menerima pengembalian dana penuh sesuai Kebijakan Refund, pencairan dana ke penjual dibatalkan (nol rupiah), akun penjual dapat diblokir permanen, dan penjual dapat dimintakan pertanggungjawaban ganti rugi sesuai ketentuan peraturan perundang-undangan yang berlaku (menunggu peninjauan legal).' }
       ],
       faqs: [
-        { q: 'Kapan dana hasil penjualan ditransfer ke rekening penjual?', a: 'Pencairan dana disetujui dan ditransfer setelah acara selesai dan masa peninjauan sengketa 1x24 jam berakhir tanpa klaim gagal masuk.' }
+        { q: 'Kapan dana hasil penjualan ditransfer ke rekening penjual?', a: 'Pencairan normal diproses maksimal 3×24 jam hari kerja setelah syarat Opsi A atau Opsi B (48 jam pasca-acara tanpa sengketa terbuka) terpenuhi. Jika berstatus DISPUTED, dana ditahan selama pengumpulan bukti (maks. 5×24 jam kerja) dan investigasi manusia Maker-Checker (7–14 hari kerja).' }
       ]
     },
     en: {
@@ -902,11 +902,11 @@ const TRUST_PAGES_CONTENT = {
       items: [
         { color: '#38bdf8', title: '1. Ticket Authenticity Warranty', body: 'Sellers explicitly warrant that each ticket listed is genuine, valid for event entry, owned by the seller, and unencumbered by prior redemptions or duplicate listings.' },
         { color: '#f59e0b', title: '2. Mandatory Ownership Evidence', body: 'Prior to approval, sellers must provide verifiable evidence: original ticketing confirmation, unredacted barcode identifiers, and seat assignment details.' },
-        { color: '#10b981', title: '3. Conditional Payout Schedule', body: 'Sales proceeds are held by the platform and disbursed to the seller after the event has concluded and a 24-hour review window has passed without turnstile gate disputes.' },
+        { color: '#10b981', title: '3. Conditional Payout Schedule (3×24 Business Hours)', body: 'Sales proceeds are held by the platform and disbursed within a maximum of 3×24 business hours after Option A (PIC gate-entry confirmation with zero incidents) or Option B (48-hour post-event reporting window closes with no open dispute). DISPUTED orders remain frozen until investigation completes.' },
         { color: '#f87171', border: '#ef4444', title: '4. Default & Invalid Ticket Consequences', body: 'If a seller fails to transfer a ticket or the ticket is proven invalid at the venue turnstile, the buyer is refunded in full under our Refund Policy, seller payout is cancelled (zero payout), the seller account may be permanently blocked, and the seller may be liable for damages under applicable law (pending legal review).' }
       ],
       faqs: [
-        { q: 'When do sellers receive payout after selling a ticket?', a: 'Payouts are approved and released following successful event entry and after a 24-hour dispute review window expires.' }
+        { q: 'When do sellers receive payout after selling a ticket?', a: 'Normal payouts process within a maximum of 3×24 business hours after Option A or Option B (48 hours post-event, no open dispute) completes. DISPUTED orders freeze during evidence collection (up to 5×24 business hours) and human Maker-Checker review (7–14 business days).' }
       ]
     },
     ms: {
@@ -1182,21 +1182,21 @@ const TRUST_PAGES_CONTENT = {
       ],
       releaseTitle: 'Syarat & Jadwal Pencairan Dana ke Penjual',
       releaseItems: [
-        '<strong>Syarat Pelepasan:</strong> Pencairan dana ke penjual hanya diproses setelah acara selesai diselenggarakan dan masa sanggah verifikasi gerbang 1x24 jam berakhir tanpa adanya laporan sengketa masuk dari pembeli.',
-        '<strong>Kecepatan Transfer:</strong> Dana yang disetujui dicairkan ditransfer ke rekening bank penjual terdaftar dalam waktu 1 (satu) hari kerja bank setelah verifikasi selesai.'
+        '<strong>Syarat Pelepasan:</strong> <strong>Opsi A</strong> (PIC mengonfirmasi pembeli masuk gerbang tanpa laporan insiden) atau <strong>Opsi B</strong> (jendela pelaporan pasca-acara 48 jam berakhir tanpa sengketa terbuka).',
+        '<strong>SLA Pencairan Normal:</strong> <strong>Maksimal 3×24 jam hari kerja</strong> setelah kondisi penyelesaian terpenuhi. Jika status berubah menjadi <code>DISPUTED</code>, pencairan otomatis dibekukan melewati batas 3×24 jam kerja.'
       ],
       refundTitle: 'Alur Pengembalian Dana & SLA Sengketa',
-      refundLead: 'Jika pesanan dibatalkan atau sengketa pembeli disetujui (misalnya tiket ditolak di gerbang turnstile acara dan diverifikasi bukti oleh Event PIC), fungsi <code style="color:#f43f5e;">FinancialLedger.recordRefund()</code> membalikkan pencatatan kewajiban penjual secara otomatis dan mengembalikan penuh dana ke instrumen pembayaran asal pembeli dalam 1-3 hari kerja.',
+      refundLead: 'Jika pesanan dibatalkan atau klaim sengketa sah disetujui melalui Maker-Checker manusia, fungsi <code style="color:#f43f5e;">FinancialLedger.recordRefund()</code> membalikkan pencatatan kewajiban penjual dan memproses refund penuh/parsial melalui jalur resmi DOKU.',
       refundItems: [
-        '<strong>Batas Pelaporan Sengketa:</strong> Maksimal 60 menit setelah gerbang venue dibuka atau selambatnya 1x24 jam setelah acara dimulai.',
-        '<strong>SLA Peninjauan Bukti:</strong> 1x24 hingga 2x48 jam kerja oleh Trust Officer TIKUM.',
-        '<strong>Eksekusi Pengembalian Dana:</strong> Dalam 1 hari kerja bank setelah persetujuan putusan sengketa.'
+        '<strong>Fase Pengumpulan Bukti:</strong> Maksimal <strong>5×24 jam kerja</strong> sejak status <code>DISPUTED</code> dibuka (bukti beli awal, log transfer resmi, foto/video ber-timestamp di gerbang venue, laporan PIC bila Opsi A, serta klarifikasi penjual).',
+        '<strong>Fase Investigasi &amp; Keputusan (Maker-Checker Manusia):</strong> Maksimal <strong>7–14 hari kerja</strong> sejak bukti lengkap (bukan mesin otomatis; PIC bertugas &amp; penjual dilarang memutus sengketa miliknya).',
+        '<strong>Eksekusi Akhir:</strong> Refund penuh/parsial via jalur resmi DOKU bila klaim sah, atau pelepasan dana maksimal <strong>3×24 jam hari kerja</strong> bila klaim ditolak.'
       ],
       regTitle: 'Catatan Kepatuhan & Regulasi',
       regBody: 'Proses pemeriksaan transaksi dan penyelesaian pembayaran oleh TIKUM dijalankan secara ketat melalui pencatatan buku besar administratif internal hingga verifikasi tiket selesai. Penerimaan pembayaran difasilitasi melalui mitra payment gateway resmi berizin Bank Indonesia sesuai regulasi yang berlaku.',
       faqs: [
-        { q: 'Apakah dana saya disimpan di rekening escrow bank?', a: 'Bukan. Dana dikelola dalam sistem pembukuan berpasangan internal platform (FinancialLedger) dan baru dicairkan ke penjual setelah acara selesai tanpa sengketa.' },
-        { q: 'Berapa lama proses pengembalian dana jika tiket bermasalah?', a: 'Setelah bukti kendala tiket di venue diverifikasi, dana dikembalikan penuh ke rekening/e-wallet pembeli dalam 1 hingga 3 hari kerja.' }
+        { q: 'Apakah dana saya disimpan di rekening escrow bank?', a: 'Bukan. Dana dikelola dalam sistem pembukuan berpasangan internal platform (FinancialLedger) dan baru dicairkan ke penjual maksimal 3×24 jam hari kerja setelah syarat penyelesaian terpenuhi tanpa sengketa.' },
+        { q: 'Berapa lama proses investigasi dan penyelesaian sengketa?', a: 'Selama status DISPUTED, pencairan dibekukan. Pengumpulan bukti maksimal 5×24 jam kerja, diikuti investigasi manusia Maker-Checker 7–14 hari kerja sejak bukti lengkap; refund diproses lewat jalur resmi DOKU atau dana dilepas maksimal 3×24 jam hari kerja bila klaim ditolak.' }
       ]
     },
     en: {
@@ -1222,21 +1222,21 @@ const TRUST_PAGES_CONTENT = {
       ],
       releaseTitle: 'Release Conditions & Timeline',
       releaseItems: [
-        '<strong>Release Trigger:</strong> Disbursement to the seller is only released after the event has taken place and a 24-hour turnstile dispute window has concluded with zero unaddressed buyer claims.',
-        '<strong>Disbursal Speed:</strong> Released payouts are transferred to the seller registered bank account within 1 (one) business day following verification.'
+        '<strong>Release Trigger:</strong> <strong>Option A</strong> (Event PIC confirms gate entry with zero incidents) or <strong>Option B</strong> (48-hour post-event reporting window closes with no open dispute).',
+        '<strong>Normal Payout SLA:</strong> <strong>Maximum 3×24 business hours</strong> after completion criteria are met. When <code>DISPUTED</code>, payout freezes automatically beyond the 3×24 business-hour SLA.'
       ],
       refundTitle: 'Refund Path & Dispute SLA',
-      refundLead: 'If an order is cancelled or a buyer dispute is upheld (e.g., turnstile rejection slip verified by Event PIC), <code style="color:#f43f5e;">FinancialLedger.recordRefund()</code> executes an atomic reversal of the seller payable liability and returns the funds in full to the buyer original payment method within 1-3 business days.',
+      refundLead: 'If an order is cancelled or a buyer dispute is upheld via human Maker-Checker review, <code style="color:#f43f5e;">FinancialLedger.recordRefund()</code> reverses the seller payable liability and initiates a full or partial refund through official DOKU rails.',
       refundItems: [
-        '<strong>Dispute Reporting Window:</strong> Within 60 minutes of venue gate opening or up to 24 hours post-event.',
-        '<strong>Evidence Review SLA:</strong> 24 to 48 hours for Trust Officer investigation.',
-        '<strong>Refund Execution:</strong> Within 1 business day of dispute approval.'
+        '<strong>Evidence Collection Phase:</strong> Up to <strong>5×24 business hours</strong> after <code>DISPUTED</code> opens (purchase proof, official transfer logs, timestamped gate photos/videos, PIC report for Option A, and seller response).',
+        '<strong>Investigation &amp; Decision (Human Maker-Checker):</strong> Up to <strong>7–14 business days</strong> from complete evidence (not automated; assigned PICs and sellers cannot decide their own disputes).',
+        '<strong>Final Execution:</strong> Full/partial refund via official DOKU rails if upheld, or seller payout release within <strong>3×24 business hours</strong> if rejected.'
       ],
       regTitle: 'Regulatory & Compliance Notice',
       regBody: 'Transaction verification and settlement processing by TIKUM operate strictly under internal double-entry administrative controls until ticket admission verification concludes. Fund collection and payment processing are facilitated through licensed payment gateway partners in compliance with Bank Indonesia regulations.',
       faqs: [
-        { q: 'Is my money held in a bank escrow account?', a: 'No. Funds are managed under internal platform-held accounting ledger controls (FinancialLedger) and disbursed to the seller only after successful event entry.' },
-        { q: 'How long does a refund take if a ticket fails?', a: 'Refunds are approved upon evidence verification and processed back to the original payment method within 1 to 3 business days.' }
+        { q: 'Is my money held in a bank escrow account?', a: 'No. Funds are managed under internal platform-held accounting ledger controls (FinancialLedger) and disbursed within a maximum of 3×24 business hours after completion criteria are satisfied without dispute.' },
+        { q: 'How long does dispute investigation take?', a: 'While DISPUTED, payout stays frozen. Evidence collection runs up to 5×24 business hours, followed by 7–14 business days for human Maker-Checker investigation from complete evidence.' }
       ]
     },
     ms: {
@@ -1262,21 +1262,21 @@ const TRUST_PAGES_CONTENT = {
       ],
       releaseTitle: 'Syarat & Garis Masa Pelepasan',
       releaseItems: [
-        '<strong>Syarat Pelepasan:</strong> Pembayaran penjual hanya dilepaskan selepas acara selesai dan tetingkap pertikaian 24 jam berakhir tanpa tuntutan.',
-        '<strong>Kelajuan Pemindahan:</strong> Dana dipindahkan ke akaun bank penjual dalam 1 hari bekerja selepas pengesahan.'
+        '<strong>Syarat Pelepasan:</strong> Pilihan A (pengesahan masuk oleh PIC tanpa insiden) atau Pilihan B (48 jam pasca-acara tanpa pertikaian terbuka).',
+        '<strong>SLA Pelepasan Biasa:</strong> Maksimum 3×24 jam hari bekerja. Jika <code>DISPUTED</code>, pelepasan dibekukan secara automatik.'
       ],
       refundTitle: 'Laluan Bayaran Balik & SLA Pertikaian',
-      refundLead: 'Jika pesanan dibatalkan atau pertikaian disahkan, <code style="color:#f43f5e;">FinancialLedger.recordRefund()</code> membalikkan liabiliti dan memulangkan dana dalam 1-3 hari bekerja.',
+      refundLead: 'Jika pesanan dibatalkan atau pertikaian disahkan melalui Maker-Checker manusia, <code style="color:#f43f5e;">FinancialLedger.recordRefund()</code> membalikkan liabiliti dan memproses bayaran balik melalui saluran rasmi DOKU.',
       refundItems: [
-        '<strong>Tempoh Laporan Pertikaian:</strong> Dalam 60 minit pembukaan pintu atau sehingga 24 jam pasca-acara.',
-        '<strong>SLA Semakan Bukti:</strong> 24 hingga 48 jam oleh Pegawai Amanah.',
-        '<strong>Pelaksanaan Bayaran Balik:</strong> Dalam 1 hari bekerja selepas kelulusan.'
+        '<strong>Pengumpulan Bukti:</strong> Maksimum 5×24 jam bekerja sejak <code>DISPUTED</code>.',
+        '<strong>Siasatan &amp; Keputusan (Maker-Checker Manusia):</strong> Maksimum 7–14 hari bekerja selepas bukti lengkap.',
+        '<strong>Pelaksanaan Akhir:</strong> Bayaran balik penuh/separa melalui saluran rasmi DOKU, atau pelepasan dalam 3×24 jam hari bekerja jika ditolak.'
       ],
       regTitle: 'Notis Pematuhan & Kawal Selia',
       regBody: 'Pemprosesan pembayaran difasilitasi melalui rakan gerbang pembayaran berlesen mengikut peraturan Bank Indonesia.',
       faqs: [
-        { q: 'Adakah wang saya disimpan di akaun escrow bank?', a: 'Tidak. Dana diurus dalam kawalan lejar perakaunan dalaman platform dan dilepaskan kepada penjual hanya selepas kemasukan berjaya.' },
-        { q: 'Berapa lamakah proses bayaran balik?', a: 'Setelah bukti disahkan, bayaran balik diproses ke kaedah pembayaran asal dalam 1 hingga 3 hari bekerja.' }
+        { q: 'Adakah wang saya disimpan di akaun escrow bank?', a: 'Tidak. Dana diurus dalam kawalan lejar perakaunan dalaman platform dan dilepaskan maksimum 3×24 jam hari bekerja selepas selesai tanpa pertikaian.' },
+        { q: 'Berapa lamakah proses siasatan pertikaian?', a: 'Pengumpulan bukti maks. 5×24 jam bekerja dan siasatan manusia Maker-Checker 7–14 hari bekerja selepas bukti lengkap.' }
       ]
     },
     tl: {
@@ -1302,21 +1302,21 @@ const TRUST_PAGES_CONTENT = {
       ],
       releaseTitle: 'Mga Kundisyon at Takdang Panahon ng Paglabas',
       releaseItems: [
-        '<strong>Paglabas ng Pondo:</strong> Ipinapadala lamang sa nagbebenta matapos ang kaganapan at 24-oras na dispute window.',
-        '<strong>Bilis ng Transfer:</strong> Sa loob ng 1 araw ng negosyo matapos ang beripikasyon.'
+        '<strong>Paglabas ng Pondo:</strong> Option A (kumpirmasyon ng PIC nang walang insidente) o Option B (48 oras pagkatapos ng event nang walang alitan).',
+        '<strong>Normal Payout SLA:</strong> Hanggang 3×24 oras ng trabaho. Kapag <code>DISPUTED</code>, awtomatikong naka-freeze ang payout.'
       ],
       refundTitle: 'Daloy ng Refund at Dispute SLA',
-      refundLead: 'Kapag nakansela ang order o naaprubahan ang alitan, ibinabalik ng <code style="color:#f43f5e;">FinancialLedger.recordRefund()</code> ang buong pondo sa loob ng 1-3 araw ng negosyo.',
+      refundLead: 'Kapag nakansela ang order o naaprubahan ang alitan sa human Maker-Checker review, ibinabalik ng <code style="color:#f43f5e;">FinancialLedger.recordRefund()</code> ang pondo sa opisyal na DOKU rail.',
       refundItems: [
-        '<strong>Oras ng Pag-uulat:</strong> Sa loob ng 60 minuto ng pagbubukas ng gate o hanggang 24 oras pagkatapos ng kaganapan.',
-        '<strong>Pagsusuri ng Ebidensya:</strong> 24 hanggang 48 oras ng Trust Officer.',
-        '<strong>Pagproseso ng Refund:</strong> Sa loob ng 1 araw ng negosyo matapos ang pag-apruba.'
+        '<strong>Pagkuha ng Ebidensya:</strong> Hanggang 5×24 oras ng trabaho.',
+        '<strong>Imbestigasyon (Maker-Checker):</strong> Hanggang 7–14 araw ng trabaho mula sa kumpletong ebidensya.',
+        '<strong>Pinal na Aksyon:</strong> Full/partial refund sa opisyal na DOKU rail o payout release sa loob ng 3×24 oras ng trabaho.'
       ],
       regTitle: 'Paunawa sa Pagsunod sa Regulasyon',
       regBody: 'Ang pagproseso ng bayad ay pinapadali sa pamamagitan ng mga lisensyadong payment gateway partner alinsunod sa mga regulasyon ng Bank Indonesia.',
       faqs: [
-        { q: 'Nakatago ba ang pera ko sa bank escrow account?', a: 'Hindi. Pinamamahalaan ang pondo sa panloob na accounting ledger ng platform at inilalabas lamang matapos ang matagumpay na pagpasok.' },
-        { q: 'Gaano katagal ang refund kung may problema sa tiket?', a: 'Ibinabalik sa orihinal na paraan ng pagbabayad sa loob ng 1 hanggang 3 araw ng negosyo matapos maberipika.' }
+        { q: 'Nakatago ba ang pera ko sa bank escrow account?', a: 'Hindi. Pinamamahalaan ang pondo sa panloob na accounting ledger ng platform (payout SLA hanggang 3×24 oras ng trabaho).' },
+        { q: 'Gaano katagal ang imbestigasyon ng alitan?', a: 'Hanggang 5×24 oras ng trabaho para sa ebidensya at 7–14 araw ng trabaho para sa human Maker-Checker review.' }
       ]
     },
     th: {
@@ -1342,21 +1342,21 @@ const TRUST_PAGES_CONTENT = {
       ],
       releaseTitle: 'เงื่อนไขและกำหนดเวลาการโอนเงินให้ผู้ขาย',
       releaseItems: [
-        '<strong>เงื่อนไขการโอนออก:</strong> เงินจะโอนให้ผู้ขายหลังจากงานอีเวนต์เสร็จสิ้นและพ้นช่วงตรวจสอบข้อพิพาท 24 ชั่วโมงโดยไม่มีคำร้องเรียน',
-        '<strong>ระยะเวลาโอนเงิน:</strong> ยอดที่อนุมัติแล้วจะโอนเข้าบัญชีธนาคารของผู้ขายภายใน 1 วันทำการธนาคารหลังการตรวจสอบ'
+        '<strong>เงื่อนไขการโอนออก:</strong> ตัวเลือก A (Event PIC ยืนยันการเข้างานโดยไม่มีเหตุขัดข้อง) หรือตัวเลือก B (ครบ 48 ชั่วโมงหลังจบงานโดยไม่มีข้อพิพาท)',
+        '<strong>ระยะเวลาโอนเงินปกติ:</strong> ไม่เกิน 3×24 ชั่วโมงทำการ หากมีสถานะ <code>DISPUTED</code> จะระงับการจ่ายเงินอัตโนมัติ'
       ],
       refundTitle: 'เส้นทางการคืนเงินและระยะเวลาดำเนินการ (SLA)',
-      refundLead: 'หากคำสั่งซื้อถูกยกเลิกหรือข้อพิพาทได้รับการอนุมัติ ฟังก์ชัน <code style="color:#f43f5e;">FinancialLedger.recordRefund()</code> จะกลับรายการบัญชีอัตโนมัติและคืนเงินเต็มจำนวนผ่านช่องทางเดิมภายใน 1-3 วันทำการ',
+      refundLead: 'หากคำสั่งซื้อถูกยกเลิกหรือข้อพิพาทได้รับการอนุมัติโดยเจ้าหน้าที่ Maker-Checker ฟังก์ชัน <code style="color:#f43f5e;">FinancialLedger.recordRefund()</code> จะคืนเงินผ่านช่องทาง DOKU อย่างเป็นทางการ',
       refundItems: [
-        '<strong>ระยะเวลาแจ้งข้อพิพาท:</strong> ภายใน 60 นาทีหลังประตูเปิด หรือไม่เกิน 24 ชั่วโมงหลังจบงาน',
-        '<strong>ระยะเวลาตรวจสอบหลักฐาน:</strong> 24 ถึง 48 ชั่วโมงโดยเจ้าหน้าที่ Trust Officer',
-        '<strong>การดำเนินการคืนเงิน:</strong> ภายใน 1 วันทำการหลังจากอนุมัติคำตัดสิน'
+        '<strong>การเก็บหลักฐาน:</strong> สูงสุด 5×24 ชั่วโมงทำการนับจากเปิดข้อพิพาท',
+        '<strong>การตรวจสอบและตัดสิน (Maker-Checker):</strong> สูงสุด 7–14 วันทำการนับจากหลักฐานครบถ้วน (ไม่ใช่ระบบอัตโนมัติ)',
+        '<strong>การดำเนินการขั้นสุดท้าย:</strong> คืนเงินเต็มจำนวนหรือบางส่วนผ่านช่องทาง DOKU หรือโอนจ่ายผู้ขายภายใน 3×24 ชั่วโมงทำการหากข้อพิพาทถูกปฏิเสธ'
       ],
       regTitle: 'หมายเหตุการปฏิบัติตามกฎระเบียบ',
       regBody: 'การรับชำระเงินดำเนินการผ่านพันธมิตร Payment Gateway ที่ได้รับอนุญาตตามกฎระเบียบของธนาคารกลางอินโดนีเซีย (Bank Indonesia)',
       faqs: [
-        { q: 'เงินของฉันถูกเก็บไว้ในบัญชีเอสโครว์ของธนาคารหรือไม่?', a: 'ไม่ใช่ เงินถูกบันทึกและควบคุมในระบบบัญชีคู่ภายในแพลตฟอร์มและจะโอนให้ผู้ขายเมื่อการเข้างานสำเร็จเท่านั้น' },
-        { q: 'ใช้เวลานานเท่าใดในการคืนเงินหากบัตรมีปัญหา?', a: 'หลังจากตรวจสอบหลักฐานแล้ว เงินจะถูกคืนเข้าช่องทางชำระเงินเดิมภายใน 1 ถึง 3 วันทำการ' }
+        { q: 'เงินของฉันถูกเก็บไว้ในบัญชีเอสโครว์ของธนาคารหรือไม่?', a: 'ไม่ใช่ เงินถูกบันทึกในระบบบัญชีคู่ภายในแพลตฟอร์ม และโอนให้ผู้ขายภายในไม่เกิน 3×24 ชั่วโมงทำการเมื่อเสร็จสิ้นโดยไม่มีข้อพิพาท' },
+        { q: 'การตรวจสอบข้อพิพาทใช้เวลานานเท่าใด?', a: 'เก็บหลักฐานสูงสุด 5×24 ชั่วโมงทำการ และตรวจสอบโดยเจ้าหน้าที่ Maker-Checker ภายใน 7–14 วันทำการหลังหลักฐานครบถ้วน' }
       ]
     }
   }
@@ -1369,7 +1369,7 @@ function getTrustCopy(section, lang) {
 const SINGLE_PATH_DISPUTE_MATRIX = {
   id: {
     heading: 'Kalau ada kendala, ini jalurnya',
-    subtitle: 'Setiap masalah punya alur penanganan yang pasti berdasarkan bukti transaksi, bukan sekadar diarahkan menghubungi admin.',
+    subtitle: 'Pencairan normal maks. 3×24 jam hari kerja (Opsi A konfirmasi PIC / Opsi B 48 jam pasca-acara tanpa sengketa). Saat DISPUTED, pencairan dibekukan melewati 3×24 jam kerja: bukti maks. 5×24 jam kerja, investigasi manusia Maker-Checker 7–14 hari kerja.',
     prelaunchNotice: 'Mode pra-peluncuran: pendaftaran tiket sudah dibuka, sementara transaksi pembayaran dan penahanan dana baru aktif setelah persetujuan mitra pembayaran berizin BI.',
     colScenario: 'Situasi / Kendala',
     colPath: 'Jalur Penanganan Tunggal',
@@ -1418,7 +1418,7 @@ const SINGLE_PATH_DISPUTE_MATRIX = {
   },
   en: {
     heading: 'If something goes wrong, here is the path',
-    subtitle: 'Every issue follows a clear evidence-based path — not just a vague prompt to message support.',
+    subtitle: 'Normal payout SLA is max 3×24 business hours (Option A PIC confirmation / Option B 48h post-event with no open dispute). When DISPUTED, payout freezes past 3×24 business hours: max 5×24 business hours evidence collection, 7–14 business days human Maker-Checker investigation.',
     prelaunchNotice: 'Pre-launch mode: ticket listing is open, while online payments and fund holding activate only after approval by our Bank Indonesia–licensed payment partner.',
     colScenario: 'Scenario',
     colPath: 'Single Resolution Path',

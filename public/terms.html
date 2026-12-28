@@ -178,9 +178,9 @@
 
       <!-- 13. Siklus Pesanan -->
       <div class="terms-section">
-        <h2>13. Siklus Pesanan (Order Lifecycle)</h2>
+        <h2>13. Siklus Pesanan &amp; SLA Pencairan (Order Lifecycle)</h2>
         <p>
-          Pesanan mengikuti mesin status terstruktur: <code class="mono">PENDING_PAYMENT</code> &rarr; <code class="mono">PAID</code> (Pembayaran Terkonfirmasi / Tertahan di Sistem Platform) &rarr; <code class="mono">ENTRY_CONFIRMED</code> (Verifikasi Serah Terima / Masuk Venue) &rarr; <code class="mono">SETTLED</code> (Penyelesaian Transaksi &amp; Pencairan ke Penjual).
+          Pesanan mengikuti mesin status terstruktur: <code class="mono">PENDING_PAYMENT</code> &rarr; <code class="mono">PAID</code> (Pembayaran Terkonfirmasi / Tertahan di Sistem Platform) &rarr; <code class="mono">ENTRY_CONFIRMED</code> (Verifikasi Serah Terima / Masuk Venue) &rarr; <code class="mono">SETTLED</code> (Pencairan ke Penjual). Pencairan normal diproses <strong>maksimal 3&times;24 jam hari kerja</strong> setelah <strong>Opsi A</strong> (Event PIC mengonfirmasi pembeli masuk gerbang tanpa insiden) atau <strong>Opsi B</strong> (jendela pelaporan pasca-acara 48 jam berakhir tanpa sengketa terbuka).
         </p>
       </div>
 
@@ -202,9 +202,9 @@
 
       <!-- 16. Penyelesaian Sengketa -->
       <div class="terms-section">
-        <h2>16. Penyelesaian Sengketa di Lokasi Venue</h2>
+        <h2>16. Penyelesaian Sengketa &amp; Investigasi</h2>
         <p>
-          Apabila tiket ditolak oleh turnstile scanner di gerbang acara, pembeli wajib segera melaporkan kendala kepada Event PIC di lokasi sebelum jam penutupan gerbang. Bukti foto investigasi gerbang akan menjadi dasar penerbitan putusan sengketa oleh Tim Resolusi Tikum.
+          Apabila tiket bermasalah atau ditolak di gerbang acara, segera laporkan kepada Event PIC di lokasi (Opsi A) atau dalam jendela pelaporan 48 jam pasca-acara (Opsi B). Begitu laporan dibuka, status berubah menjadi <code class="mono">DISPUTED</code> dan <strong>pencairan dana ke penjual otomatis dibekukan melewati batas 3&times;24 jam hari kerja</strong>. Fase pengumpulan bukti berlangsung maksimal <strong>5&times;24 jam kerja</strong>, dilanjutkan investigasi dan keputusan manusia (Maker&ndash;Checker, bukan mesin otomatis; Event PIC bertugas dan penjual dilarang memutus sengketa miliknya) maksimal <strong>7&ndash;14 hari kerja</strong> sejak bukti lengkap. Bila klaim sah, refund penuh/parsial diproses melalui jalur resmi DOKU; bila ditolak, dana dilepaskan ke penjual maksimal <strong>3&times;24 jam hari kerja</strong>.
         </p>
       </div>
 
@@ -414,9 +414,9 @@
 
         <!-- 13. Order Lifecycle -->
         <div class="terms-section">
-          <h2>13. Order Lifecycle State Machine</h2>
+          <h2>13. Order Lifecycle &amp; Payout SLA</h2>
           <p>
-            Orders transition through canonical states: <code class="mono">PENDING_PAYMENT</code> &rarr; <code class="mono">PAID</code> (Payment Confirmed / Platform Held) &rarr; <code class="mono">ENTRY_CONFIRMED</code> (Handover / Venue Entry Validated) &rarr; <code class="mono">SETTLED</code> (Payout Released to Seller).
+            Orders transition through canonical states: <code class="mono">PENDING_PAYMENT</code> &rarr; <code class="mono">PAID</code> (Payment Confirmed / Platform Held) &rarr; <code class="mono">ENTRY_CONFIRMED</code> (Handover / Venue Entry Validated) &rarr; <code class="mono">SETTLED</code> (Payout Released to Seller). Normal seller payout is processed within a <strong>maximum of 3&times;24 business hours</strong> after <strong>Option A</strong> (Event PIC confirms gate entry with zero incident reports) or <strong>Option B</strong> (the 48-hour post-event reporting window closes with no open dispute).
           </p>
         </div>
 
@@ -438,9 +438,9 @@
 
         <!-- 16. Disputes -->
         <div class="terms-section">
-          <h2>16. On-Site Venue Disputes</h2>
+          <h2>16. Dispute Resolution &amp; Investigation SLA</h2>
           <p>
-            In the event of gate scanner rejection, buyers must notify the on-site Event PIC immediately prior to gate closing. Investigation logs, photos, and gate reports form the evidentiary basis for dispute rulings issued by the Tikum Resolution Team.
+            If a ticket fails or is rejected at the venue gate, notify the on-site Event PIC (Option A) or submit a report within the 48-hour post-event window (Option B). Once opened, status becomes <code class="mono">DISPUTED</code> and <strong>seller payout is automatically frozen past the normal 3&times;24 business-hour SLA</strong>. Evidence collection runs up to <strong>5&times;24 business hours</strong>, followed by human Maker&ndash;Checker investigation (never automated; assigned PICs and sellers cannot decide their own disputes) within <strong>7&ndash;14 business days</strong> from complete evidence. Valid claims receive a full or partial refund via official DOKU rails; rejected claims release payout within <strong>3&times;24 business hours</strong>.
           </p>
         </div>
 

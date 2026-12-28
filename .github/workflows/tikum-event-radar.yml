@@ -3,14 +3,29 @@ name: TIKUM Event Radar Scanner
 on:
   schedule:
     - cron: '0 2 * * 2,5' # Tue & Fri 09:00 WIB (separate from 00:05 WIB archive & Mon/Thu 11:00 WIB BI FX)
+    - cron: '0 1 1 * *'   # Monthly catalog audit on day 1 at 08:00 WIB
   workflow_dispatch:
     inputs:
+      mode:
+        description: Scanner mode (weekly_radar or monthly_audit)
+        type: choice
+        options:
+          - weekly_radar
+          - monthly_audit
+        default: weekly_radar
+      region:
+        description: Target region scope (ID or ALL)
+        type: choice
+        options:
+          - ALL
+          - ID
+        default: ALL
       candidate_urls:
         description: Optional comma or newline separated HTTPS event URLs to verify
         type: string
         default: ''
       create_issue:
-        description: Create or update deduplicated ops-event-radar GitHub Issue
+        description: Create or update deduplicated catalog-radar GitHub Issue
         type: boolean
         default: false
 
@@ -39,12 +54,14 @@ jobs:
         id: radar
         env:
           CANDIDATE_URLS: ${{ inputs.candidate_urls }}
-          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
-          APIFY_IG_ACTOR_ID: ${{ vars.APIFY_IG_ACTOR_ID }}
           SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
           JINA_API_KEY: ${{ secrets.JINA_API_KEY }}
+          SCAN_MODE: ${{ github.event.schedule == '0 1 1 * *' && 'monthly_audit' || inputs.mode || 'weekly_radar' }}
+          SCAN_REGION: ${{ inputs.region || 'ALL' }}
         run: |
-          node scripts/ops/event_radar_scan.js \
+          node scripts/scan_upcoming_events.js \
+            --mode "${SCAN_MODE}" \
+            --region "${SCAN_REGION}" \
             --output-json /tmp/tikum-event-radar-candidates.json \
             --output-md /tmp/tikum-event-radar-summary.md
           cat /tmp/tikum-event-radar-summary.md >> "$GITHUB_STEP_SUMMARY"
@@ -71,9 +88,9 @@ jobs:
             const fs = require('node:fs');
             const summary = fs.readFileSync('/tmp/tikum-event-radar-summary.md', 'utf8');
             const report = JSON.parse(fs.readFileSync('/tmp/tikum-event-radar-candidates.json', 'utf8'));
-            const label = 'ops-event-radar';
+            const label = 'catalog-radar';
             const count = (report.summary?.new_candidates || 0) + (report.summary?.update_signals || 0);
-            const title = `[ops-event-radar] Event Candidates Review (${count} actionable | ${report.today_wib})`;
+            const title = `[catalog-radar] Event Candidates Review (${count} actionable | ${report.mode || 'weekly_radar'} | ${report.today_wib})`;
             const { owner, repo } = context.repo;
 
             try {

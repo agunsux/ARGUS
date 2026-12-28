@@ -192,14 +192,34 @@ function resolvePreservedTerminalReason(event) {
   return null;
 }
 
+const ARCHIVE_STRIP_METADATA_KEYS = Object.freeze([
+  'raw_observations',
+  'evidence_blobs',
+  'debug_logs',
+  'raw_payload',
+  'temp_logs'
+]);
+
+function stripArchivedMetadata(meta) {
+  const clean = meta && typeof meta === 'object' ? { ...meta } : {};
+  for (const key of ARCHIVE_STRIP_METADATA_KEYS) {
+    delete clean[key];
+  }
+  return clean;
+}
+
 function applyPastArchiveFieldsToRecord(record, { nowIso = new Date().toISOString(), archivedLifecycle = null } = {}) {
   if (!record || typeof record !== 'object') return record;
-  const resolvedLifecycle = (archivedLifecycle && PRESERVED_TERMINAL_REASON_SET.has(String(archivedLifecycle).toUpperCase()))
-    ? String(archivedLifecycle).toUpperCase()
+  const requestedLifecycle = archivedLifecycle ? String(archivedLifecycle).toUpperCase() : null;
+  const resolvedLifecycle = (requestedLifecycle && (PRESERVED_TERMINAL_REASON_SET.has(requestedLifecycle) || requestedLifecycle === 'ARCHIVED_WITH_OPEN_OPERATIONS'))
+    ? requestedLifecycle
     : (resolvePreservedTerminalReason(record) || 'PAST');
   const nextMeta = {
-    ...(record.metadata && typeof record.metadata === 'object' ? record.metadata : {}),
+    ...stripArchivedMetadata(record.metadata),
     status: resolvedLifecycle,
+    hero_page: false,
+    hero_approved: false,
+    resale_listing_enabled: false,
     auto_archived_at: nowIso,
     auto_archive_reason: 'WIB_DATE_PASSED',
     source_updated_at: nowIso
@@ -211,7 +231,10 @@ function applyPastArchiveFieldsToRecord(record, { nowIso = new Date().toISOStrin
   record.public_visibility = false;
   record.homepage_visibility = false;
   record.public_upcoming = false;
+  record.hero_page = false;
+  record.hero_approved = false;
   record.resale_enabled = false;
+  record.resale_listing_enabled = false;
   record.updated_at = nowIso;
   record.source_updated_at = nowIso;
   record.metadata = nextMeta;
@@ -349,6 +372,8 @@ function isArchivedOrPastRecord(record, todayWib = getTodayWibIso()) {
 module.exports = {
   TERMINAL_STATUSES,
   PRESERVED_TERMINAL_REASONS,
+  ARCHIVE_STRIP_METADATA_KEYS,
+  stripArchivedMetadata,
   isTerminalEvent,
   preserveTerminalStates,
   canTransitionStatus,

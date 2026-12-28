@@ -31,9 +31,16 @@
 .store-search{display:flex;width:min(100%,620px);gap:6px;background:var(--bg-surface);padding:6px;border-radius:15px}
 .store-search input{min-width:0;flex:1;min-height:48px;border:0;border-radius:9px;padding:0 10px;background:var(--bg-elevated);color:var(--text-primary);font:inherit}
 .store-search input::placeholder{color:var(--text-muted)}
-.store-filters{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:18px -4px 0;padding:4px}
+.store-cat-pills{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:18px -4px 0;padding:4px}
+.store-cat-pills::-webkit-scrollbar{display:none}
+.store-cat-pill{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.store-cat-pill:hover{background:var(--bg-elevated);border-color:var(--accent)}
+.store-cat-pill.is-active{background:var(--cta-aa);border-color:var(--cta-aa);color:var(--cta-ink)}
+.store-filters{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:10px -4px 0;padding:4px}
 .store-filters::-webkit-scrollbar{display:none}
 .store-filters select,.store-filters a,.store-footer select{flex:none;font:inherit;font-size:14px;padding:0 12px;min-height:44px;border:1px solid var(--border-subtle);border-radius:30px;background:var(--bg-surface);color:var(--text-primary);cursor:pointer}
+.store-badge.deal{background:#0f766e;color:#f0fdfa}
+.store-deal-price s{color:var(--text-muted);font-weight:400;margin-inline-start:6px;font-size:12.5px}
 .store-section{margin:clamp(24px,4vw,48px) 0}.store-section h2,.store-closing h2{font-size:clamp(1.65rem,3vw,2.6rem);margin-bottom:16px}.store-status{color:var(--text-muted)}
 .store-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .store-card{min-width:0;border-radius:16px;border:1px solid var(--border-subtle);overflow:hidden;display:block;background:var(--bg-surface);color:var(--text-primary);text-decoration:none}

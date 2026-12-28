@@ -253,9 +253,14 @@
         <div class="faq-item">
           <div class="faq-question">Kapan seller menerima settlement?</div>
           <div class="faq-answer">
-            Sesuai standar operasional Tikum, <strong>dana penjualan dicairkan ke rekening bank penjual setelah pembeli
-              terkonfirmasi menerima tiket / berhasil masuk acara</strong> atau selesainya masa waktu acara tanpa adanya
-            sengketa tiket yang diajukan oleh pembeli.
+            Sesuai SLA resmi Tikum, pencairan dana normal diproses <strong>maksimal 3&times;24 jam hari kerja</strong>
+            setelah kondisi penyelesaian terpenuhi: <strong>Opsi A (PIC-Assisted di Venue)</strong> setelah Event PIC
+            mengonfirmasi pembeli berhasil masuk gerbang tanpa laporan insiden, atau <strong>Opsi B (Transfer Mandiri
+            tanpa PIC)</strong> setelah jendela pelaporan pasca-acara (<strong>48 jam</strong>) berakhir tanpa sengketa
+            terbuka. Jika laporan kendala dibuka, status berubah menjadi <code class="mono">DISPUTED</code> dan
+            pencairan otomatis dibekukan melewati batas 3&times;24 jam hari kerja selama masa pengumpulan bukti
+            (maks. <strong>5&times;24 jam kerja</strong>) dan investigasi manusia Maker&ndash;Checker (maks.
+            <strong>7&ndash;14 hari kerja</strong> sejak bukti lengkap).
           </div>
         </div>
       </section>
@@ -544,8 +549,14 @@
         <div class="faq-item">
           <div class="faq-question">When do sellers receive payout settlement?</div>
           <div class="faq-answer">
-            Funds are remitted to the seller's verified bank account after ticket handover or venue admission is
-            confirmed without active dispute.
+            Under Tikum's official payout SLA, normal settlement is disbursed within a <strong>maximum of 3&times;24
+            business hours</strong> once completion criteria are met: <strong>Option A (PIC-Assisted at Venue)</strong>
+            after the Event PIC confirms gate entry with zero incident reports, or <strong>Option B (Self-Transfer
+            without PIC)</strong> after the <strong>48-hour post-event reporting window</strong> closes with no open
+            dispute. If an issue is reported, status moves to <code class="mono">DISPUTED</code> and payout is frozen
+            beyond the 3&times;24 business-hour SLA during evidence collection (up to <strong>5&times;24 business
+            hours</strong>) and human Maker&ndash;Checker investigation (up to <strong>7&ndash;14 business days</strong>
+            once evidence is complete).
           </div>
         </div>
       </section>
@@ -652,8 +663,12 @@
         <div class="faq-item">
           <div class="faq-question">How long does a refund take to process?</div>
           <div class="faq-answer">
-            Approved refunds are remitted to the original payment method within 1 to 3 business days via licensed
-            payment rails.
+            Once a dispute is opened (<code class="mono">DISPUTED</code>), payout is frozen past the normal 3&times;24
+            business-hour SLA. Evidence collection takes up to <strong>5&times;24 business hours</strong>, followed by
+            human Maker&ndash;Checker investigation (<strong>7&ndash;14 business days</strong> from complete evidence;
+            the assigned PIC and seller cannot decide their own dispute). Approved claims receive a full or partial
+            refund via the official DOKU rail; rejected claims release seller payout within <strong>3&times;24 business
+            hours</strong>.
           </div>
         </div>
       </section>

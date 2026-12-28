@@ -478,7 +478,7 @@ async function verifyPosterImage(imageCandidates, sourceUrl, { fetchImpl = globa
         method: 'HEAD',
         fetchImpl,
         lookupImpl,
-        timeoutMs: 10000,
+        timeoutMs: 5000,
         maxBytes: 0,
         headers: { accept: 'image/*' }
       });
@@ -488,7 +488,7 @@ async function verifyPosterImage(imageCandidates, sourceUrl, { fetchImpl = globa
           method: 'GET',
           fetchImpl,
           lookupImpl,
-          timeoutMs: 10000,
+          timeoutMs: 5000,
           maxBytes: 0,
           headers: { accept: 'image/*', range: 'bytes=0-63' }
         });

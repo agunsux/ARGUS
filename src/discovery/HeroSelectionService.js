@@ -52,11 +52,17 @@ class HeroSelectionService {
       }
     }
 
-    // Sort by deterministic ranking score descending
-    qualifiedCandidates.sort((a, b) => b.score - a.score);
+    // Sort deterministically: (a) SOLD_OUT+ACTIVE_JAKARTA, (b) PARTIAL_SOLD_OUT_HIGH_DEMAND+ACTIVE_JAKARTA,
+    // (c) SOLD_OUT regional, (d) other high demand; tie-break nearest date above H+7.
+    qualifiedCandidates.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      const dateA = hygiene.getEligibleShowDates(a.event, hygiene.getTodayWibIso(now))[0] || a.event.start_date || a.event.date || '9999-99-99';
+      const dateB = hygiene.getEligibleShowDates(b.event, hygiene.getTodayWibIso(now))[0] || b.event.start_date || b.event.date || '9999-99-99';
+      return dateA.localeCompare(dateB) || String(a.event.id || a.event.event_id || '').localeCompare(String(b.event.id || b.event.event_id || ''));
+    });
 
-    // Extract top 2 heroes for spotlight grid
-    const selected = qualifiedCandidates.slice(0, 2).map((item, idx) => {
+    // Extract up to 6 top heroes for spotlight grid
+    const selected = qualifiedCandidates.slice(0, 6).map((item, idx) => {
       const ev = item.event;
       return this.formatHeroCard(ev, {
         isPrimary: idx === 0, todayWib: hygiene.getTodayWibIso(now),
@@ -131,52 +137,22 @@ class HeroSelectionService {
     }
 
 
-    // --- Scoring Calculation ---
-    let score = 100;
-    const rationales = [];
+    // Deterministic Demand Ranking:
+    // (a) SOLD_OUT + ACTIVE_JAKARTA (4000)
+    // (b) PARTIAL_SOLD_OUT_HIGH_DEMAND + ACTIVE_JAKARTA (3000)
+    // (c) SOLD_OUT regional (2000)
+    // (d) other high-demand / approved hero (1000)
+    // Tie-breaker: nearest date above H+7 (handled in sort).
+    const rankScore = this.computeDemandRankScore(event);
+    const rationales = [rankScore.label];
+    const score = rankScore.score;
 
-    const titleLower = (event.title || event.name || event.canonical_name || '').toLowerCase();
-    const artistLower = Array.isArray(event.artists)
-      ? event.artists.join(' ').toLowerCase()
-      : (event.artist || '').toLowerCase();
-
-    // Priority 1: High-demand Stadium K-Pop Tours (BTS marquee)
-    if (titleLower.includes('bts') || artistLower.includes('bts') || titleLower.includes('arirang')) {
-      score += 2000;
-      rationales.push('BTS World Tour marquee stadium concert (First Choice candidate)');
-    } else if (titleLower.includes('bigbang') || artistLower.includes('bigbang') || titleLower.includes('cosmos')) {
-      score += 1950;
-      rationales.push('BIGBANG 2026–27 World Tour headline act (Second Choice candidate)');
-    } else if (titleLower.includes('morgan jay') || artistLower.includes('morgan jay') || titleLower.includes('goofy guy')) {
-      score += 1900;
-      rationales.push('Morgan Jay: The Goofy Guy Tour Jakarta (Third Choice candidate)');
-    } else if (titleLower.includes('enhypen') || artistLower.includes('enhypen')) {
-      score += 1500;
-      rationales.push('ENHYPEN stadium tour headline act');
-    } else if (titleLower.includes('nassar') || artistLower.includes('nassar')) {
-      score += 1200;
-      rationales.push('King Nassar verified national concert (Istora Senayan)');
-    } else if (titleLower.includes('dwp') || titleLower.includes('djakarta warehouse')) {
-      score += 800;
-      rationales.push('Major international festival (DWP)');
-    } else {
-      score += 500;
-      rationales.push('Verified qualifying concert');
-    }
-
-    // Priority 2: Proximity within 90 days
     const eventDate = new Date(event.start_date || event.date);
-    const diffDays = Math.max(0, Math.round((eventDate.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)));
-    if (diffDays <= 90) {
-      score += Math.max(0, 90 - diffDays); // Closer events get slight boost
+    const diffDays = Number.isFinite(eventDate.getTime())
+      ? Math.max(0, Math.round((eventDate.getTime() - now.getTime()) / (24 * 60 * 60 * 1000)))
+      : null;
+    if (diffDays !== null && diffDays <= 90) {
       rationales.push(`Scheduled within ${diffDays} days`);
-    }
-
-    // Priority 3: Stadium Venue Bonus
-    const venueLower = (event.venue_name || event.venue || '').toLowerCase();
-    if (venueLower.includes('bung karno') || venueLower.includes('gbk') || venueLower.includes('jis') || venueLower.includes('stadium')) {
-      score += 100;
-      rationales.push('Major stadium venue');
     }
 
     return {
@@ -184,6 +160,74 @@ class HeroSelectionService {
       score,
       rationale: rationales.join(' • ')
     };
+  }
+
+  /**
+   * Computes deterministic high-demand ranking tier for spotlight placement.
+   */
+  static computeDemandRankScore(event) {
+    const data = { ...(event?.metadata || {}), ...(event || {}) };
+    const ticketStatus = String(data.ticket_status || data.official_ticket_status || '').toUpperCase();
+    const pic = String(data.pic_coverage_status || '').toUpperCase();
+    const isSoldOut = ticketStatus === 'SOLD_OUT';
+    const isPartialHigh = ticketStatus === 'PARTIAL_SOLD_OUT_HIGH_DEMAND';
+    const isActiveJakarta = pic === 'ACTIVE_JAKARTA';
+
+    if (isSoldOut && isActiveJakarta) {
+      return { score: 4000, label: 'SOLD_OUT + ACTIVE_JAKARTA PIC' };
+    }
+    if (isPartialHigh && isActiveJakarta) {
+      return { score: 3000, label: 'PARTIAL_SOLD_OUT_HIGH_DEMAND + ACTIVE_JAKARTA PIC' };
+    }
+    if (isSoldOut) {
+      return { score: 2000, label: 'SOLD_OUT regional' };
+    }
+    return { score: 1000, label: 'High demand / hero spotlight candidate' };
+  }
+
+  /**
+   * Ranks up to `limit` (default 6) high-demand / sold-out spotlight events for the storefront Hero slot.
+   * Strictly enforces event_date >= H+7 WIB and rejects NON_TRANSFERABLE_ID_LOCK.
+   * Does not claim resale/hero_page approval unless merchandising controls allow it.
+   */
+  static rankSpotlightEvents(events = [], asOfDate = new Date(), { limit = 6 } = {}) {
+    const now = (asOfDate instanceof Date) ? asOfDate : new Date(asOfDate);
+    const todayWib = hygiene.getTodayWibIso(now);
+    const maxItems = Math.max(1, Math.min(6, Number(limit) || 6));
+
+    const eligible = [];
+    for (const ev of (Array.isArray(events) ? events : [])) {
+      if (!ev || typeof ev !== 'object') continue;
+      if (hygiene.isTerminalEvent(ev)) continue;
+      if (!hygiene.isPublicWindowEvent(ev, todayWib)) continue;
+      const data = { ...(ev.metadata || {}), ...ev };
+      const transfer = String(data.transfer_policy || '').toUpperCase();
+      if (transfer === 'NON_TRANSFERABLE_ID_LOCK') continue;
+
+      const ticketStatus = String(data.ticket_status || data.official_ticket_status || '').toUpperCase();
+      const isDemandSignal = ticketStatus === 'SOLD_OUT' ||
+        ticketStatus === 'PARTIAL_SOLD_OUT_HIGH_DEMAND' ||
+        data.high_demand === true ||
+        data.routing_bucket === 'HERO_PAGE';
+      if (!isDemandSignal) continue;
+
+      const rank = this.computeDemandRankScore(ev);
+      const nearestDate = hygiene.getEligibleShowDates(ev, todayWib)[0] || ev.start_date || ev.date || '9999-99-99';
+      eligible.push({ event: ev, score: rank.score, rationale: rank.label, nearestDate });
+    }
+
+    eligible.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return a.nearestDate.localeCompare(b.nearestDate) ||
+        String(a.event.slug || a.event.id || '').localeCompare(String(b.event.slug || b.event.id || ''));
+    });
+
+    return eligible.slice(0, maxItems).map((item, idx) => ({
+      ...item.event,
+      spotlight_rank: idx + 1,
+      spotlight_score: item.score,
+      spotlight_rationale: item.rationale
+    }));
   }
 
   /**

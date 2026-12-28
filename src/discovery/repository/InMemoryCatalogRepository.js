@@ -134,36 +134,24 @@ class InMemoryCatalogRepository extends CatalogRepository {
 
     const nowIso = new Date().toISOString();
     const archivedRecords = [];
+    const { EventTemporalLifecycleEngine } = require('../EventTemporalLifecycleEngine');
     for (const { row } of candidates) {
       const preservedReason = hygiene.resolvePreservedTerminalReason(row);
-      const nextLifecycle = preservedReason || 'PAST';
-      const updated = {
-        ...row,
-        lifecycle_status: nextLifecycle,
-        status: nextLifecycle,
-        archive_status: 'ARCHIVED',
-        archived_at: row.archived_at || nowIso,
-        public_visibility: false,
-        homepage_visibility: false,
-        public_upcoming: false,
-        resale_enabled: false,
-        updated_at: nowIso,
-        source_updated_at: nowIso,
-        metadata: {
-          ...(row.metadata && typeof row.metadata === 'object' ? row.metadata : {}),
-          status: nextLifecycle,
-          auto_archived_at: nowIso,
-          auto_archive_reason: 'WIB_DATE_PASSED',
-          source_updated_at: nowIso
-        }
-      };
+      let hasOpenOps = false;
+      try {
+        hasOpenOps = Boolean(EventTemporalLifecycleEngine.hasOpenPostEventOperations(row.id));
+      } catch (_) {}
+      const nextLifecycle = preservedReason || (hasOpenOps ? 'ARCHIVED_WITH_OPEN_OPERATIONS' : 'PAST');
+      const updated = { ...row };
+      hygiene.applyPastArchiveFieldsToRecord(updated, { nowIso, archivedLifecycle: nextLifecycle });
       this.events.set(updated.id, updated);
       archivedRecords.push({
         id: updated.id,
         canonical_name: updated.canonical_name || updated.title || updated.name || updated.id,
         start_date: updated.start_date || null,
         lifecycle_status: updated.lifecycle_status,
-        archive_status: updated.archive_status
+        archive_status: updated.archive_status,
+        has_open_operations: hasOpenOps
       });
     }
 

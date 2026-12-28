@@ -96,17 +96,18 @@
 
       <h3 style="font-size: 16px; color: #fff; margin-bottom: 10px;">4. Alur &amp; Prosedur Pengajuan Sengketa (Dispute Resolution Procedure)</h3>
       <p style="color: var(--text-muted); margin-bottom: 12px;">
-        Jika terjadi kendala tiket di lokasi acara:
+        Jika terjadi kendala tiket:
       </p>
       <ol style="color: var(--text-muted); margin-left: 20px; margin-bottom: 18px;">
-        <li>Pembeli wajib segera melapor kepada <strong>Event PIC Tikum</strong> yang bertugas di pintu gerbang venue paling lambat 60 menit setelah gerbang acara dibuka.</li>
-        <li>Event PIC akan melakukan pemeriksaan verifikasi, mendampingi pengecekan barcode di helpdesk turnstile, dan mengunggah foto bukti penolakan gerbang.</li>
-        <li>Tim Resolusi Tikum memeriksa berkas sengketa (<code class="mono" style="color: var(--cyan);">dispute</code>) dan menerbitkan putusan <code class="mono" style="color: #34d399;">REFUND_BUYER</code> secara objektif berdasarkan bukti audit.</li>
+        <li><strong>Opsi A (PIC-Assisted di Venue):</strong> Laporkan segera ke Event PIC di Titik Kumpul venue agar kendala terdokumentasi langsung di lokasi. <strong>Opsi B (Transfer Mandiri tanpa PIC):</strong> Ajukan laporan dalam jendela pelaporan pasca-acara <strong>48 jam</strong>.</li>
+        <li>Begitu laporan dibuka, status berubah menjadi <code class="mono" style="color: var(--cyan);">DISPUTED</code> dan <strong>pencairan dana ke penjual otomatis dibekukan melewati batas 3&times;24 jam hari kerja</strong>.</li>
+        <li><strong>Pengumpulan Bukti (maks. 5&times;24 jam kerja):</strong> Bukti pembelian awal, log transfer resmi, foto/video ber-timestamp di gerbang venue, laporan PIC (bila Opsi A), serta klarifikasi penjual.</li>
+        <li><strong>Investigasi &amp; Keputusan Manusia (Maker&ndash;Checker, maks. 7&ndash;14 hari kerja sejak bukti lengkap):</strong> Bukan keputusan mesin otomatis; Event PIC bertugas dan penjual dilarang memutus sengketa miliknya.</li>
       </ol>
 
-      <h3 style="font-size: 16px; color: #fff; margin-bottom: 10px;">5. Mekanisme &amp; Durasi Pencairan Pengembalian Dana</h3>
+      <h3 style="font-size: 16px; color: #fff; margin-bottom: 10px;">5. Mekanisme &amp; SLA Pencairan / Pengembalian Dana</h3>
       <p style="color: var(--text-muted); margin-bottom: 18px;">
-        Setelah keputusan refund disetujui, dana akan dikembalikan ke metode pembayaran asal pembeli (rekening bank atau e-wallet) melalui payment gateway resmi berizin dalam jangka waktu <strong>1 (satu) hingga 3 (tiga) hari kerja</strong>, tergantung pada kebijakan kliring bank penerbit.
+        Untuk transaksi normal tanpa sengketa, pencairan ke penjual diproses <strong>maksimal 3&times;24 jam hari kerja</strong> setelah syarat penyelesaian Opsi A atau Opsi B terpenuhi. Pada kasus <code class="mono" style="color: var(--cyan);">DISPUTED</code>, apabila klaim pembeli sah, <strong>refund penuh atau parsial</strong> diproses melalui jalur resmi DOKU setelah pembayaran live aktif; apabila klaim ditolak, pelepasan dana ke penjual diproses <strong>maksimal 3&times;24 jam hari kerja</strong> setelah keputusan akhir.
       </p>
 
       <h3 style="font-size: 16px; color: #fff; margin-bottom: 10px;">6. Bantuan &amp; Kontak Resmi Sengketa</h3>
@@ -186,17 +187,18 @@
 
         <h3 style="font-size: 16px; color: #fff; margin-bottom: 10px;">4. Dispute Resolution Workflow</h3>
         <p style="color: var(--text-muted); margin-bottom: 12px;">
-          If an issue occurs at the venue:
+          If a ticket issue occurs:
         </p>
         <ol style="color: var(--text-muted); margin-left: 20px; margin-bottom: 18px;">
-          <li>Notify the on-site <strong>Tikum Event PIC</strong> at the venue meeting point within 60 minutes of gate opening.</li>
-          <li>The Event PIC inspects the issue, assists at the promoter helpdesk, and uploads photographic turnstile evidence.</li>
-          <li>The Tikum Resolution Team reviews the dispute file and issues an objective ruling (<code class="mono" style="color: #34d399;">REFUND_BUYER</code>) based on verified audit records.</li>
+          <li><strong>Option A (PIC-Assisted at Venue):</strong> Notify the on-site Event PIC at the Meeting Point for live documentation. <strong>Option B (Self-Transfer without PIC):</strong> File a report within the <strong>48-hour post-event reporting window</strong>.</li>
+          <li>Once opened, status switches to <code class="mono" style="color: var(--cyan);">DISPUTED</code> and <strong>seller payout is automatically frozen beyond the normal 3&times;24 business-hour SLA</strong>.</li>
+          <li><strong>Evidence Collection (max 5&times;24 business hours):</strong> Original purchase proof, official transfer logs, timestamped gate photos/videos, Event PIC report (if Option A), and seller response.</li>
+          <li><strong>Human Maker&ndash;Checker Investigation (max 7&ndash;14 business days from complete evidence):</strong> Never automated; the assigned PIC and seller are barred from deciding their own dispute.</li>
         </ol>
 
-        <h3 style="font-size: 16px; color: #fff; margin-bottom: 10px;">5. Refund Payout Mechanism &amp; Timeline</h3>
+        <h3 style="font-size: 16px; color: #fff; margin-bottom: 10px;">5. Payout &amp; Refund Settlement Timeline</h3>
         <p style="color: var(--text-muted); margin-bottom: 18px;">
-          Upon dispute approval, refunds are remitted to the buyer's original payment method (bank account or e-wallet) via authorized payment rails within <strong>1 to 3 business days</strong>, subject to inter-bank clearing cycles.
+          Normal undisputed seller payouts complete within a <strong>maximum of 3&times;24 business hours</strong> after Option A or Option B completion criteria are satisfied. For <code class="mono" style="color: var(--cyan);">DISPUTED</code> orders, valid claims receive a <strong>full or partial refund via official DOKU rails</strong> (once live payments are active); rejected claims release payout within a <strong>maximum of 3&times;24 business hours</strong> after the final decision.
         </p>
 
         <h3 style="font-size: 16px; color: #fff; margin-bottom: 10px;">6. Support &amp; Dispute Contacts</h3>
