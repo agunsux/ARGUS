@@ -1139,6 +1139,33 @@ class EventVisualProvenanceService {
       return { ...this.extractImageFields(meta), image_url: meta.image_url, image_origin_type: meta.image_origin_type, image_verified: true };
     }
 
+    // Multi-source resolver V2 (supports official_jsonld, official_og, ticketmaster_api, wikimedia, manual)
+    if (meta.image_verified_by === 'TIKUM_IMAGE_RESOLVER_V2' &&
+        (meta.image_status === 'verified' || meta.image_status === 'manual') &&
+        Number.isFinite(Date.parse(meta.image_checked_at || meta.image_verified_at)) &&
+        posterUrl(meta.image_url) &&
+        (posterOrigin(posterUrl(meta.image_url), meta.image_source_type, meta.image_source_url) ||
+         ['official_jsonld', 'official_og', 'ticketmaster_api', 'wikimedia', 'manual'].includes(String(meta.image_source_type || '').toLowerCase()))) {
+      const originType = posterOrigin(posterUrl(meta.image_url), meta.image_source_type, meta.image_source_url) ||
+        String(meta.image_source_type || 'OFFICIAL_OG').toUpperCase();
+      return {
+        ...this.extractImageFields(meta),
+        image_url: meta.image_url,
+        thumbnail_url: meta.image_url,
+        image_source_url: meta.image_source_url || null,
+        image_source_type: meta.image_source_type || null,
+        image_origin_type: originType,
+        image_credit: meta.image_credit || null,
+        image_attribution: meta.image_credit || null,
+        image_status: meta.image_status,
+        image_verified: true,
+        image_verified_at: meta.image_verified_at || meta.image_checked_at,
+        image_width: meta.image_width || null,
+        image_height: meta.image_height || null,
+        is_fallback_image: false
+      };
+    }
+
     // 1. Check verified provenance registry by canonical event ID, source_event_id, or official/ticket URL
     let verifiedEntry = (eventId && reg.verified_by_event_id && reg.verified_by_event_id[eventId]) ||
       (sourceEventId && reg.verified_by_source_event_id && reg.verified_by_source_event_id[sourceEventId]) ||

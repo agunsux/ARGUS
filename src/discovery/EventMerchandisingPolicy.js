@@ -39,12 +39,16 @@ function posterFields(image, event) {
   try { source = new URL(image.image_source_url).hostname; } catch (_) { /* no attribution */ }
   const checkedAt = Date.parse(image.image_verified_at);
   if (!origin || !source || !Number.isFinite(checkedAt) || image.is_fallback_image || !image.image_verified) return {
-    image_url: '/assets/placeholder-event.svg', image_source: null, image_origin_type: 'SVG_FALLBACK', image_verified_at: null
+    image_url: '/assets/placeholder-event.svg', image_source: null, image_origin_type: 'SVG_FALLBACK', image_verified_at: null,
+    image_credit: null, image_source_type: data.image_source_type || null, image_status: data.image_status || 'missing'
   };
   return {
     image_url: url.href, image_source: source, image_origin_type: origin,
     image_verified_at: Number.isFinite(checkedAt)
-      ? new Date(checkedAt + 25200000).toISOString().replace('Z', '+07:00') : null
+      ? new Date(checkedAt + 25200000).toISOString().replace('Z', '+07:00') : null,
+    image_credit: image.image_credit || data.image_credit || null,
+    image_source_type: image.image_source_type || data.image_source_type || null,
+    image_status: image.image_status || data.image_status || 'verified'
   };
 }
 

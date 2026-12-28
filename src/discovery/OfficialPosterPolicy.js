@@ -5,7 +5,8 @@ const within = (host, root) => host === root || host.endsWith(`.${root}`);
 const resale = /(?:^|\.)(?:viagogo|stubhub)(?:\.|$)/i;
 const ticketing = ['ticketmaster.com', 'ticketm.net', 'livenation.asia', 'livenation.com', 'livenationinternational.com',
   'sistic.com.sg', 'loket.com', 'tiket.com', 'goersapp.com', 'megatix.co.id', 'megatix.com.au', 'tiptip.id',
-  'golive-asia.com', 'goliveasia.com', 'axs.com', 'weverse.io', 'ruangevent.id', 'loket-production.s3.amazonaws.com'];
+  'golive-asia.com', 'goliveasia.com', 'axs.com', 'weverse.io', 'ruangevent.id', 'loket-production.s3.amazonaws.com',
+  'ticketmaster.ph', 'tkbcdn.com', 'ticketbox.vn'];
 
 function httpsUrl(value, base) {
   if (typeof value !== 'string' || !value.trim()) return null;
@@ -43,11 +44,20 @@ function mirrorConfig() {
 
 function posterOrigin(url, type, sourceUrl) {
   if (!url) return null;
+  const upperType = String(type || '').toUpperCase();
   const mirror = mirrorConfig();
   if (mirror && url.origin === mirror.origin && url.pathname.startsWith(mirror.prefix)) return 'CLOUD_MIRROR';
+  if ((upperType === 'WIKIMEDIA' || upperType === 'WIKIPEDIA') &&
+      (within(url.hostname, 'upload.wikimedia.org') || within(url.hostname, 'thumb.wikimedia.org'))) {
+    return 'WIKIMEDIA';
+  }
+  if (upperType === 'MANUAL') return 'MANUAL';
+  if (upperType === 'TICKETMASTER_API' && isTicketing(url.hostname)) return 'TICKETMASTER_API';
   if (!imageHostAllowed(url, httpsUrl(sourceUrl))) return null;
-  if (/TICKETING|AUTHORIZED_TICKET_SELLER/.test(type || '')) return 'PRIMARY_TICKETING';
-  if (/^OFFICIAL_(?:EVENT|PROMOTER|ORGANIZER|VENUE|ARTIST)(?:_|$)/.test(type || '')) return 'OFFICIAL_PROMOTER';
+  if (upperType === 'OFFICIAL_JSONLD') return 'OFFICIAL_JSONLD';
+  if (upperType === 'OFFICIAL_OG') return 'OFFICIAL_OG';
+  if (/TICKETING|AUTHORIZED_TICKET_SELLER/.test(upperType)) return 'PRIMARY_TICKETING';
+  if (/^OFFICIAL_(?:EVENT|PROMOTER|ORGANIZER|VENUE|ARTIST)(?:_|$)/.test(upperType)) return 'OFFICIAL_PROMOTER';
   return null;
 }
 

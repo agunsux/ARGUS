@@ -23,6 +23,7 @@ const {
 } = require('../src/discovery/sources/officialSourceRegistry');
 const radar = require('./ops/event_radar_scan');
 const { safeFetch, validateExternalUrl, redactErrorMessage } = require('./ops/safe_http');
+const { resolveEventImage } = require('../src/discovery/resolveEventImage');
 
 const TIKUM_LIVE_EVENTS_URL = 'https://tikum.app/api/events';
 const TIKUM_ARCHIVED_EVENTS_URL = 'https://tikum.app/api/events/archived';
@@ -362,8 +363,28 @@ async function scanSingleUrl(rawUrl, ctx) {
 
   // Strict SSRF-safe poster check (<= 5s HEAD/Range GET, 0 B written to disk)
   const poster = await radar.verifyPosterImage(htmlMeta.images, normalizedUrl, { fetchImpl, lookupImpl, now });
-  const finalPosterUrl = poster.image_origin_type === 'SVG_FALLBACK' ? FALLBACK_POSTER_SVG : poster.image_url;
-  if (poster.image_origin_type === 'SVG_FALLBACK') reviewFlags.push('POSTER_FALLBACK_SVG');
+  let finalPosterUrl = poster.image_origin_type === 'SVG_FALLBACK' ? FALLBACK_POSTER_SVG : poster.image_url;
+  let finalImageOrigin = poster.image_origin_type;
+  let finalImageSourceType = null;
+  let finalImageCredit = null;
+  if (poster.image_origin_type === 'SVG_FALLBACK' && process.env.DISABLE_SCAN_IMAGE_FALLBACK !== 'true') {
+    try {
+      const resolvedFallback = await resolveEventImage({
+        canonical_name: canonicalName,
+        category,
+        official_event_url: normalizedUrl
+      }, { fetchImpl, lookupImpl, timeoutMs: 5000, allowWikimedia: sourceChannel !== 'CANDIDATE_URL' || Boolean(process.env.ENABLE_SCAN_WIKIMEDIA === 'true'), now });
+      if (resolvedFallback && resolvedFallback.action === 'RESOLVED') {
+        finalPosterUrl = resolvedFallback.image_url;
+        finalImageOrigin = resolvedFallback.image_origin_type;
+        finalImageSourceType = resolvedFallback.image_source_type;
+        finalImageCredit = resolvedFallback.image_credit;
+      }
+    } catch (_) {
+      // Fail-safe / non-blocking
+    }
+  }
+  if (finalImageOrigin === 'SVG_FALLBACK') reviewFlags.push('POSTER_FALLBACK_SVG');
 
   const slugBase = canonicalName
     .normalize('NFD')
@@ -408,7 +429,9 @@ async function scanSingleUrl(rawUrl, ctx) {
       ['SOLD_OUT', 'PARTIAL_SOLD_OUT_HIGH_DEMAND'].includes(ticketStatusSignal)
     ),
     image_url: finalPosterUrl,
-    image_origin_type: poster.image_origin_type,
+    image_origin_type: finalImageOrigin,
+    image_source_type: finalImageSourceType,
+    image_credit: finalImageCredit,
     poster_check_status: poster.poster_check_status,
     source_url: normalizedUrl,
     source_channel: sourceChannel,
