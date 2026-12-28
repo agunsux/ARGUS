@@ -5,6 +5,31 @@
   const category = $('categoryFilter'), sort = $('sortFilter'), status = $('catalogStatus');
   const language = $('storeLanguage'), params = new URLSearchParams(location.search);
   const fallback = '/assets/storefront-fallback.svg';
+  const categoryFallbacks = {
+    sports: '/assets/fallback-sports.svg',
+    festival: '/assets/fallback-festival.svg',
+    comedy: '/assets/fallback-comedy.svg',
+    concert: '/assets/fallback-concert.svg'
+  };
+  const verifiedOrigins = new Set(['OFFICIAL_PROMOTER','PRIMARY_TICKETING','CLOUD_MIRROR','WIKIMEDIA','OFFICIAL_JSONLD','OFFICIAL_OG','TICKETMASTER_API','MANUAL']);
+  function categoryFallback(e) {
+    const kinds = [e?.category, e?.event_type, e?.category_group].filter(Boolean).join(' ').toUpperCase();
+    if (/SPORT|OLAHRAGA|FOOTBALL|BASKET|BADMINTON|SOCCER|FUTSAL|VOLLEY|MOTOGP|RUGBY|SVNS|GRAND PRIX|ULTRA|TRAIL/.test(kinds)) return categoryFallbacks.sports;
+    if (/COMEDY|STAND.?UP|KOMEDI/.test(kinds)) return categoryFallbacks.comedy;
+    if (/FESTIVAL/.test(kinds)) return categoryFallbacks.festival;
+    return categoryFallbacks.concert || fallback;
+  }
+  function applyMediaFraming(poster, img, src) {
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    const ratio = img.naturalWidth / img.naturalHeight;
+    if (ratio < 1.2 && src) {
+      poster.classList.add('is-contain');
+      poster.style.setProperty('--poster-bg', `url("${src.replace(/["\\]/g, '')}")`);
+    } else {
+      poster.classList.remove('is-contain');
+      poster.style.removeProperty('--poster-bg');
+    }
+  }
   const countries = { ID:'IDR', SG:'SGD', MY:'MYR', TH:'THB', PH:'PHP', VN:'VND' };
   const intlTags = { id:'id-ID', en:'en-GB', th:'th-TH', vi:'vi-VN', tl:'fil-PH', ms:'ms-MY', 'zh-Hans':'zh-Hans' };
   const bcp47Tags = { id:'id-ID', en:'en', th:'th-TH', vi:'vi-VN', tl:'fil-PH', ms:'ms-MY', 'zh-Hans':'zh-Hans' };
@@ -236,10 +261,23 @@
     const img = node('img');
     img.width = 640; img.height = 360; img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
     img.referrerPolicy = 'no-referrer';
-    const official = ['OFFICIAL_PROMOTER','PRIMARY_TICKETING','CLOUD_MIRROR'].includes(e.image_origin_type) && !e.is_fallback_image;
+    const official = verifiedOrigins.has(e.image_origin_type) && !e.is_fallback_image;
     const src = official && [e.poster_url, e.image_url, e.banner_url].find(url => /^https:\/\//i.test(url || ''));
-    if (src) img.addEventListener('error', () => { img.src = fallback; }, { once:true });
-    img.src = src || fallback;
+    const catFb = categoryFallback(e);
+    if (src) {
+      img.addEventListener('error', () => {
+        poster.classList.remove('is-contain');
+        poster.style.removeProperty('--poster-bg');
+        img.src = catFb;
+      }, { once:true });
+      img.addEventListener('load', () => applyMediaFraming(poster, img, src), { once:true });
+      if (e.image_credit) img.title = e.image_credit;
+      if (e.image_width && e.image_height && (e.image_width / e.image_height) < 1.2) {
+        poster.classList.add('is-contain');
+        poster.style.setProperty('--poster-bg', `url("${src.replace(/["\\]/g, '')}")`);
+      }
+    }
+    img.src = src || catFb;
     poster.append(img);
     if (spotlight(e)) poster.append(node('span', sold(e) ? 'store-badge sold' : 'store-badge', sold(e) ? copyText('badgeSoldOut') : copyText('badgeHighDemand')));
     const p = e.storefront_reference_price;
@@ -277,10 +315,14 @@
     const img = node('img');
     img.width = 640; img.height = 360; img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
     img.referrerPolicy = 'no-referrer';
-    const official = ['OFFICIAL_PROMOTER','PRIMARY_TICKETING','CLOUD_MIRROR'].includes(d.image_origin_type) && !d.is_fallback_image;
+    const official = verifiedOrigins.has(d.image_origin_type) && !d.is_fallback_image;
     const src = official && /^https:\/\//i.test(d.image_url || '') ? d.image_url : null;
-    if (src) img.addEventListener('error', () => { img.src = fallback; }, { once:true });
-    img.src = src || fallback;
+    const catFb = categoryFallback(d);
+    if (src) {
+      img.addEventListener('error', () => { img.src = catFb; }, { once:true });
+      img.addEventListener('load', () => applyMediaFraming(poster, img, src), { once:true });
+    }
+    img.src = src || catFb;
     poster.append(img);
     if (Number(d.discount_pct) > 0) poster.append(node('span', 'store-badge deal', `-${d.discount_pct}%`));
     const fmt = n => new Intl.NumberFormat(intlTags[lang] || 'id-ID', { style:'currency', currency:'IDR', maximumFractionDigits:0, minimumFractionDigits:0 }).format(n);
