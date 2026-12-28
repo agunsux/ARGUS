@@ -73,6 +73,7 @@ function createStatefulArchivePgDouble() {
     return { ...raw };
   };
 
+  const openOrderEventIds = new Set();
   const getEffectiveDateWib = (row) => {
     if (row.start_date) return String(row.start_date).slice(0, 10);
     if (row.start_datetime) {
@@ -80,6 +81,27 @@ function createStatefulArchivePgDouble() {
       if (!Number.isNaN(d.getTime())) return policy.getTodayWibIso(d);
     }
     return null;
+  };
+  const getLastDateWib = (row) => {
+    const meta = parseMeta(row.metadata);
+    const dates = [];
+    for (const candidate of [row.start_date, row.end_date]) {
+      if (candidate && /^\d{4}-\d{2}-\d{2}/.test(String(candidate))) dates.push(String(candidate).slice(0, 10));
+    }
+    for (const ts of [row.start_datetime, row.end_datetime]) {
+      if (ts) {
+        const d = new Date(ts);
+        if (!Number.isNaN(d.getTime())) dates.push(policy.getTodayWibIso(d));
+      }
+    }
+    if (Array.isArray(meta.show_dates)) {
+      for (const sd of meta.show_dates) {
+        if (typeof sd === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(sd)) dates.push(sd);
+      }
+    }
+    if (dates.length === 0) return null;
+    dates.sort();
+    return dates[dates.length - 1];
   };
 
   const parseQuotedList = (sqlFragment) => {
@@ -91,7 +113,7 @@ function createStatefulArchivePgDouble() {
   };
 
   const evaluateArchivePredicate = (sql, todayWib, row) => {
-    const eff = getEffectiveDateWib(row);
+    const eff = getLastDateWib(row);
     if (!eff || !(eff < todayWib)) return false;
 
     const notInMatch = sql.match(/UPPER\(COALESCE\(lifecycle_status,\s*''\)\)\s+NOT\s+IN\s*\(([^)]+)\)/i);
@@ -105,7 +127,7 @@ function createStatefulArchivePgDouble() {
     return archiveIsDistinct || pubVisTrue || homeVisTrue || lcNotTerminal;
   };
 
-  const resolveLifecycleFromSql = (sql, row) => {
+  const resolveLifecycleFromSql = (sql, row, openOpsParam = []) => {
     const preservedMatch = sql.match(/WHEN\s+UPPER\(COALESCE\(lifecycle_status,\s*''\)\)\s+IN\s*\(([^)]+)\)/i);
     assert(preservedMatch, 'Expected preserved terminal reason CASE in UPDATE SQL');
     const preserved = parseQuotedList(preservedMatch[1]);
@@ -115,6 +137,9 @@ function createStatefulArchivePgDouble() {
     if (preserved.has(lc)) return lc;
     if (preserved.has(ms)) return ms;
     if (meta.merged_into && String(meta.merged_into).trim() !== '') return 'DUPLICATE_MERGED';
+    if (Array.isArray(openOpsParam) && openOpsParam.includes(row.id) && sql.includes('ARCHIVED_WITH_OPEN_OPERATIONS')) {
+      return 'ARCHIVED_WITH_OPEN_OPERATIONS';
+    }
     return 'PAST';
   };
 
@@ -123,8 +148,14 @@ function createStatefulArchivePgDouble() {
     const upper = normalized.toUpperCase();
     queries.push({ sql: normalized, params });
 
-    if (/\bDELETE\s+FROM\b/.test(upper)) {
-      throw new Error('FK-safety violation: DELETE statement is forbidden in archivePastEvents');
+    if (/\bDELETE\s+FROM\s+CANONICAL_EVENTS\b/.test(upper)) {
+      throw new Error('FK-safety violation: DELETE statement on canonical_events is forbidden in archivePastEvents');
+    }
+    if (/\bDELETE\s+FROM\s+(?:CATALOG_SYNC_LOGS|EVENT_INGESTION_LOGS)\b/.test(upper)) {
+      return { rowCount: 0, rows: [] };
+    }
+    if (upper.includes('FROM ORDERS') && upper.includes('DISTINCT EVENT_ID')) {
+      return { rowCount: openOrderEventIds.size, rows: Array.from(openOrderEventIds, id => ({ event_id: id })) };
     }
 
     if (upper === 'BEGIN') {
@@ -150,19 +181,23 @@ function createStatefulArchivePgDouble() {
       const todayWib = params[0];
       const matched = Array.from(rows.values())
         .filter(r => evaluateArchivePredicate(normalized, todayWib, r))
-        .sort((a, b) => getEffectiveDateWib(a).localeCompare(getEffectiveDateWib(b)) || a.id.localeCompare(b.id));
+        .sort((a, b) => getLastDateWib(a).localeCompare(getLastDateWib(b)) || a.id.localeCompare(b.id));
       return { rowCount: matched.length, rows: matched.map(r => ({ ...r, metadata: parseMeta(r.metadata) })) };
     }
 
     // Live UPDATE for archivePastEvents
     if (upper.startsWith('UPDATE CANONICAL_EVENTS') && upper.includes('WIB_DATE_PASSED')) {
       const todayWib = params[0];
+      const openOpsParam = Array.isArray(params[1]) ? params[1] : [];
       const nowIso = new Date().toISOString();
       const updatedRows = [];
       for (const row of rows.values()) {
         if (!evaluateArchivePredicate(normalized, todayWib, row)) continue;
-        const nextLifecycle = resolveLifecycleFromSql(normalized, row);
+        const nextLifecycle = resolveLifecycleFromSql(normalized, row, openOpsParam);
         const meta = parseMeta(row.metadata);
+        for (const stripKey of policy.ARCHIVE_STRIP_METADATA_KEYS) {
+          if (normalized.includes(`'${stripKey}'`)) delete meta[stripKey];
+        }
         const nextRow = {
           ...row,
           lifecycle_status: nextLifecycle,
@@ -174,6 +209,9 @@ function createStatefulArchivePgDouble() {
           metadata: {
             ...meta,
             status: nextLifecycle,
+            hero_page: false,
+            hero_approved: false,
+            resale_listing_enabled: false,
             auto_archived_at: nowIso,
             auto_archive_reason: 'WIB_DATE_PASSED',
             source_updated_at: nowIso
@@ -182,7 +220,7 @@ function createStatefulArchivePgDouble() {
         rows.set(row.id, nextRow);
         updatedRows.push({ ...nextRow, metadata: parseMeta(nextRow.metadata) });
       }
-      updatedRows.sort((a, b) => getEffectiveDateWib(a).localeCompare(getEffectiveDateWib(b)) || a.id.localeCompare(b.id));
+      updatedRows.sort((a, b) => getLastDateWib(a).localeCompare(getLastDateWib(b)) || a.id.localeCompare(b.id));
       return { rowCount: updatedRows.length, rows: updatedRows };
     }
 
@@ -289,6 +327,7 @@ function createStatefulArchivePgDouble() {
   return {
     rows,
     queries,
+    openOrderEventIds,
     getTxCount: () => txCount,
     seedRow(row) {
       const nowIso = new Date().toISOString();
@@ -484,7 +523,9 @@ function httpReq(port, method, reqPath, { headers = {}, body = null } = {}) {
     assert.deepStrictEqual(liveMem.archivedIds, expectedCandidates);
     assert.deepStrictEqual(livePg.archivedIds, expectedCandidates);
     assert.strictEqual(pgDouble.getTxCount(), 1, 'Live run executes inside a transaction');
-    assert(pgDouble.queries.every(q => !/\bDELETE\s+FROM\b/i.test(q.sql)), 'Zero DELETE SQL allowed');
+    assert(pgDouble.queries.every(q => !/\bDELETE\s+FROM\s+CANONICAL_EVENTS\b/i.test(q.sql)), 'Zero DELETE SQL on canonical_events allowed');
+    const logDeletes = pgDouble.queries.filter(q => /\bDELETE\s+FROM\b/i.test(q.sql));
+    assert(logDeletes.every(q => /DELETE\s+FROM\s+(?:catalog_sync_logs|event_ingestion_logs)\b/i.test(q.sql) && q.params[0] === 14), 'Retention DELETE may only target sync logs older than 14 days');
 
     // Verify exact field parity on all 9 rows
     for (const [id, expectedLc, expectedArch, expectedPub] of [
@@ -813,6 +854,159 @@ function httpReq(port, method, reqPath, { headers = {}, body = null } = {}) {
       state.users.push(...origUsers);
       state.seller_profiles.length = 0;
       state.seller_profiles.push(...origProfiles);
+    }
+  });
+
+  await check('Multi-day show_dates, ARCHIVED_WITH_OPEN_OPERATIONS, data minimization, and zero DUPLICATE_MERGED leak', async () => {
+    const origOrders = [...(state.orders || [])];
+    const origRegistryEntries = Array.from(canonicalRegistry.events.entries());
+    const origRegistryHydrated = canonicalRegistry._hydratedFromRepo;
+    try {
+      const memRepo = new InMemoryCatalogRepository();
+      const pgDouble = createStatefulArchivePgDouble();
+      const pgRepo = createPgRepoWithDouble(pgDouble);
+
+      const multiPartialFuture = {
+        id: 'ev-multiday-partial',
+        slug: 'ev-multiday-partial',
+        canonical_name: 'Multi-day Partial Future',
+        start_date: '2026-11-26',
+        end_date: '2026-11-29',
+        lifecycle_status: 'UPCOMING',
+        archive_status: 'ACTIVE',
+        public_visibility: true,
+        homepage_visibility: true,
+        metadata: { status: 'UPCOMING', show_dates: ['2026-11-26', '2026-11-27', '2026-11-29'] }
+      };
+      const multiAllPast = {
+        id: 'ev-multiday-all-past',
+        slug: 'ev-multiday-all-past',
+        canonical_name: 'Multi-day All Past',
+        start_date: '2026-11-24',
+        end_date: '2026-11-27',
+        lifecycle_status: 'UPCOMING',
+        archive_status: 'ACTIVE',
+        public_visibility: true,
+        homepage_visibility: true,
+        hero_page: true,
+        hero_approved: true,
+        resale_listing_enabled: true,
+        metadata: {
+          status: 'UPCOMING',
+          show_dates: ['2026-11-24', '2026-11-27'],
+          source_url: 'https://official.example/multiday-past',
+          raw_observations: [{ raw: 'debug' }],
+          evidence_blobs: ['blob-1'],
+          debug_logs: ['trace'],
+          raw_payload: { x: 1 },
+          temp_logs: ['tmp']
+        }
+      };
+      const openOpsPast = {
+        id: 'ev-past-open-ops',
+        slug: 'ev-past-open-ops',
+        canonical_name: 'Past Event With Dispute',
+        start_date: '2026-11-20',
+        lifecycle_status: 'UPCOMING',
+        archive_status: 'ACTIVE',
+        public_visibility: true,
+        homepage_visibility: true,
+        metadata: { status: 'UPCOMING', raw_observations: ['strip-me'] }
+      };
+
+      for (const f of [multiPartialFuture, multiAllPast, openOpsPast]) {
+        memRepo.events.set(f.id, { ...f, metadata: { ...f.metadata } });
+        pgDouble.seedRow(f);
+      }
+
+      if (!state.orders) state.orders = [];
+      state.orders.push({ id: 'ord-open-dispute-1', event_id: 'ev-past-open-ops', status: 'DISPUTED' });
+      pgDouble.openOrderEventIds.add('ev-past-open-ops');
+
+      const resMem = await memRepo.archivePastEvents({ todayWib: '2026-11-28', dryRun: false });
+      const resPg = await pgRepo.archivePastEvents({ todayWib: '2026-11-28', dryRun: false });
+
+      assert.deepStrictEqual(resMem.archivedIds, ['ev-past-open-ops', 'ev-multiday-all-past']);
+      assert.deepStrictEqual(resPg.archivedIds, ['ev-past-open-ops', 'ev-multiday-all-past']);
+
+      // Partial future multi-day stays UPCOMING & ACTIVE
+      assert.strictEqual((await memRepo.getEventById('ev-multiday-partial')).lifecycle_status, 'UPCOMING');
+      assert.strictEqual(pgDouble.rows.get('ev-multiday-partial').lifecycle_status, 'UPCOMING');
+
+      // All-past multi-day archived + stripped metadata + flags cleared
+      for (const [label, row] of [['InMemory', await memRepo.getEventById('ev-multiday-all-past')], ['Postgres', pgDouble.rows.get('ev-multiday-all-past')]]) {
+        assert.strictEqual(row.lifecycle_status, 'PAST', `${label} multiAllPast PAST`);
+        assert.strictEqual(row.archive_status, 'ARCHIVED', `${label} multiAllPast ARCHIVED`);
+        assert.strictEqual(row.public_visibility, false, `${label} public_visibility false`);
+        assert.strictEqual(row.homepage_visibility, false, `${label} homepage_visibility false`);
+        assert.strictEqual(row.metadata.hero_page, false, `${label} hero_page false`);
+        assert.strictEqual(row.metadata.hero_approved, false, `${label} hero_approved false`);
+        assert.strictEqual(row.metadata.resale_listing_enabled, false, `${label} resale_listing_enabled false`);
+        assert.strictEqual(row.metadata.source_url, 'https://official.example/multiday-past', `${label} retains source_url`);
+        assert.deepStrictEqual(row.metadata.show_dates, ['2026-11-24', '2026-11-27'], `${label} retains show_dates`);
+        for (const stripKey of policy.ARCHIVE_STRIP_METADATA_KEYS) {
+          assert.strictEqual(Object.prototype.hasOwnProperty.call(row.metadata, stripKey), false, `${label} stripped ${stripKey}`);
+        }
+      }
+
+      // Open operations past event -> ARCHIVED_WITH_OPEN_OPERATIONS
+      for (const [label, row] of [['InMemory', await memRepo.getEventById('ev-past-open-ops')], ['Postgres', pgDouble.rows.get('ev-past-open-ops')]]) {
+        assert.strictEqual(row.lifecycle_status, 'ARCHIVED_WITH_OPEN_OPERATIONS', `${label} open ops lifecycle`);
+        assert.strictEqual(row.archive_status, 'ARCHIVED', `${label} open ops archived`);
+        assert.strictEqual(row.public_visibility, false, `${label} open ops hidden from active`);
+        assert.strictEqual(Object.prototype.hasOwnProperty.call(row.metadata, 'raw_observations'), false, `${label} open ops stripped raw_observations`);
+      }
+
+      // Verify HTTP /api/events/archived includes ARCHIVED_WITH_OPEN_OPERATIONS & excludes DUPLICATE_MERGED;
+      // /api/events & /api/events/home-feed exclude both.
+      canonicalRegistry._hydratedFromRepo = true;
+      canonicalRegistry.events.clear();
+      canonicalRegistry.events.set('ev-past-open-ops', await memRepo.getEventById('ev-past-open-ops'));
+      canonicalRegistry.events.set('ev-dup-merged', {
+        id: 'ev-dup-merged',
+        event_id: 'ev-dup-merged',
+        slug: 'ev-dup-merged',
+        canonical_name: 'Duplicate Merged Row',
+        start_date: '2026-11-10',
+        lifecycle_status: 'DUPLICATE_MERGED',
+        archive_status: 'ARCHIVED',
+        public_visibility: false,
+        homepage_visibility: false,
+        metadata: { status: 'DUPLICATE_MERGED', merged_into: 'ev-multiday-partial' }
+      });
+      const app = express();
+      app.use(discoveryRouter);
+      const server = await new Promise(resolve => {
+        const srv = app.listen(0, '127.0.0.1', () => resolve(srv));
+      });
+      try {
+        const port = server.address().port;
+        const archRes = await httpReq(port, 'GET', '/api/events/archived');
+        assert.strictEqual(archRes.status, 200);
+        const archIds = new Set((archRes.json?.events || []).map(e => e.id || e.event_id));
+        assert.strictEqual(archIds.has('ev-past-open-ops'), true, 'ARCHIVED_WITH_OPEN_OPERATIONS visible in archive');
+        assert.strictEqual(archIds.has('ev-dup-merged'), false, 'DUPLICATE_MERGED must not leak to archive');
+
+        const activeRes = await httpReq(port, 'GET', '/api/events');
+        assert.strictEqual(activeRes.status, 200);
+        const activeIds = new Set((activeRes.json?.events || []).map(e => e.id || e.event_id));
+        assert.strictEqual(activeIds.has('ev-past-open-ops'), false, 'ARCHIVED_WITH_OPEN_OPERATIONS excluded from /api/events');
+        assert.strictEqual(activeIds.has('ev-dup-merged'), false, 'DUPLICATE_MERGED excluded from /api/events');
+
+        const homeRes = await httpReq(port, 'GET', '/api/events/home-feed');
+        assert.strictEqual(homeRes.status, 200);
+        const homeIds = new Set((homeRes.json?.events || []).map(e => e.id || e.event_id));
+        assert.strictEqual(homeIds.has('ev-past-open-ops'), false, 'ARCHIVED_WITH_OPEN_OPERATIONS excluded from /api/events/home-feed');
+        assert.strictEqual(homeIds.has('ev-dup-merged'), false, 'DUPLICATE_MERGED excluded from /api/events/home-feed');
+      } finally {
+        await new Promise(resolve => server.close(resolve));
+      }
+    } finally {
+      state.orders.length = 0;
+      state.orders.push(...origOrders);
+      canonicalRegistry._hydratedFromRepo = origRegistryHydrated;
+      canonicalRegistry.events.clear();
+      for (const [k, v] of origRegistryEntries) canonicalRegistry.events.set(k, v);
     }
   });
 

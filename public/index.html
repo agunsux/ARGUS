@@ -239,10 +239,17 @@
     <div id="prelaunchBanner" class="store-prelaunch-banner" role="note" data-copy="prelaunchBanner">
       Saat ini tiket sudah bisa ditelusuri dan didaftarkan. Pembayaran online terproteksi akan aktif setelah proses tinjauan mitra pembayaran berizin BI selesai.
     </div>
+    <div class="store-cat-pills" role="group" aria-label="Filter kategori cepat">
+      <button type="button" class="store-cat-pill is-active" data-cat-pill="" aria-pressed="true" data-copy="catAll">Semua</button>
+      <button type="button" class="store-cat-pill" data-cat-pill="music_festival" aria-pressed="false" data-copy="catMusicFest">Konser &amp; Festival</button>
+      <button type="button" class="store-cat-pill" data-cat-pill="comedy" aria-pressed="false" data-copy="catComedy">Stand-Up Comedy</button>
+      <button type="button" class="store-cat-pill" data-cat-pill="sports" aria-pressed="false" data-copy="sports">Olahraga</button>
+      <button type="button" class="store-cat-pill" data-cat-pill="other" aria-pressed="false" data-copy="catOther">Lainnya</button>
+    </div>
     <div class="store-filters" aria-label="Filter event">
       <select id="cityFilter" aria-label="Lokasi"><option value="" data-copy="location">Lokasi</option><option>Jakarta</option><option>Bandung</option><option>Bali</option><option value="SG">Singapura</option><option value="MY">Malaysia</option><option value="TH">Thailand</option><option value="PH">Filipina</option></select>
       <select id="dateFilter" aria-label="Waktu"><option value="" data-copy="time">Waktu</option><option value="week" data-copy="nextWeek">Minggu Depan</option><option value="month" data-copy="month">Bulan Ini</option><option value="horizon" data-copy="horizon">4 Bulan Ke Depan</option></select>
-      <select id="categoryFilter" aria-label="Kategori"><option value="" data-copy="category">Kategori</option><option value="music" data-copy="music">Konser</option><option value="festival">Festival</option><option value="comedy">Stand-Up Comedy</option><option value="sports" data-copy="sports">Olahraga</option></select>
+      <select id="categoryFilter" aria-label="Kategori"><option value="" data-copy="category">Kategori</option><option value="music_festival" data-copy="catMusicFest">Konser &amp; Festival</option><option value="music" data-copy="music">Konser</option><option value="festival">Festival</option><option value="comedy">Stand-Up Comedy</option><option value="sports" data-copy="sports">Olahraga</option><option value="other" data-copy="catOther">Lainnya</option></select>
       <select id="sortFilter" aria-label="Urutkan"><option value="demand" data-copy="demand">Paling Dicari</option><option value="date" data-copy="soon">Tanggal Terdekat</option><option value="price" data-copy="cheapest">Harga Termurah</option></select>
       <a href="/past-events" data-copy="archive">Arsip</a>
     </div>
@@ -250,6 +257,11 @@
       <h2 id="spotlightTitle" data-copy="spotlight">Paling banyak dicari</h2>
       <p class="store-section-sub" data-copy="spotlightSub">Tiket terbatas untuk acara yang sudah habis atau hampir penuh.</p>
       <div id="spotlightGrid" class="store-grid"></div>
+    </section>
+    <section id="deals" class="store-section" aria-labelledby="dealsTitle" hidden>
+      <h2 id="dealsTitle" data-copy="dealsTitle">Di Bawah Harga Resmi</h2>
+      <p class="store-section-sub" data-copy="dealsSub">Listing terverifikasi yang ditawarkan lebih murah dari harga resmi promotor.</p>
+      <div id="dealsGrid" class="store-grid"></div>
     </section>
     <section id="catalog" class="store-section" aria-labelledby="catalogTitle">
       <h2 id="catalogTitle" tabindex="-1" data-copy="upcoming">Jadwal acara pilihan</h2>

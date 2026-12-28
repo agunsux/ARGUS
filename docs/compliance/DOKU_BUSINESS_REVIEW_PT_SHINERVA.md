@@ -59,6 +59,10 @@ Sebagai bagian dari mitigasi risiko underwriting kategori *event ticketing*, sis
 - **Pembatasan Kanal Risiko Rendah (Fase Awal):** TIKUM **memblokir `CREDIT_CARD`, `PAYLATER`, dan `DIRECT_DEBIT`** pada fase awal peluncuran, sehingga risiko *friendly-fraud chargeback* kartu kredit ditekan seminimal mungkin. Fokus kanal adalah **QRIS** dan **Virtual Account (BCA, Mandiri, BNI, BRI, CIMB, Permata)**.
 - **Integritas Webhook & Rekonsiliasi:** Seluruh callback DOKU diverifikasi menggunakan HMAC-SHA256 `timingSafeEqual` atas *raw body* dengan jendela anti-replay 300 detik, diverifikasi ulang (*server-to-server inquiry*) via `GET /orders/v1/status/{invoice}`, dan dilengkapi antrean *recheck* otomatis (`15s → 30s → 60s → 120s`) untuk menangani jeda propagasi status 60 detik tanpa mutasi palsu.
 
+### Ringkasan SLA Pencairan & Dispute (Selaras Fase 1 CV Surya Cipta Mandiri)
+- **Pencairan Normal:** **maksimal 3×24 jam hari kerja** setelah Opsi A (konfirmasi masuk gerbang oleh PIC tanpa insiden) atau Opsi B (48 jam pasca-acara tanpa sengketa terbuka).
+- **Dispute / Sengketa:** status otomatis `DISPUTED` dan pencairan dibekukan melewati 3×24 jam kerja → **pengumpulan bukti maks. 5×24 jam kerja** → **investigasi & keputusan manusia Maker–Checker maks. 7–14 hari kerja** sejak bukti lengkap (PIC & penjual dilarang memutus sengketa miliknya) → *refund* penuh/parsial via jalur resmi DOKU atau pelepasan dana maks. 3×24 jam hari kerja bila klaim ditolak.
+
 ---
 
 ## 4. Daftar 5 Konfirmasi Tertulis Wajib yang Dimohonkan dari DOKU
@@ -68,7 +72,7 @@ Sebelum membuka mode transaksi live (`PAYMENT_GATEWAY_FROZEN=false`) dan mengeks
 1. **Persetujuan Underwriting Kategori Bisnis (*Secondary Ticket Marketplace*) untuk PT Perorangan:**\
    Konfirmasi tertulis bahwa model bisnis *secondary ticket marketplace* TIKUM.app yang dioperasikan oleh **PT SHINERVA PRAJNA TEJAS (PT Perorangan)** disetujui oleh komite Risk & Compliance DOKU.
 2. **Kelayakan & Batas Maksimum Durasi Fitur *Hold & Release* / *Settlement Terkontrol*:**\
-   Konfirmasi tertulis mengenai ketersediaan layanan **Payment Gateway + Hold & Release** berizin Bank Indonesia pada akun merchant kami (dengan membedakan secara tegas bahwa layanan ini adalah penahanan *settlement* payment gateway, bukan rekening escrow perbankan), serta **batas maksimum durasi penahanan dana** (apakah mendukung penahanan hingga tanggal acara + 48 jam, atau terdapat batas hari maksimum tertentu seperti 30/60/90/120 hari).
+   Konfirmasi tertulis mengenai ketersediaan layanan **Payment Gateway + Hold & Release** berizin Bank Indonesia pada akun merchant kami (dengan membedakan secara tegas bahwa layanan ini adalah penahanan *settlement* payment gateway, bukan rekening escrow perbankan), serta **batas maksimum durasi penahanan dana melampaui tanggal acara + masa investigasi sengketa** (pencairan normal 3×24 jam hari kerja, ditambah hingga 5×24 jam kerja bukti + 7–14 hari kerja investigasi + 3×24 jam hari kerja eksekusi akhir bila `DISPUTED`; apakah mendukung 30/60/90/120+ hari).
 3. **Aktivasi & Spesifikasi Teknis *Refund API* dan *Disbursement / Payout API*:**\
    Konfirmasi tertulis atas aktivasi, path endpoint, *rate limit*, dan SLA pemrosesan **DOKU Refund API** (untuk pembatalan promotor / penolakan gerbang) serta **DOKU Disbursement / Payout API** (atau konfirmasi apakah pencairan penjual sementara dijalankan melalui settlement ke rekening PT Shinerva Prajna Tejas + transfer bank manual teraudit Maker–Checker).
 4. **Daftar Metode Pembayaran Disetujui, Jadwal *Settlement*, & Struktur MDR:**\

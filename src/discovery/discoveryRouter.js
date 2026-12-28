@@ -1935,7 +1935,12 @@ async function handleGetArchivedEvents(req, res) {
       resale_available: false,
       resale_inventory_count: 0,
       purchasing_enabled: false,
-      lifecycle_status: (clean.status || clean.lifecycle_status || '').toUpperCase() === 'CANCELLED' ? 'CANCELLED' : 'PAST'
+      lifecycle_status: (() => {
+        const lc = (clean.lifecycle_status || clean.status || '').toUpperCase();
+        if (lc === 'CANCELLED') return 'CANCELLED';
+        if (lc === 'ARCHIVED_WITH_OPEN_OPERATIONS') return 'ARCHIVED_WITH_OPEN_OPERATIONS';
+        return 'PAST';
+      })()
     };
   });
 
@@ -2271,13 +2276,51 @@ router.get('/api/events/home-feed', (req, res) => {
   const festivals = festivalEvents;
 
   let heroConcerts = [];
+  let spotlightHighDemand = [];
+  const belowMarketDeals = [];
   try {
     const { HeroSelectionService } = require('./HeroSelectionService');
     const heroSelection = HeroSelectionService.selectHeroConcerts(now, allEvents);
     heroConcerts = heroSelection.heroes || [];
+    spotlightHighDemand = HeroSelectionService.rankSpotlightEvents(upcomingPool, now, { limit: 6 });
   } catch (_) {
     heroConcerts = [];
+    spotlightHighDemand = [];
   }
+
+  for (const ev of upcomingPool) {
+    if (ev.transfer_policy === 'NON_TRANSFERABLE_ID_LOCK' || ev.resale_listing_enabled !== true) continue;
+    const listings = getActiveResaleListings(ev.event_id || ev.id);
+    const officialFace = Number(ev.primary_price_min || ev.min_price) || 0;
+    for (const listing of listings) {
+      const resalePrice = Number(listing.price) || 0;
+      const faceRef = Number(listing.face_value) || officialFace;
+      if (resalePrice > 0 && faceRef > 0 && resalePrice < faceRef) {
+        const discountPct = Math.round(((faceRef - resalePrice) / faceRef) * 100);
+        belowMarketDeals.push({
+          listing_id: listing.id || listing.listing_id,
+          event_id: ev.event_id || ev.id,
+          slug: ev.slug,
+          title: ev.title,
+          venue: ev.venue,
+          city: ev.city,
+          start_date: ev.start_date,
+          catalog_date_wib: ev.catalog_date_wib,
+          image_url: ev.image_url,
+          image_origin_type: ev.image_origin_type,
+          is_fallback_image: ev.is_fallback_image,
+          pic_coverage_status: ev.pic_coverage_status,
+          transfer_policy: ev.transfer_policy,
+          official_face_value: faceRef,
+          resale_price: resalePrice,
+          discount_pct: discountPct,
+          currency: 'IDR'
+        });
+      }
+    }
+  }
+  belowMarketDeals.sort((a, b) => b.discount_pct - a.discount_pct || a.resale_price - b.resale_price);
+  const topBelowMarketDeals = belowMarketDeals.slice(0, 6);
 
   res.json({
     success: true,
@@ -2287,7 +2330,9 @@ router.get('/api/events/home-feed', (req, res) => {
     counts: {
       upcoming: upcomingPool.length,
       today: todayPool.length,
-      recent: recentPool.length
+      recent: recentPool.length,
+      spotlight_high_demand: spotlightHighDemand.length,
+      below_market_deals: topBelowMarketDeals.length
     },
     hero_events: heroConcerts,
     hero_concerts: heroConcerts,
@@ -2301,7 +2346,8 @@ router.get('/api/events/home-feed', (req, res) => {
     },
     sections: {
       hero: heroConcerts[0] || null,
-      below_market_deals: [],
+      spotlight_high_demand: spotlightHighDemand,
+      below_market_deals: topBelowMarketDeals,
       hero_concerts: heroConcerts,
       heroes: heroConcerts,
       upcoming: upcomingPool,

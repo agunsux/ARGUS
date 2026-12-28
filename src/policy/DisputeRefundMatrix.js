@@ -20,6 +20,21 @@ const SELLER_ACTION = {
   WARNING: 'WARNING'
 };
 
+const PAYOUT_DISPUTE_SLA = Object.freeze({
+  normal_payout_max_business_days: 3, // Maksimal 3×24 jam hari kerja
+  option_a_trigger: 'PIC_CONFIRMED_ENTRY_NO_INCIDENT',
+  option_b_post_event_window_hours: 48, // 48 jam pasca-acara tanpa sengketa terbuka
+  dispute_freeze_status: 'DISPUTED',
+  dispute_freezes_payout_beyond_normal_sla: true,
+  evidence_collection_max_business_days: 5, // Maksimal 5×24 jam kerja
+  investigation_min_business_days: 7,
+  investigation_max_business_days: 14, // Maksimal 7–14 hari kerja sejak bukti lengkap
+  post_rejection_payout_max_business_days: 3, // Pelepasan maks 3×24 jam hari kerja bila klaim ditolak
+  refund_rail: 'DOKU_OFFICIAL_RAIL',
+  decision_mode: 'HUMAN_MAKER_CHECKER',
+  prohibited_decision_makers: Object.freeze(['ASSIGNED_PIC', 'SELLER'])
+});
+
 const DISPUTE_MATRIX = {
   PROMOTER_CANCELLED: {
     scenario: 'Event cancelled by official promoter / organizer',
@@ -76,13 +91,13 @@ const DISPUTE_MATRIX = {
     policyNotes: 'Tickets remain valid for new date. If official promoter allows ticket return, Tikum facilitates cancellation.'
   },
   INSUFFICIENT_EVIDENCE: {
-    scenario: 'Contested claims where neither buyer nor seller provides definitive proof within 48h',
+    scenario: 'Contested claims requiring formal evidence collection (up to 5 business days) and human Maker-Checker review (7-14 business days)',
     buyerOutcome: RESOLUTION_CODE.FROZEN_PENDING_ARBITRATION,
     buyerRefundPercentage: 0,
     sellerAction: SELLER_ACTION.INVESTIGATION,
     sellerPayoutPercentage: 0,
     platformFeeRefunded: false,
-    policyNotes: 'Funds held in platform internal ledger until senior trust officer or mutual agreement settles claim.'
+    policyNotes: 'Status transitions to DISPUTED and payout is frozen past the normal 3x24 business-hour SLA. Evidence collection max 5x24 business hours; human Maker-Checker investigation 7-14 business days once evidence is complete. Assigned PIC and seller cannot decide their own dispute. Upon resolution: full/partial refund via official DOKU rail or release within 3x24 business hours if rejected.'
   }
 };
 
@@ -90,6 +105,7 @@ class DisputeRefundMatrix {
   static RESOLUTION_CODE = RESOLUTION_CODE;
   static SELLER_ACTION = SELLER_ACTION;
   static MATRIX = DISPUTE_MATRIX;
+  static PAYOUT_DISPUTE_SLA = PAYOUT_DISPUTE_SLA;
 
   /**
    * Resolves policy rule for a specific dispute or claim type.
@@ -111,5 +127,6 @@ module.exports = {
   DisputeRefundMatrix,
   RESOLUTION_CODE,
   SELLER_ACTION,
-  DISPUTE_MATRIX
+  DISPUTE_MATRIX,
+  PAYOUT_DISPUTE_SLA
 };

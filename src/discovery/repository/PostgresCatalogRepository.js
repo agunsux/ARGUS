@@ -310,18 +310,27 @@ class PostgresCatalogRepository extends CatalogRepository {
       throw new Error('[CatalogRepository] Write query blocked by ARGUS_DB_READ_ONLY safety gate');
     }
 
+    // Detect any open non-terminal orders/disputes so archived events with active cases
+    // transition to ARCHIVED_WITH_OPEN_OPERATIONS (still hidden from active catalog).
+    const openOpsIds = await this.findOpenOperationEventIds();
+    const hasOpenOpsParam = openOpsIds.length > 0;
+    const preservedSqlListWithOpen = [...hygiene.PRESERVED_TERMINAL_REASONS, 'ARCHIVED_WITH_OPEN_OPERATIONS']
+      .map(s => `'${s}'`).join(', ');
+
     const resolvedLifecycleCase = `
       CASE
-        WHEN UPPER(COALESCE(lifecycle_status, '')) IN (${preservedSqlList})
+        WHEN UPPER(COALESCE(lifecycle_status, '')) IN (${preservedSqlListWithOpen})
           THEN UPPER(lifecycle_status)
         WHEN UPPER(COALESCE(metadata->>'status', '')) IN (${preservedSqlList})
           THEN UPPER(metadata->>'status')
         WHEN NULLIF(COALESCE(metadata->>'merged_into', ''), '') IS NOT NULL
           THEN 'DUPLICATE_MERGED'
+        ${hasOpenOpsParam ? "WHEN id = ANY($2::text[]) THEN 'ARCHIVED_WITH_OPEN_OPERATIONS'" : ''}
         ELSE 'PAST'
       END
     `;
 
+    const strippedMetadataExpr = `COALESCE(metadata, '{}'::jsonb) - 'raw_observations' - 'evidence_blobs' - 'debug_logs' - 'raw_payload' - 'temp_logs'`;
     const updateSql = `
       UPDATE canonical_events
       SET
@@ -331,8 +340,11 @@ class PostgresCatalogRepository extends CatalogRepository {
         public_visibility = FALSE,
         homepage_visibility = FALSE,
         updated_at = NOW(),
-        metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object(
+        metadata = (${strippedMetadataExpr}) || jsonb_build_object(
           'status', ${resolvedLifecycleCase},
+          'hero_page', false,
+          'hero_approved', false,
+          'resale_listing_enabled', false,
           'auto_archived_at', NOW()::text,
           'auto_archive_reason', 'WIB_DATE_PASSED',
           'source_updated_at', NOW()::text
@@ -340,13 +352,14 @@ class PostgresCatalogRepository extends CatalogRepository {
       ${wherePredicate}
       RETURNING id, canonical_name, start_date, lifecycle_status, archive_status, archived_at, updated_at
     `;
+    const updateParams = hasOpenOpsParam ? [todayWib, openOpsIds] : [todayWib];
 
     let rows = [];
     if (typeof this.pool.connect === 'function') {
       const client = await this.pool.connect();
       try {
         await client.query('BEGIN');
-        const res = await client.query(updateSql, [todayWib]);
+        const res = await client.query(updateSql, updateParams);
         await client.query('COMMIT');
         rows = (res && Array.isArray(res.rows)) ? res.rows : [];
       } catch (err) {
@@ -356,9 +369,12 @@ class PostgresCatalogRepository extends CatalogRepository {
         if (typeof client.release === 'function') client.release();
       }
     } else {
-      const res = await this.query(updateSql, [todayWib]);
+      const res = await this.query(updateSql, updateParams);
       rows = (res && Array.isArray(res.rows)) ? res.rows : [];
     }
+
+    // Safe retention cleanup for sync logs older than 14 days (ignores missing tables)
+    await this.pruneOldSyncLogs({ maxAgeDays: 14 }).catch(() => ({ pruned: 0 }));
 
     // Keep fallback repository synchronized for warm-instance parity
     await this.fallbackRepo.archivePastEvents({ todayWib, dryRun: false }).catch(() => {});
@@ -389,6 +405,52 @@ class PostgresCatalogRepository extends CatalogRepository {
       archivedIds: archivedRecords.map(r => r.id),
       archivedRecords
     };
+  }
+
+  async findOpenOperationEventIds() {
+    const ids = new Set();
+    try {
+      const { state } = require('../../database');
+      const { EventTemporalLifecycleEngine } = require('../EventTemporalLifecycleEngine');
+      for (const order of (state.orders || [])) {
+        if (order?.event_id && EventTemporalLifecycleEngine.hasOpenPostEventOperations(order.event_id)) {
+          ids.add(order.event_id);
+        }
+      }
+    } catch (_) {}
+    if (!this.degraded && this.pool && typeof this.pool.query === 'function') {
+      try {
+        const res = await this.pool.query(
+          `SELECT DISTINCT event_id FROM orders
+           WHERE event_id IS NOT NULL
+             AND UPPER(COALESCE(status, '')) IN ('PENDING_PAYMENT','PAID_ESCROWED','PAID_PLATFORM_HELD','DISPUTED','REFUND_PENDING','PAYMENT_PROCESSING','TRANSFER_PENDING','DELIVERY_PENDING','INVESTIGATION','FROZEN')`
+        );
+        for (const r of (res?.rows || [])) {
+          if (r.event_id) ids.add(r.event_id);
+        }
+      } catch (_) {
+        // Orders table may not exist in isolated catalog-only fixtures
+      }
+    }
+    return Array.from(ids);
+  }
+
+  async pruneOldSyncLogs({ maxAgeDays = 14 } = {}) {
+    if (this.degraded || !this.pool || this.readOnly) return { pruned: 0 };
+    const safeDays = Math.max(1, Math.min(365, Math.floor(Number(maxAgeDays) || 14)));
+    let pruned = 0;
+    for (const table of ['catalog_sync_logs', 'event_ingestion_logs']) {
+      try {
+        const res = await this.pool.query(
+          `DELETE FROM ${table} WHERE created_at < NOW() - ($1::int || ' days')::interval`,
+          [safeDays]
+        );
+        pruned += Number(res?.rowCount || 0);
+      } catch (_) {
+        // Optional retention table may not exist in this schema
+      }
+    }
+    return { pruned, maxAgeDays: safeDays };
   }
 
   async getEventWithObservations(id) {

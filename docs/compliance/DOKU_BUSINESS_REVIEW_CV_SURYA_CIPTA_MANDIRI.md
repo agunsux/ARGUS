@@ -62,6 +62,25 @@ Sebagai bagian dari mitigasi risiko underwriting kategori *event ticketing*, sis
 
 ---
 
+## 3A. SLA Pencairan Normal (3×24 Jam Hari Kerja) & Alur Dispute / Investigasi
+
+Untuk menjaga transparansi penuh antara perjanjian underwriting DOKU dan seluruh halaman publik `https://tikum.app`, berikut SLA resmi penyelesaian dana TIKUM:
+
+### Pencairan Normal (*Payout / Release*)
+- **SLA Pencairan:** **maksimal 3×24 jam hari kerja** setelah kondisi penyelesaian terpenuhi:
+  - **Opsi A — Pendampingan PIC di Venue (`TIKUM_VENUE_PIC`):** memenuhi syarat setelah Event PIC mengonfirmasi pembeli berhasil masuk gerbang (`ENTRY_CONFIRMED`) dan tidak ada laporan insiden.
+  - **Opsi B — Transfer Mandiri tanpa PIC (`SELLER_MANAGED`):** memenuhi syarat setelah jendela pelaporan pasca-acara (**48 jam**) berakhir tanpa sengketa terbuka.
+
+### Alur Dispute / Sengketa (*Hold Melampaui Batas 3×24 Jam*)
+- Begitu laporan kendala dibuka, status transaksi berubah menjadi **`DISPUTED`** dan **pencairan dana ke penjual otomatis dibekukan melewati batas 3×24 jam hari kerja**.
+- **Fase Pengumpulan Bukti:** maksimal **5×24 jam kerja** sejak laporan dibuka (bukti pembelian awal, log transfer resmi, foto/video ber-*timestamp* di gerbang venue, laporan Event PIC bila Opsi A, serta klarifikasi penjual).
+- **Fase Investigasi & Keputusan (Maker–Checker Manusia):** maksimal **7–14 hari kerja** sejak bukti dinyatakan lengkap (**bukan** keputusan mesin otomatis; Event PIC yang bertugas dan penjual **dilarang** memutus sengketa miliknya).
+- **Eksekusi Akhir:**
+  - Bila klaim pembeli sah: ***refund* penuh/parsial melalui jalur resmi DOKU**.
+  - Bila klaim ditolak: **pelepasan dana (*payout/release*) ke penjual maksimal 3×24 jam hari kerja** setelah keputusan akhir ditetapkan.
+
+---
+
 ## 4. Daftar 5 Konfirmasi Tertulis Wajib yang Dimohonkan dari DOKU
 
 Sebelum membuka mode transaksi live (`PAYMENT_GATEWAY_FROZEN=false`) dan mengaktifkan host produksi `https://api.doku.com`, **CV SURYA CIPTA MANDIRI** memohon **5 konfirmasi tertulis** dari tim Risk, Underwriting, Compliance & Partnership DOKU:
@@ -69,7 +88,7 @@ Sebelum membuka mode transaksi live (`PAYMENT_GATEWAY_FROZEN=false`) dan mengakt
 1. **Persetujuan Kategori Bisnis (*Secondary Ticket Marketplace*) pada Akun Aktif CV Surya Cipta Mandiri:**\
    Konfirmasi tertulis bahwa operasional **TIKUM.app** sebagai *secondary ticket marketplace* diizinkan berjalan di bawah akun merchant aktif **CV Surya Cipta Mandiri** (dengan penangguhan pendaftaran PT Shinerva Prajna Tejas hingga Fase 2).
 2. **Kelayakan & Batas Maksimum Durasi Fitur *Hold & Release* / *Settlement Terkontrol*:**\
-   Konfirmasi tertulis ketersediaan layanan **Payment Gateway + Hold & Release** berizin Bank Indonesia pada akun kami (membedakan tegas antara penahanan *settlement* payment gateway dan rekening escrow perbankan), serta batas maksimum durasi penahanan dana hingga tanggal acara + 48 jam (30/60/90/120 hari).
+   Konfirmasi tertulis ketersediaan layanan **Payment Gateway + Hold & Release** berizin Bank Indonesia pada akun kami (membedakan tegas antara penahanan *settlement* payment gateway dan rekening escrow perbankan), serta **batas maksimum durasi penahanan dana agar mampu menahan dana melampaui tanggal acara + masa investigasi sengketa** (pencairan normal 3×24 jam hari kerja; bila `DISPUTED`, ditambah pengumpulan bukti hingga 5×24 jam kerja + investigasi manusia Maker–Checker 7–14 hari kerja + eksekusi akhir 3×24 jam hari kerja — mohon konfirmasi apakah mendukung 30/60/90/120+ hari).
 3. **Aktivasi & Spesifikasi Teknis *Refund API* dan *Disbursement / Payout API*:**\
    Konfirmasi tertulis atas aktivasi, endpoint, *rate limit*, dan SLA **DOKU Refund API** serta **DOKU Disbursement / Payout API** (atau konfirmasi apakah pencairan penjual dijalankan melalui settlement ke rekening **BNI Cabang Bandung a.n. CV Surya Cipta Mandiri** diikuti transfer bank manual teraudit Maker–Checker).
 4. **Daftar Metode Pembayaran Disetujui, Jadwal *Settlement*, & Struktur MDR:**\

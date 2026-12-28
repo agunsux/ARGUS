@@ -27,6 +27,10 @@
     month: ['discovery.dateNextMonth', 'Bulan Ini', 'This Month'],
     horizon: ['discovery.dateAll', '4 Bulan Ke Depan', 'Next 4 Months'],
     category: ['common.category', 'Kategori', 'Category'],
+    catAll: [null, 'Semua', 'All'],
+    catMusicFest: [null, 'Konser & Festival', 'Concerts & Festivals'],
+    catComedy: [null, 'Stand-Up Comedy', 'Stand-Up Comedy'],
+    catOther: [null, 'Lainnya', 'Other'],
     music: ['nav.concerts', 'Konser', 'Concert'],
     sports: ['nav.sports', 'Olahraga', 'Sports'],
     demand: ['events.sortHype', 'Paling Dicari', 'Most Wanted'],
@@ -35,6 +39,11 @@
     archive: ['footer.pastEvents', 'Arsip', 'Archive'],
     spotlight: ['landing.storeSpotlightTitle', 'Paling banyak dicari', 'Most searched'],
     spotlightSub: ['landing.storeSpotlightSub', 'Tiket terbatas untuk acara yang sudah habis atau hampir penuh.', 'Limited tickets for sold-out or nearly full events.'],
+    dealsTitle: [null, 'Di Bawah Harga Resmi', 'Below Official Face Value'],
+    dealsSub: [null, 'Listing terverifikasi yang ditawarkan lebih murah dari harga resmi promotor.', 'Verified listings offered below the promoter’s official face value.'],
+    badgeSoldOut: [null, 'Sold Out', 'Sold Out'],
+    badgeHighDemand: [null, 'Permintaan Tinggi', 'High Demand'],
+    badgePicVenue: [null, 'PIC Venue', 'Venue PIC'],
     upcoming: ['landing.storeCatalogTitle', 'Jadwal acara pilihan', 'Featured event schedule'],
     upcomingSub: ['landing.storeCatalogSub', 'Hanya menampilkan acara aktif dari sumber resmi di Indonesia & Asia Tenggara.', 'Showing only active events from official sources across Indonesia & Southeast Asia.'],
     loading: ['common.loading', 'Memuat event…', 'Loading events…'],
@@ -103,7 +112,7 @@
     return url.pathname + url.search + url.hash;
   }
 
-  let events = [], today, windowEnd, state = 'loading', isLiveMode = false;
+  let events = [], serverDeals = [], today, windowEnd, state = 'loading', isLiveMode = false;
 
   function applyLocaleUi(nextLang) {
     lang = Object.hasOwn(intlTags, nextLang) ? nextLang : 'id';
@@ -165,9 +174,20 @@
   const wibDate = value => Number.isFinite(Date.parse(value)) ? new Date(Date.parse(value) + 25200000).toISOString().slice(0, 10) : '';
   const text = value => String(value ?? '').toLocaleLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
   const sold = e => e.ticket_status === 'SOLD_OUT';
-  const spotlight = e => e.routing_bucket === 'HERO_PAGE' || sold(e) || e.ticket_status === 'PARTIAL_SOLD_OUT_HIGH_DEMAND' || e.high_demand === true || e.metadata?.high_demand === true;
+  const highDemand = e => e.ticket_status === 'PARTIAL_SOLD_OUT_HIGH_DEMAND' || e.high_demand === true || e.metadata?.high_demand === true;
+  const transferPolicyOf = e => String(e.transfer_policy || e.metadata?.transfer_policy || '').toUpperCase();
+  const isHeroEligible = e => transferPolicyOf(e) !== 'NON_TRANSFERABLE_ID_LOCK' && (e.routing_bucket === 'HERO_PAGE' || sold(e) || highDemand(e));
+  const spotlight = e => isHeroEligible(e);
+  const rankTier = e => {
+    const pic = String(e.pic_coverage_status || e.metadata?.pic_coverage_status || '').toUpperCase() === 'ACTIVE_JAKARTA';
+    if (sold(e) && pic) return 4000;
+    if (highDemand(e) && pic) return 3000;
+    if (sold(e)) return 2000;
+    return 1000;
+  };
   const demand = e => Number(e.demand_count ?? e.demand_score ?? e.popularity_score) || 0;
   const dateSort = (a,b) => day(a.storeDate) - day(b.storeDate);
+  const heroSort = (a,b) => rankTier(b) - rankTier(a) || dateSort(a,b);
   const demandSort = (a,b) => demand(b) - demand(a) || dateSort(a,b);
   const priceRank = e => Number(e.storefront_reference_price?.sort_idr) || Infinity;
   // Prefer localized display title only when explicitly provided; fall back to canonical title.
@@ -175,8 +195,17 @@
   function matchesCategory(e) {
     if (!category.value) return true;
     const kinds = [e.category, e.event_type, e.category_group].filter(Boolean).join(' ').toUpperCase();
-    const patterns = { music:/\b(MUSIC|CONCERT|KONSER)\b/, festival:/FESTIVAL/, comedy:/COMEDY|STAND.?UP|KOMEDI/, sports:/SPORT|OLAHRAGA|FOOTBALL|BASKET|BADMINTON|SOCCER|FUTSAL/ };
-    return patterns[category.value].test(kinds);
+    const patterns = {
+      music_festival: /\b(MUSIC|CONCERT|KONSER|KPOP|FESTIVAL)\b/,
+      music: /\b(MUSIC|CONCERT|KONSER|KPOP)\b/,
+      festival: /FESTIVAL/,
+      comedy: /COMEDY|STAND.?UP|KOMEDI/,
+      sports: /SPORT|OLAHRAGA|FOOTBALL|BASKET|BADMINTON|SOCCER|FUTSAL|VOLLEY|PROLIGA/
+    };
+    if (category.value === 'other') {
+      return !patterns.music_festival.test(kinds) && !patterns.comedy.test(kinds) && !patterns.sports.test(kinds);
+    }
+    return patterns[category.value] ? patterns[category.value].test(kinds) : true;
   }
   function matches(e) {
     const query = text(search.value).trim().split(/\s+/);
@@ -212,7 +241,7 @@
     if (src) img.addEventListener('error', () => { img.src = fallback; }, { once:true });
     img.src = src || fallback;
     poster.append(img);
-    if (spotlight(e)) poster.append(node('span', sold(e) ? 'store-badge sold' : 'store-badge', sold(e) ? 'SOLD OUT' : copyText('high')));
+    if (spotlight(e)) poster.append(node('span', sold(e) ? 'store-badge sold' : 'store-badge', sold(e) ? copyText('badgeSoldOut') : copyText('badgeHighDemand')));
     const p = e.storefront_reference_price;
     const money = p && Object.values(countries).includes(p.currency) && Number(p.amount) > 0
       ? new Intl.NumberFormat(intlTags[lang] || 'id-ID', { style:'currency', currency:p.currency, currencyDisplay:p.currency === 'IDR' && lang === 'id' ? 'symbol' : 'code', maximumFractionDigits:p.currency === 'VND' ? 0 : 2, minimumFractionDigits:0 }).format(p.amount) : null;
@@ -220,7 +249,8 @@
     const displayCity = (e.localized_fields && e.localized_fields.city_display_name) || e.city;
     const body = node('div','store-card-body');
     body.append(node('h3',null,title(e)), node('p',null,[date,displayCity].filter(Boolean).join(' · ')), node('p',null,money ? `${copyText('from')} ${money}` : copyText('details')));
-    const policy = String(e.transfer_policy || e.metadata?.transfer_policy || '').toUpperCase();
+    const policy = transferPolicyOf(e);
+    const picActive = String(e.pic_coverage_status || e.metadata?.pic_coverage_status || '').toUpperCase() === 'ACTIVE_JAKARTA';
     const pills = [];
     if (policy === 'NON_TRANSFERABLE_ID_LOCK') {
       pills.push(node('span', 'store-card-pill lock', copyText('badgeIdLock')));
@@ -228,8 +258,8 @@
       if (policy === 'BELOW_FACE_VALUE_ONLY') {
         pills.push(node('span', 'store-card-pill cap', copyText('badgeBelowFace')));
       }
-      if (e.is_regular_pic_area === true && e.resale_listing_enabled !== false) {
-        pills.push(node('span', 'store-card-pill pic', copyText('badgePic')));
+      if (picActive) {
+        pills.push(node('span', 'store-card-pill pic', copyText('badgePicVenue')));
       }
     }
     if (pills.length) {
@@ -240,13 +270,53 @@
     link.append(poster,body);
     return link;
   }
+  function dealCard(d) {
+    const link = node('a','store-card store-deal-card');
+    link.href = localLink(`/events/${encodeURIComponent(d.slug)}`);
+    const poster = node('div','store-media');
+    const img = node('img');
+    img.width = 640; img.height = 360; img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
+    img.referrerPolicy = 'no-referrer';
+    const official = ['OFFICIAL_PROMOTER','PRIMARY_TICKETING','CLOUD_MIRROR'].includes(d.image_origin_type) && !d.is_fallback_image;
+    const src = official && /^https:\/\//i.test(d.image_url || '') ? d.image_url : null;
+    if (src) img.addEventListener('error', () => { img.src = fallback; }, { once:true });
+    img.src = src || fallback;
+    poster.append(img);
+    if (Number(d.discount_pct) > 0) poster.append(node('span', 'store-badge deal', `-${d.discount_pct}%`));
+    const fmt = n => new Intl.NumberFormat(intlTags[lang] || 'id-ID', { style:'currency', currency:'IDR', maximumFractionDigits:0, minimumFractionDigits:0 }).format(n);
+    const body = node('div','store-card-body');
+    const priceLine = node('p', 'store-deal-price', `${fmt(d.resale_price)} `);
+    const strike = node('s', null, fmt(d.official_face_value));
+    priceLine.append(strike);
+    body.append(node('h3',null,d.title), node('p',null,[dateFormat.format(day(d.catalog_date_wib || d.start_date)), d.city].filter(Boolean).join(' · ')), priceLine);
+    link.append(poster, body);
+    return link;
+  }
+  function syncCatPills() {
+    document.querySelectorAll('[data-cat-pill]').forEach(btn => {
+      const active = (btn.dataset.catPill || '') === category.value;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
   function render() {
+    syncCatPills();
     const list = state === 'ready' ? events.filter(matches) : [];
-    const featured = list.filter(spotlight).sort(demandSort).slice(0, 4);
+    const featured = list.filter(spotlight).sort(heroSort).slice(0, 6);
     const shown = new Set(featured.map(e => e.slug));
     const rest = list.filter(e => !shown.has(e.slug)).sort(sort.value === 'price' ? (a,b) => (priceRank(a)-priceRank(b)) || dateSort(a,b) : sort.value === 'date' ? dateSort : demandSort);
     $('spotlight').hidden = !featured.length;
     $('spotlightGrid').replaceChildren(...featured.map(card));
+    const dealsSection = $('deals');
+    const dealsGrid = $('dealsGrid');
+    if (dealsSection && dealsGrid) {
+      const activeSlugs = new Set(list.map(e => e.slug));
+      const filteredDeals = state === 'ready'
+        ? serverDeals.filter(d => activeSlugs.has(d.slug) && Number(d.resale_price) > 0 && Number(d.official_face_value) > Number(d.resale_price))
+        : [];
+      dealsSection.hidden = !filteredDeals.length;
+      dealsGrid.replaceChildren(...filteredDeals.map(dealCard));
+    }
     $('catalogGrid').replaceChildren(...rest.map(card));
     status.hidden = false;
     status.textContent = state === 'loading' ? copyText('loading') : state === 'error' ? copyText('error') : list.length ? `${list.length} · ${copyText('upcoming')}` : copyText('empty');
@@ -265,6 +335,12 @@
     target.tabIndex = -1; target.focus(); target.scrollIntoView({ block:'start' });
   });
   for (const filter of [locationFilter,time,category,sort]) filter.addEventListener('change', render);
+  document.querySelectorAll('[data-cat-pill]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      category.value = btn.dataset.catPill || '';
+      render();
+    });
+  });
   async function load() {
     state = 'loading'; render();
     try {
@@ -276,6 +352,7 @@
       if (!today || !Number.isFinite(day(windowEnd)) || !Array.isArray(data.events)) throw new Error('invalid feed');
       events = data.events.map(e => ({ ...e, storeDate:e.catalog_date_wib || wibDate(e.start_at) || e.start_date }))
         .filter(e => e.slug && Number.isFinite(day(e.storeDate)));
+      serverDeals = Array.isArray(data.sections?.below_market_deals) ? data.sections.below_market_deals : [];
       state = 'ready';
     } catch (_) { state = 'error'; }
     render();
