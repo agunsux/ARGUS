@@ -1046,7 +1046,11 @@
             </div>
 
             <div id="idLockNotice" class="tc-alert tc-alert-error" hidden>
-              Tiket event ini terikat identitas resmi promotor dan tidak dapat dijual kembali.
+              Tiket event ini terikat identitas resmi promotor (Merah — NON_TRANSFERABLE_ID_LOCK) dan tidak dapat dipindahtangankan.
+            </div>
+            <div id="transferTierCard" class="tc-alert tc-alert-info" hidden style="margin-top:10px;display:block;">
+              <strong id="transferTierLabel" style="display:block;margin-bottom:2px;"></strong>
+              <span id="transferTierSummary" style="font-size:13px;line-height:1.45;"></span>
             </div>
             <p class="tc-helper">Event belum ada? <button type="button" id="openNewEventBtn" class="tc-link-btn"
                 style="min-height:36px;padding:4px 10px;margin-left:4px;">Ajukan event baru</button></p>
@@ -1130,7 +1134,7 @@
               <span id="summaryGrossVal">—</span>
             </div>
             <div class="tc-summary-row">
-              <span>Biaya layanan (6%, min Rp35rb, maks Rp300rb)</span>
+              <span id="summaryFeeLabel">Biaya layanan (Hybrid V3: 3,5% Transfer Mandiri / 3% + Rp50rb PIC Loket)</span>
               <span id="summaryFeeVal">—</span>
             </div>
             <hr class="tc-summary-divider">
@@ -1159,19 +1163,22 @@
               <button type="button" id="cardHandoffPic" class="tc-choice-card" role="radio" aria-checked="true"
                 data-handoff="TIKUM_VENUE_PIC">
                 <span class="tc-choice-head">
-                  <span class="tc-choice-title">Dibantu PIC di Venue</span>
+                  <span class="tc-choice-title">Pendampingan PIC di Loket Penukaran (Redemption-Window Lock)</span>
                   <span id="picRecommendedBadge" class="tc-badge tc-badge-accent">Direkomendasikan</span>
                 </span>
-                <span class="tc-choice-sub">Tim TIKUM bantu serah terima &amp; dokumentasi di Titik Kumpul (sementara Jabodetabek &amp; Bandung, kota lain segera menyusul).</span>
+                <span class="tc-choice-sub">Penjual hadir bersama PIC TIKUM di loket penukaran resmi (H-2/H-1/hari H) sampai wristband fisik diterima pembeli. Scan KTP penjual tidak dibagikan ke pembeli.</span>
               </button>
 
               <button type="button" id="cardHandoffSelf" class="tc-choice-card" role="radio" aria-checked="false"
                 data-handoff="SELLER_MANAGED">
                 <span class="tc-choice-head">
-                  <span class="tc-choice-title">Transfer Mandiri</span>
+                  <span class="tc-choice-title">Transfer Mandiri (Level 1)</span>
                 </span>
-                <span class="tc-choice-sub">Kirim e-tiket ke pembeli lewat kanal resmi setelah order terkonfirmasi.</span>
+                <span class="tc-choice-sub">Kirim e-tiket ke pembeli lewat fitur transfer resmi promotor setelah pembayaran terkonfirmasi.</span>
               </button>
+            </div>
+            <div id="yellowPicLockHint" class="tc-alert tc-alert-info" hidden style="margin-top:10px;display:block;font-size:13px;">
+              Event Kuning-Loket wajib menggunakan <strong>Pendampingan PIC di Loket Penukaran</strong> agar e-voucher tidak berisiko ditukar ganda. Transfer Mandiri dinonaktifkan untuk event ini.
             </div>
 
             <div class="tc-pic-box" id="picCoverageInfoBox">
@@ -1340,8 +1347,26 @@
         return cur + ' ' + num.toLocaleString('id-ID');
       }
 
+      function resolveTransferTier(ev) {
+        if (!ev) return null;
+        if (ev.transfer_tier) return String(ev.transfer_tier).toUpperCase();
+        const tp = String(ev.transfer_policy || ev.metadata?.transfer_policy || '').toUpperCase();
+        if (tp === 'NON_TRANSFERABLE_ID_LOCK') return 'RED_NON_TRANSFERABLE_BLOCKED';
+        if (tp === 'ALLOWED_WITH_POA' || tp === 'REDEMPTION_PIC_REQUIRED') return 'YELLOW_REDEMPTION_PIC_REQUIRED';
+        if (tp === 'OFFICIAL_APP_TRANSFER' || tp === 'BELOW_FACE_VALUE_ONLY') return 'GREEN_OFFICIAL_TRANSFER';
+        return 'UNKNOWN_REVIEW_HOLD';
+      }
+
       function isEventIdLocked(ev) {
-        return String(ev?.transfer_policy || '').toUpperCase() === 'NON_TRANSFERABLE_ID_LOCK';
+        return resolveTransferTier(ev) === 'RED_NON_TRANSFERABLE_BLOCKED';
+      }
+
+      function isYellowRedemptionPic(ev) {
+        return resolveTransferTier(ev) === 'YELLOW_REDEMPTION_PIC_REQUIRED';
+      }
+
+      function isUnknownReviewHold(ev) {
+        return resolveTransferTier(ev) === 'UNKNOWN_REVIEW_HOLD';
       }
 
       function isBelowFaceOnly(ev) {
@@ -1361,8 +1386,16 @@
 
       function computeSellerFee(unitPrice, quantity, handoffType) {
         if (!unitPrice || unitPrice <= 0) return null;
+        const activeVer = state.feePolicy?.active_policy_version || 'TIKUM_FEE_POLICY_V1';
+        if (activeVer === 'V3_HYBRID' && window.TikumPricing && typeof window.TikumPricing.calculateHybridFeeV3 === 'function') {
+          return window.TikumPricing.calculateHybridFeeV3({
+            ticketPrice: unitPrice,
+            quantity: quantity,
+            fulfillmentType: handoffType || 'SELLER_MANAGED'
+          });
+        }
         if (window.TikumPricing && typeof window.TikumPricing.calculateDualTierFees === 'function') {
-          const policyVer = (state.feePolicy?.active_policy_version === 'V2_DUAL_TIER' && handoffType === 'TIKUM_VENUE_PIC')
+          const policyVer = (activeVer === 'V2_DUAL_TIER' && handoffType === 'TIKUM_VENUE_PIC')
             ? 'V2_DUAL_TIER'
             : 'TIKUM_FEE_POLICY_V1';
           return window.TikumPricing.calculateDualTierFees({
@@ -1506,9 +1539,11 @@
         const idLockBox = $('idLockNotice');
         const tierChips = $('tierChips');
 
+        const tierCard = $('transferTierCard');
         if (!ev) {
           banner.hidden = true;
           idLockBox.hidden = true;
+          if (tierCard) tierCard.hidden = true;
           tierChips.hidden = true;
           $('eventSearchInput').hidden = false;
           $('btnStep1Next').disabled = false;
@@ -1526,10 +1561,41 @@
         banner.hidden = false;
         $('eventSearchInput').hidden = true;
 
-        const locked = isEventIdLocked(ev);
+        const tierCode = resolveTransferTier(ev);
+        const locked = tierCode === 'RED_NON_TRANSFERABLE_BLOCKED';
+        const unknownHold = tierCode === 'UNKNOWN_REVIEW_HOLD';
+        const yellowOutOfArea = tierCode === 'YELLOW_REDEMPTION_PIC_REQUIRED' && !isPicSupported(ev);
+        const blocked = locked || unknownHold || yellowOutOfArea;
+
         idLockBox.hidden = !locked;
-        $('btnStep1Next').disabled = locked;
-        showBox('step1Error', '');
+        if (tierCard) {
+          const labelMap = {
+            GREEN_OFFICIAL_TRANSFER: 'Hijau — Transfer Resmi / Aman',
+            YELLOW_REDEMPTION_PIC_REQUIRED: 'Kuning — Wajib PIC di Loket Penukaran',
+            RED_NON_TRANSFERABLE_BLOCKED: 'Merah — Tidak Dapat Dipindahtangankan',
+            UNKNOWN_REVIEW_HOLD: 'Dalam Tinjauan Aturan'
+          };
+          const summaryMap = {
+            GREEN_OFFICIAL_TRANSFER: 'Transfer Mandiri tersedia secara default (opsi PIC Loket opsional di Jabodetabek & Bandung).',
+            YELLOW_REDEMPTION_PIC_REQUIRED: isPicSupported(ev)
+              ? 'Penjual hadir bersama PIC TIKUM di loket penukaran resmi (H-2/H-1/hari H) sampai wristband fisik diterima pembeli. Scan KTP penjual tidak dibagikan ke pembeli.'
+              : 'Event wajib pendampingan PIC di loket penukaran, namun lokasi di luar cakupan reguler (Jabodetabek & Bandung). Listing ditahan sementara.',
+            RED_NON_TRANSFERABLE_BLOCKED: 'Tiket terikat KTP/biometrik ketat sesuai aturan promotor. Listing dan transaksi diblokir.',
+            UNKNOWN_REVIEW_HOLD: 'Aturan transfer promotor belum terverifikasi. Listing ditahan sementara (fail-closed).'
+          };
+          $('transferTierLabel').textContent = ev.transfer_tier_label || labelMap[tierCode] || '';
+          $('transferTierSummary').textContent = ev.transfer_guidance_summary || summaryMap[tierCode] || '';
+          tierCard.hidden = locked;
+        }
+        if (tierCode === 'YELLOW_REDEMPTION_PIC_REQUIRED' && isPicSupported(ev)) {
+          state.fulfillmentType = 'TIKUM_VENUE_PIC';
+          $('fulfillmentType').value = 'TIKUM_VENUE_PIC';
+        } else if (tierCode === 'GREEN_OFFICIAL_TRANSFER' && !state.selectedEvent) {
+          state.fulfillmentType = 'SELLER_MANAGED';
+          $('fulfillmentType').value = 'SELLER_MANAGED';
+        }
+        $('btnStep1Next').disabled = blocked;
+        showBox('step1Error', unknownHold ? 'Aturan transfer event masih dalam tinjauan admin.' : (yellowOutOfArea ? 'Event Kuning-Loket di luar cakupan reguler PIC (Jabodetabek & Bandung).' : ''));
 
         const tiers = Array.isArray(ev.price_tiers) ? ev.price_tiers : [];
         if (tiers.length > 0) {
@@ -1561,7 +1627,7 @@
           if (showErrors) showBox('step1Error', 'Pilih event terlebih dahulu.');
           return false;
         }
-        if (isEventIdLocked(state.selectedEvent)) {
+        if (isEventIdLocked(state.selectedEvent) || isUnknownReviewHold(state.selectedEvent) || (isYellowRedemptionPic(state.selectedEvent) && !isPicSupported(state.selectedEvent))) {
           $('btnStep1Next').disabled = true;
           return false;
         }
@@ -1615,7 +1681,21 @@
         const qty = state.quantity;
         const cur = String(state.selectedEvent?.currency || 'IDR').toUpperCase();
         const prefix = currencyPrefixFor(state.selectedEvent);
-        const calc = computeSellerFee(state.price, qty, 'SELLER_MANAGED');
+        const activeVer = state.feePolicy?.active_policy_version || 'TIKUM_FEE_POLICY_V1';
+        const effectiveHandoff = (activeVer === 'V3_HYBRID')
+          ? (state.fulfillmentType || (isYellowRedemptionPic(state.selectedEvent) ? 'TIKUM_VENUE_PIC' : 'SELLER_MANAGED'))
+          : 'SELLER_MANAGED';
+        const calc = computeSellerFee(state.price, qty, effectiveHandoff);
+        const feeLabelEl = $('summaryFeeLabel');
+        if (feeLabelEl) {
+          if (activeVer === 'V3_HYBRID') {
+            feeLabelEl.textContent = effectiveHandoff === 'TIKUM_VENUE_PIC'
+              ? 'Biaya layanan (3% platform + Rp50rb PIC loket/tiket)'
+              : 'Biaya layanan (3,5%, min Rp20rb, maks Rp150rb/tiket)';
+          } else {
+            feeLabelEl.textContent = 'Biaya layanan (6%, min Rp35rb, maks Rp300rb)';
+          }
+        }
 
         if (!calc || state.price <= 0) {
           $('summaryGrossLabel').textContent = qty > 1 ? ('Harga jual (' + qty + ' tiket)') : 'Harga jual';
@@ -1638,26 +1718,45 @@
 
       function updateHandoffUI() {
         const supported = isPicSupported(state.selectedEvent);
+        const yellowRequired = isYellowRedemptionPic(state.selectedEvent);
         const picBadge = $('picRecommendedBadge');
         const picCard = $('cardHandoffPic');
         const selfCard = $('cardHandoffSelf');
+        const yellowHint = $('yellowPicLockHint');
 
         picBadge.hidden = !supported;
         $('picCoveredHint').hidden = !supported;
         $('picWarningHint').hidden = supported;
+        if (yellowHint) yellowHint.hidden = !yellowRequired;
 
-        if (!supported && state.fulfillmentType === 'TIKUM_VENUE_PIC') {
-          state.fulfillmentType = 'SELLER_MANAGED';
-          $('fulfillmentType').value = 'SELLER_MANAGED';
+        if (yellowRequired && supported) {
+          state.fulfillmentType = 'TIKUM_VENUE_PIC';
+          $('fulfillmentType').value = 'TIKUM_VENUE_PIC';
+          selfCard.disabled = true;
+          selfCard.setAttribute('aria-disabled', 'true');
+        } else {
+          selfCard.disabled = false;
+          selfCard.removeAttribute('aria-disabled');
+          if (!supported && state.fulfillmentType === 'TIKUM_VENUE_PIC') {
+            state.fulfillmentType = 'SELLER_MANAGED';
+            $('fulfillmentType').value = 'SELLER_MANAGED';
+          }
         }
 
         picCard.setAttribute('aria-checked', state.fulfillmentType === 'TIKUM_VENUE_PIC' ? 'true' : 'false');
         selfCard.setAttribute('aria-checked', state.fulfillmentType === 'SELLER_MANAGED' ? 'true' : 'false');
 
         const note = $('v2TierFeeNote');
-        if (state.feePolicy?.active_policy_version === 'V2_DUAL_TIER' && state.fulfillmentType === 'TIKUM_VENUE_PIC' && state.price > 0) {
+        const activeVer = state.feePolicy?.active_policy_version || 'TIKUM_FEE_POLICY_V1';
+        if (activeVer === 'V3_HYBRID' && state.price > 0) {
+          const effCalc = computeSellerFee(state.price, state.quantity, state.fulfillmentType);
+          note.textContent = state.fulfillmentType === 'TIKUM_VENUE_PIC'
+            ? 'Estimasi terima bersih (PIC Loket V3): ' + formatMoney(effCalc.seller_net_payout, 'IDR') + ' (3% platform + Rp50rb PIC/tiket).'
+            : 'Estimasi terima bersih (Transfer Mandiri V3): ' + formatMoney(effCalc.seller_net_payout, 'IDR') + ' (3,5% per sisi).';
+          note.hidden = false;
+        } else if (activeVer === 'V2_DUAL_TIER' && state.fulfillmentType === 'TIKUM_VENUE_PIC' && state.price > 0) {
           const picCalc = computeSellerFee(state.price, state.quantity, 'TIKUM_VENUE_PIC');
-          note.textContent = 'Estimasi net dengan PIC di Venue: ' + formatMoney(picCalc.seller_net_payout, 'IDR') + ' (layanan pendampingan venue).';
+          note.textContent = 'Estimasi net dengan PIC di Loket Penukaran: ' + formatMoney(picCalc.seller_net_payout, 'IDR') + ' (layanan pendampingan loket).';
           note.hidden = false;
         } else {
           note.hidden = true;
@@ -2035,8 +2134,11 @@
 
         ['cardHandoffPic', 'cardHandoffSelf'].forEach(function (id) {
           $(id).addEventListener('click', function () {
+            if (this.disabled) return;
+            if (this.dataset.handoff === 'SELLER_MANAGED' && isYellowRedemptionPic(state.selectedEvent)) return;
             state.fulfillmentType = this.dataset.handoff;
             $('fulfillmentType').value = state.fulfillmentType;
+            updatePricingUI();
             updateHandoffUI();
             saveSafeDraft();
           });

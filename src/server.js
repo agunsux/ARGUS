@@ -300,15 +300,22 @@ app.use(trustApi);
 // Mount Canonical Payment & Webhook Router (DOKU Primary Escrow + Multi-Provider Rails)
 app.get('/api/config/fee-policy', (req, res) => {
   const { CanonicalFeeEngine } = require('./pricing/CanonicalFeeEngine');
-  const { FEE_POLICY_V2 } = require('./pricing/DualTierFeePolicy');
+  const { FEE_POLICY_V2, FEE_POLICY_V3 } = require('./pricing/DualTierFeePolicy');
   const { PRICING_CONFIG } = require('./config/pricingConfig');
-  const activeVersion = PRICING_CONFIG.ACTIVE_FEE_POLICY_VERSION || 'TIKUM_FEE_POLICY_V1';
+  const configured = String(process.env.ACTIVE_FEE_POLICY_VERSION || process.env.TIKUM_PRICING_POLICY || '').trim();
+  const activeVersion = ['TIKUM_FEE_POLICY_V1', 'V2_DUAL_TIER', 'V3_HYBRID'].includes(configured)
+    ? configured
+    : (PRICING_CONFIG.ACTIVE_FEE_POLICY_VERSION || 'TIKUM_FEE_POLICY_V1');
+  const activePolicy = activeVersion === FEE_POLICY_V3.version
+    ? FEE_POLICY_V3
+    : (activeVersion === FEE_POLICY_V2.version ? FEE_POLICY_V2 : CanonicalFeeEngine.getActivePolicy());
   res.json({
     active_policy_version: activeVersion,
     version: activeVersion,
-    active_policy: activeVersion === FEE_POLICY_V2.version ? FEE_POLICY_V2 : CanonicalFeeEngine.getActivePolicy(),
+    active_policy: activePolicy,
     v1_policy: CanonicalFeeEngine.getActivePolicy(),
-    v2_dual_tier: FEE_POLICY_V2
+    v2_dual_tier: FEE_POLICY_V2,
+    v3_hybrid: FEE_POLICY_V3
   });
 });
 const paymentRouter = require('./api/paymentRouter');

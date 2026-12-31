@@ -21,27 +21,27 @@ const TRUST_PAGES_CONTENT = {
       buySteps: [
         { title: 'Cari tiket sesuai acara', desc: 'Setiap listing mencantumkan kategori, harga jual dibanding harga resmi, aturan transfer promotor, dan ketersediaan PIC di lokasi.' },
         { title: 'Bayar melalui kanal resmi (aktif setelah peluncuran pembayaran)', desc: 'Pilih metode pembayaran digital yang tersedia. Rincian biaya tampil penuh sebelum kamu membayar, dan dana belum langsung diteruskan ke penjual.' },
-        { title: 'Siapkan tiket & Surat Kuasa', desc: 'Jika acara mewajibkan pemeriksaan nama, buat draf Surat Kuasa langsung dari halaman /surat-kuasa. Penjual menandatanganinya di atas meterai Rp10.000 beserta salinan KTP.' },
-        { title: 'Serah terima & masuk ke venue', desc: 'Untuk acara bertanda PIC (sementara tersedia di Jabodetabek dan Bandung, kota lain segera menyusul), tim TIKUM mendampingi serah terima dan pencatatan di Titik Kumpul. Untuk kota lain atau transfer mandiri, penjual mengirim tiket lewat kanal resmi setelah pesanan terkonfirmasi.' },
+        { title: 'Siapkan tiket & prosedur penukaran resmi', desc: 'Penjual membuka aplikasi/email resmi sumber primer secara langsung (screenshot QR tidak berlaku). Jika promotor mengizinkan penukaran dengan surat kuasa, /surat-kuasa tersedia sebagai alat bantu administrasi gratis — tanpa mengirim foto/scan KTP penjual ke pembeli.' },
+        { title: 'Pendampingan di Loket Penukaran (Redemption-Window Lock)', desc: 'Untuk event Kuning-Loket di Jabodetabek dan Bandung, penjual hadir bersama pembeli & PIC TIKUM di loket penukaran resmi (H-2/H-1/pagi hari H) sampai wristband fisik diterima pembeli. Penjual menunjukkan KTP asli langsung ke petugas loket promotor. Keputusan resmi masuk venue tetap berada di tangan promotor/penyelenggara.' },
         { title: 'Transaksi selesai', desc: 'Setelah tiket digunakan tanpa kendala sesuai prosedur verifikasi, barulah dana diteruskan ke penjual.' }
       ],
       sellSteps: [
         { title: 'Pilih acara & detail tiket', desc: 'Tentukan acara yang masih dalam jendela penjualan, kategori, jumlah tiket, serta jenisnya (e-ticket atau wristband/fisik).' },
         { title: 'Atur harga wajar', desc: 'Masukkan harga resmi di tiket dan harga jualmu. Sistem langsung menampilkan potongan biaya layanan dan estimasi dana yang kamu terima sebelum listing tayang.' },
         { title: 'Lampirkan bukti kepemilikan', desc: 'Masukkan nomor pesanan atau kode unik tiket beserta bukti pembelian (maks. 5 file × 5 MB). Seluruh file disimpan privat dan tidak ditampilkan ke publik.' },
-        { title: 'Serah terima sesuai opsi yang dipilih', desc: 'Pilih Dibantu PIC di Venue (sementara tersedia di Jabodetabek dan Bandung, kota lain segera menyusul) atau Transfer Mandiri lewat kanal resmi.' },
+        { title: 'Serah terima sesuai kelas event', desc: 'Event Kuning-Loket (Jabodetabek & Bandung) wajib Pendampingan PIC di Loket Penukaran (Redemption-Window Lock) setelah pembayaran terkonfirmasi. Event Hijau mendukung Transfer Mandiri lewat fitur resmi promotor.' },
         { title: 'Terima pencairan dana (aktif setelah peluncuran pembayaran)', desc: 'Setelah serah terima terverifikasi dan tidak ada laporan kendala, dana bersih diteruskan ke rekeningmu.' }
       ],
       feeBlock: {
-        heading: 'Biaya jelas sejak awal',
-        subtitle: 'Tidak ada potongan mendadak setelah tiket laku. Contoh untuk 1 tiket:',
+        heading: 'Biaya jelas sejak awal (Hybrid V3)',
+        subtitle: 'Tanpa biaya tersembunyi atau tarif persen berlebihan untuk tiket bernilai tinggi. Contoh untuk 1 tiket Rp 1.500.000:',
         rowPriceLabel: 'Harga jual tiket',
         rowPriceVal: 'Rp 1.500.000',
-        rowFeeLabel: 'Biaya layanan penjual (6%, min. Rp35.000, maks. Rp300.000)',
-        rowFeeVal: '–Rp 90.000',
-        rowNetLabel: 'Estimasi yang kamu terima',
-        rowNetVal: 'Rp 1.410.000',
-        note: 'Untuk acara tertentu dengan batas harga dari promotor, harga jual tidak boleh menyamai atau melebihi harga resmi tiket.'
+        rowFeeLabel: 'Biaya layanan penjual — Transfer Mandiri (3,5%, min. Rp20.000, maks. Rp150.000/sisi)',
+        rowFeeVal: '–Rp 52.500',
+        rowNetLabel: 'Estimasi yang kamu terima (Transfer Mandiri)',
+        rowNetVal: 'Rp 1.447.500',
+        note: 'Untuk opsi PIC Loket Penukaran (Kuning-Loket): platform 3% per sisi (maks. Rp150.000/sisi) + biaya PIC tetap Rp50.000/sisi (Rp100.000/tiket). Pada tiket Rp1.500.000: potongan penjual Rp95.000 (estimasi terima Rp1.405.000). Pada tiket Rp3.500.000: total biaya platform + PIC hanya Rp310.000 (8,9%), jauh lebih hemat dari skema persentase murni.'
       },
       checksBlock: {
         heading: 'Pemeriksaan sebelum tiket tayang',
@@ -53,7 +53,7 @@ const TRUST_PAGES_CONTENT = {
       },
       suratKuasaBlock: {
         heading: 'Perlu Surat Kuasa untuk penukaran tiket?',
-        body: 'Isi data dasar pembeli dan penjual langsung dari browser, lalu cetak atau simpan sebagai PDF. Dokumen tidak disimpan di server kami. Jangan lupa siapkan meterai Rp10.000 dan fotokopi KTP penjual saat serah terima.',
+        body: 'Alat bantu administrasi gratis khusus untuk event yang secara resmi mengizinkan penukaran dengan surat kuasa. Diproses client-side di browser (0 byte disimpan di server). Surat Kuasa bukan bukti kepemilikan tiket — demi keamanan data pribadi (UU PDP), jangan pernah mengirim foto/scan KTP penjual kepada pembeli.',
         cta: 'Buat Surat Kuasa →'
       },
       closingBlock: {
@@ -74,7 +74,7 @@ const TRUST_PAGES_CONTENT = {
     },
     en: {
       title: 'How TIKUM Works — Clear Ticket Buying & Selling Flow | Tikum',
-      description: 'Clear flow for buying and selling tickets on TIKUM: upfront fees, optional Event PIC assistance in Jabodetabek & Bandung (other cities coming soon), and transparent issue handling.',
+      description: 'Clear flow for buying and selling tickets on TIKUM: Hybrid V3 upfront fees, Redemption-Window Lock Event PIC assistance in Jabodetabek & Bandung, and transparent issue handling.',
       h1: 'A clear flow from listing to showtime.',
       subtitle: 'No hidden fees and no guessing the rules. Here is how buying and selling tickets works on TIKUM.',
       breadcrumb: 'How It Works',
@@ -82,29 +82,29 @@ const TRUST_PAGES_CONTENT = {
       tabBuy: 'Buy tickets',
       tabSell: 'Sell tickets',
       buySteps: [
-        { title: 'Find tickets for your event', desc: 'Each listing shows the category, asking price vs official face value, promoter transfer rules, and on-site PIC availability.' },
-        { title: 'Pay via official channels (active after payment launch)', desc: 'Pick an available digital payment method. The full fee breakdown appears before you pay, and funds are not sent straight to the seller.' },
-        { title: 'Prepare ticket & Surat Kuasa', desc: 'If the event requires an ID name check, draft a Power of Attorney directly on /surat-kuasa. The seller signs over a Rp10,000 stamp duty (meterai) with a copy of their ID.' },
-        { title: 'Handover & venue entry', desc: 'For PIC-supported events (currently available in Jabodetabek and Bandung — other cities coming soon), the TIKUM team assists handover and documentation at the Meeting Point. For other cities or self-transfer, the seller sends the ticket via the official channel once confirmed.' },
-        { title: 'Transaction completed', desc: 'Funds are released to the seller only after the ticket is used without issue under verification procedures.' }
+        { title: 'Find tickets for your event', desc: 'Each listing shows the category, asking price vs official face value, Green/Yellow-Booth/Red transfer classification, and on-site PIC availability.' },
+        { title: 'Pay via official channels (active after payment launch)', desc: 'Payment must reach PAYMENT_CONFIRMED through our Bank Indonesia–licensed payment partner before handover begins. No COD or pay-after-handover flow.' },
+        { title: 'Prepare official ticket access (Zero Screenshot)', desc: 'Sellers open the official primary ticketing app/email directly. Screenshots of QR codes are never accepted. If a promoter permits redemption by authorization letter, /surat-kuasa is available as a free administrative helper — never send seller ID scans to buyers.' },
+        { title: 'Redemption-Window Lock at the official booth', desc: 'For Yellow-Booth events in Jabodetabek and Bandung, the seller attends the official redemption booth (H-2/H-1/show day) with the buyer and TIKUM Event PIC until the physical wristband is in hand. Seller shows original ID directly to the promoter clerk. Final venue admission remains the promoter’s decision.' },
+        { title: 'Transaction completed', desc: 'Funds are released to the seller through Maker-Checker review only after redemption verification with no active dispute.' }
       ],
       sellSteps: [
         { title: 'Choose event & ticket details', desc: 'Select an event still inside its listing window, ticket category, quantity, and format (e-ticket or physical wristband).' },
-        { title: 'Set a fair price', desc: 'Enter the official face value and your asking price. You see the service fee deduction and estimated net payout before publishing.' },
+        { title: 'Set a fair price', desc: 'Enter the official face value and your asking price. You see the Hybrid V3 service fee deduction and estimated net payout before publishing.' },
         { title: 'Attach ownership proof', desc: 'Enter the order number or unique ticket code plus purchase proof (max 5 files × 5 MB). All files stay private and are never shown publicly.' },
-        { title: 'Handover via your chosen option', desc: 'Choose Assisted by Venue PIC (currently Jabodetabek and Bandung — other cities coming soon) or Self-Transfer via official channels.' },
+        { title: 'Handover by event classification', desc: 'Yellow-Booth events (Jabodetabek & Bandung) require Redemption-Window Lock PIC assistance after payment confirmation. Green events support Self-Transfer via official promoter channels.' },
         { title: 'Receive payout (active after payment launch)', desc: 'Once handover is verified with no active issue report, your net payout is sent to your registered bank account.' }
       ],
       feeBlock: {
-        heading: 'Upfront, transparent fees',
-        subtitle: 'No surprise deductions after a ticket sells. Example for 1 ticket:',
+        heading: 'Upfront, transparent fees (Hybrid V3)',
+        subtitle: 'No hidden deductions or steep percentage fees on high-value tickets. Example for 1 ticket priced at Rp 1,500,000:',
         rowPriceLabel: 'Ticket selling price',
         rowPriceVal: 'Rp 1,500,000',
-        rowFeeLabel: 'Seller service fee (6%, min. Rp35,000, max. Rp300,000)',
-        rowFeeVal: '–Rp 90,000',
-        rowNetLabel: 'Estimated payout you receive',
-        rowNetVal: 'Rp 1,410,000',
-        note: 'For certain events with promoter price caps, asking price cannot equal or exceed the official face value.'
+        rowFeeLabel: 'Seller service fee — Self-Transfer (3.5%, min. Rp20,000, max. Rp150,000/side)',
+        rowFeeVal: '–Rp 52,500',
+        rowNetLabel: 'Estimated payout you receive (Self-Transfer)',
+        rowNetVal: 'Rp 1,447,500',
+        note: 'For Redemption-Window Lock PIC (Yellow-Booth): 3% platform fee per side (max. Rp150,000/side) + fixed PIC fee Rp50,000/side (Rp100,000/ticket). On a Rp1,500,000 ticket: seller deduction Rp95,000 (net Rp1,405,000). On a Rp3,500,000 ticket: total platform + PIC fee is Rp310,000 (8.9%).'
       },
       checksBlock: {
         heading: 'Checks before a ticket goes live',
@@ -116,7 +116,7 @@ const TRUST_PAGES_CONTENT = {
       },
       suratKuasaBlock: {
         heading: 'Need a Surat Kuasa for wristband exchange?',
-        body: 'Fill basic buyer and seller details directly in your browser, then print or save as PDF. Nothing is stored on our servers. Remember to bring a Rp10,000 stamp duty (meterai) and a copy of the seller’s ID at handover.',
+        body: 'Free client-side administrative helper strictly for events that officially allow redemption by power of attorney (0 bytes stored on server). Not proof of ticket ownership — under UU PDP, never share seller ID scans with buyers.',
         cta: 'Create Surat Kuasa →'
       },
       closingBlock: {
@@ -478,18 +478,18 @@ const TRUST_PAGES_CONTENT = {
   },
   escrow: {
     id: {
-      title: 'Sistem Penahanan Transaksi Platform Tikum — Tata Kelola Dana Aman | Tikum',
-      description: 'Pelajari tata kelola penahanan transaksi platform Tikum: perlindungan dana transaksi dan verifikasi tiket.',
-      h1: 'Infrastruktur Escrow: Penahanan Dana Aman',
-      subtitle: 'Infrastruktur Escrow: Penahanan Dana Aman — Model tata kelola transaksi terlindungi untuk menjamin keamanan serah terima tiket.',
-      breadcrumb: 'Penahanan Dana',
+      title: 'Perlindungan Transaksi Mitra Pembayaran Berizin BI | Tikum',
+      description: 'Pelajari tata kelola perlindungan transaksi TIKUM melalui mitra pembayaran berizin BI dan verifikasi di loket penukaran sampai wristband di tangan.',
+      h1: 'Perlindungan Transaksi & Verifikasi Loket Penukaran',
+      subtitle: 'Dana terlindungi melalui mitra pembayaran berizin BI sampai proses verifikasi di loket penukaran selesai. Keputusan resmi masuk venue tetap berada di tangan promotor/penyelenggara.',
+      breadcrumb: 'Perlindungan Transaksi',
       cards: [
-        { color: '#38bdf8', icon: 'fa-vault', title: 'Tata Kelola Transaksi Platform (Platform-Held)', body: 'Tikum menerapkan mekanisme perlindungan transaksi platform-held. Ketika pembeli menyelesaikan pembayaran, dana hasil penjualan ditahan secara administratif oleh platform dan tidak langsung diteruskan ke rekening penjual hingga verifikasi tiket terpenuhi. Tikum bukan merupakan lembaga perbankan atau penyedia jasa escrow berizin tersendiri.' },
-        { color: '#10b981', icon: 'fa-lock', title: 'Pencegahan Penipuan Terstruktur', body: 'Mekanisme ini menghilangkan celah penipuan tiket sekunder: dana tidak dapat ditarik oleh penjual tiket fiktif karena transaksi diproteksi oleh tahapan verifikasi bukti dan prosedur resolusi sengketa.' }
+        { color: '#38bdf8', icon: 'fa-vault', title: 'Perlindungan Transaksi Melalui Mitra Pembayaran Berizin BI', body: 'TIKUM bukan lembaga perbankan atau penyedia jasa escrow berizin tersendiri. Pembayaran pembeli wajib berstatus PAYMENT_CONFIRMED di sistem mitra pembayaran berizin BI sebelum serah terima dimulai (0% COD). Dana tidak langsung diteruskan ke penjual sebelum verifikasi serah terima selesai.' },
+        { color: '#10b981', icon: 'fa-lock', title: 'Verifikasi di Loket Penukaran (Redemption-Window Lock)', body: 'Untuk event Kuning-Loket di Jabodetabek & Bandung, PIC TIKUM mendampingi penjual & pembeli langsung di loket penukaran resmi (H-2/H-1/pagi hari H) sampai wristband fisik diterima pembeli. Scan KTP penjual tidak dibagikan ke pembeli (UU PDP), dan screenshot QR tidak pernah diterima sebagai bukti valid.' }
       ],
       faqs: [
-        { q: 'Apakah Tikum merupakan lembaga perbankan atau escrow berizin?', a: 'Bukan. Tikum adalah platform marketplace teknologi. Mekanisme perlindungan transaksi beroperasi di bawah tata kelola administratif platform (platform-held).' },
-        { q: 'Apakah penjual bisa meminta transfer langsung di luar platform?', a: 'Tidak. Seluruh transaksi wajib dilakukan melalui alur resmi platform agar hak perlindungan sengketa tetap berlaku.' }
+        { q: 'Apakah Tikum merupakan lembaga perbankan atau escrow berizin?', a: 'Bukan. Tikum (CV Surya Cipta Mandiri) adalah platform marketplace teknologi. Perlindungan transaksi diproses melalui mitra pembayaran berizin BI.' },
+        { q: 'Apakah penjual bisa meminta transfer langsung atau COD di luar platform?', a: 'Tidak. Pembayaran wajib terkonfirmasi di sistem mitra pembayaran berizin BI sebelum serah terima di loket dimulai.' }
       ]
     },
     en: {
@@ -759,49 +759,49 @@ const TRUST_PAGES_CONTENT = {
   },
   fees: {
     id: {
-      title: 'Struktur Biaya & Skema Harga Resmi | Tikum',
-      description: 'Rincian lengkap biaya platform TIKUM Dual-Tier V2: 6% Transfer Mandiri, 9% PIC Venue, gratis pasang listing, dan batas markup +30%.',
-      h1: 'Struktur Harga & Biaya Layanan Resmi',
-      subtitle: 'Keterbukaan rincian tarif layanan, tanpa biaya tersembunyi atau pungutan tak terduga.',
+      title: 'Struktur Biaya Hybrid V3 & Skema Harga Resmi | Tikum',
+      description: 'Rincian lengkap biaya platform TIKUM Hybrid V3: Transfer Mandiri 3,5% per sisi (min. Rp20.000, maks. Rp150.000) dan PIC Loket 3% per sisi + Rp50.000/sisi tetap.',
+      h1: 'Struktur Harga & Biaya Layanan Hybrid V3',
+      subtitle: 'Transparan sejak awal, tanpa biaya tersembunyi, dan ramah untuk tiket konser bernilai tinggi.',
       breadcrumb: 'Struktur Biaya',
-      heading: 'Rincian Struktur Biaya Platform Dual-Tier V2',
-      lead: 'TIKUM menerapkan skema biaya V2 Dual-Tier yang dihitung deterministik per tiket di server dan dikunci melalui quote pesanan sebelum pembeli menyelesaikan checkout.',
+      heading: 'Rincian Struktur Biaya Platform Hybrid V3',
+      lead: 'TIKUM menerapkan skema biaya Hybrid V3 yang dihitung deterministik per tiket di server dan dikunci melalui quote pesanan sebelum pembeli menyelesaikan checkout.',
       cols: ['Komponen / Tier Layanan', 'Tarif / Ketentuan', 'Keterangan Operasional'],
       rows: [
         ['Biaya Pasang Listing Penjual', 'Rp 0 (Gratis)', 'Penjual dapat mendaftarkan tiket tanpa biaya awal di muka.'],
-        ['Opsi B: Transfer Mandiri (SELLER_MANAGED)', '6% Pembeli + 6% Penjual (Min. Rp35.000, Maks. Rp300.000/tiket)', 'Penjual mentransfer e-tiket langsung; pembayaran ditahan secara aman (platform-held) hingga verifikasi selesai.'],
-        ['Opsi A: Dibantu PIC Venue (TIKUM_VENUE_PIC)', '9% Pembeli + 9% Penjual (Min. Rp35.000, Maks. Rp450.000/tiket)', 'Termasuk pendampingan petugas lapangan Event PIC di gerbang venue dan penukaran wristband fisik.'],
+        ['Level 1: Transfer Mandiri (SELLER_MANAGED)', '3,5% Pembeli + 3,5% Penjual = Total 7% (Min. Rp20.000/sisi, Maks. Rp150.000/sisi)', 'Untuk event Hijau & below-market deals. Penjual mentransfer e-tiket melalui kanal resmi promotor; transaksi dilindungi melalui mitra pembayaran berizin BI.'],
+        ['Level 2: PIC Loket Penukaran (TIKUM_VENUE_PIC)', 'Platform 3% Pembeli + 3% Penjual (Maks. Rp150.000/sisi) + Biaya PIC Tetap Rp50.000/sisi (Rp100.000/tiket)', 'Untuk event Kuning-Loket di Jabodetabek & Bandung. Termasuk pendampingan Redemption-Window Lock di loket penukaran resmi (H-2/H-1/hari H) sampai wristband fisik diterima pembeli.'],
         ['Batas Markup Maksimum', 'Maksimal +30% dari Face Value', 'Mencegah lonjakan harga calo dan menjaga keadilan harga tiket bagi sesama penggemar.'],
-        ['Batas Harga Tiket Minimum', 'Rp 500.000 per tiket', 'Standar nominal minimum untuk memastikan kelayakan kurasi tiket konser dan festival.']
+        ['Simulasi Tiket Rp 1.500.000 / Rp 3.500.000', 'Level 1: Rp105.000 / Rp245.000 · Level 2: Rp190.000 / Rp310.000', 'Pada tiket Rp3.500.000 dengan PIC Loket, total biaya hanya 8,9% (turun jauh dari skema persentase murni 18% / Rp630.000).']
       ],
-      flowHeading: 'Transparansi Alur Dana & DOKU Hold & Release',
-      flowBodyHtml: 'Pelajari bagaimana dana pembeli dikelola dalam buku besar akuntansi berpasangan internal platform TIKUM, syarat pencairan penjual, dan jalur pengembalian dana: <a href="/payment-flow" style="color:#E36F45; font-weight:700; text-decoration:underline;">Lihat Alur Dana &amp; Penahanan Transaksi (/payment-flow)</a>.',
+      flowHeading: 'Transparansi Alur Dana & Mitra Pembayaran Berizin BI',
+      flowBodyHtml: 'Pelajari bagaimana pembayaran diproses melalui mitra pembayaran berizin BI, pemisahan status ledger internal, syarat pencairan penjual, dan jalur pengembalian dana: <a href="/payment-flow" style="color:#E36F45; font-weight:700; text-decoration:underline;">Lihat Alur Dana &amp; Perlindungan Transaksi (/payment-flow)</a>.',
       faqs: [
-        { q: 'Apakah ada biaya administrasi tersembunyi saat checkout?', a: 'Tidak. Seluruh komponen biaya Dual-Tier V2 (6% Transfer Mandiri atau 9% PIC Venue) tertera transparan pada rincian quote pesanan sebelum pembayaran.' },
-        { q: 'Apakah biaya platform dikembalikan jika event dibatalkan?', a: 'Ya, apabila acara dibatalkan resmi oleh promotor atau terjadi kegagalan serah terima oleh penjual, dana dikembalikan penuh sesuai Kebijakan Refund.' }
+        { q: 'Apakah ada biaya administrasi tersembunyi saat checkout?', a: 'Tidak. Seluruh komponen biaya Hybrid V3 (3,5% Transfer Mandiri atau 3% platform + Rp50.000/sisi PIC Loket) tertera transparan pada rincian quote pesanan sebelum pembayaran.' },
+        { q: 'Apakah biaya platform dikembalikan jika event dibatalkan?', a: 'Ya, apabila acara dibatalkan resmi oleh promotor atau terjadi kegagalan serah terima oleh penjual, dana dikembalikan sesuai Kebijakan Refund melalui jalur resmi mitra pembayaran berizin BI.' }
       ]
     },
     en: {
-      title: 'Platform Fees & Transparent Pricing Schedule | Tikum',
-      description: 'Comprehensive breakdown of TIKUM Dual-Tier V2 platform fees: 6% Seller-Managed, 9% Venue PIC, 0 listing fee, and +30% markup cap.',
-      h1: 'Platform Fees & Pricing Transparency',
-      subtitle: 'Transparent, itemized pricing without hidden markups or unexpected fees.',
+      title: 'Hybrid V3 Platform Fees & Transparent Pricing | Tikum',
+      description: 'Comprehensive breakdown of TIKUM Hybrid V3 fees: Self-Transfer 3.5% per side (min Rp20k, max Rp150k) and Redemption PIC 3% per side + fixed Rp50k/side.',
+      h1: 'Platform Fees & Pricing Transparency (Hybrid V3)',
+      subtitle: 'Transparent, itemized pricing without hidden fees — built to stay fair on high-value concert tickets.',
       breadcrumb: 'Platform Fees',
-      heading: 'Transparent Dual-Tier Fee Structure V2 (No Hidden Fees)',
-      lead: 'TIKUM applies an open, itemized fee schedule calculated deterministically per ticket by our server-authoritative Dual-Tier V2 pricing engine. All components are locked atomically in an immutable quote before checkout.',
+      heading: 'Transparent Hybrid V3 Fee Structure (No Hidden Fees)',
+      lead: 'TIKUM applies an open, itemized Hybrid V3 fee schedule calculated deterministically per ticket by our server-authoritative pricing engine and locked before checkout.',
       cols: ['Service Component / Tier', 'Rate / Rule', 'Operational Purpose'],
       rows: [
         ['Seller Listing Fee', 'IDR 0 (Free)', 'Sellers list tickets without upfront publication charges.'],
-        ['Option B: Seller-Managed (SELLER_MANAGED)', '6% Buyer + 6% Seller (Min. IDR 35,000, Max. IDR 300,000/ticket)', 'Seller transfers e-ticket directly; platform-held payment custody and verification apply until completion.'],
-        ['Option A: Venue PIC Assisted (TIKUM_VENUE_PIC)', '9% Buyer + 9% Seller (Min. IDR 35,000, Max. IDR 450,000/ticket)', 'Dedicated on-site Event PIC field coordinator, wristband exchange accompaniment, and gate support.'],
+        ['Level 1: Self-Transfer (SELLER_MANAGED)', '3.5% Buyer + 3.5% Seller = 7% total (Min. IDR 20,000/side, Max. IDR 150,000/side)', 'For Green & below-market events. Seller transfers e-ticket via official primary channels; payment protected via Bank Indonesia–licensed payment partner.'],
+        ['Level 2: Redemption PIC (TIKUM_VENUE_PIC)', '3% Buyer + 3% Seller Platform (Max. IDR 150,000/side) + Fixed PIC IDR 50,000/side (IDR 100,000/ticket)', 'For Yellow-Booth events in Jabodetabek & Bandung. Includes Redemption-Window Lock accompaniment at the official booth until physical wristband handover.'],
         ['Maximum Markup Cap', 'Max +30% of Face Value', 'Prevents predatory price gouging and ensures fair market rates.'],
-        ['Minimum Ticket Price', 'IDR 500,000 / ticket', 'Threshold to maintain curation quality for concert and festival tickets.']
+        ['Example: IDR 1,500,000 / IDR 3,500,000 Ticket', 'Level 1: IDR 105k / 245k · Level 2: IDR 190k / 310k', 'On a Rp3.5M ticket with Redemption PIC, total fee is 8.9% instead of 18% (Rp630k).']
       ],
-      flowHeading: 'Detailed Funds Flow & DOKU Hold & Release',
-      flowBodyHtml: 'Learn how buyer payments are held under our double-entry ledger controls and DOKU settlement separation: <a href="/payment-flow" style="color:#E36F45; font-weight:700; text-decoration:underline;">View Funds Flow &amp; Ledger Architecture (/payment-flow)</a>.',
+      flowHeading: 'Detailed Funds Flow & BI-Licensed Payment Partner',
+      flowBodyHtml: 'Learn how buyer payments are processed through our BI-licensed payment partner and double-entry ledger controls: <a href="/payment-flow" style="color:#E36F45; font-weight:700; text-decoration:underline;">View Funds Flow &amp; Ledger Architecture (/payment-flow)</a>.',
       faqs: [
-        { q: 'Are there any hidden administrative fees at checkout?', a: 'No. All applicable Dual-Tier V2 fees (6% Seller-Managed or 9% Venue PIC) are atomically locked in an itemized quote before order confirmation.' },
-        { q: 'Does TIKUM take fees if the event is cancelled?', a: 'In the event of official cancellation or verified seller default, platform fees are covered under our full refund policy.' }
+        { q: 'Are there any hidden administrative fees at checkout?', a: 'No. All applicable Hybrid V3 fees are atomically locked in an itemized quote before order confirmation.' },
+        { q: 'Does TIKUM refund fees if the event is cancelled?', a: 'In the event of official cancellation or verified seller default, refunds are processed under our refund policy.' }
       ]
     },
     ms: {

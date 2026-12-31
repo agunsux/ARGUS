@@ -14,7 +14,7 @@ const { v4: uuidv4 } = require('uuid');
 const { state, recordAuditLog } = require('../database');
 const { CanonicalFeeEngine, SUPPORTED_POLICIES } = require('./CanonicalFeeEngine');
 const { TaxEngine } = require('./TaxEngine');
-const { FEE_POLICY_V2, calculateDualTierFees } = require('./DualTierFeePolicy');
+const { FEE_POLICY_V2, FEE_POLICY_V3, calculateDualTierFees, calculateHybridFeeV3 } = require('./DualTierFeePolicy');
 const { PRICING_CONFIG } = require('../config/pricingConfig');
 
 const VALID_FULFILLMENT_OPTIONS = new Set(['SELLER_MANAGED', 'TIKUM_VENUE_PIC']);
@@ -96,7 +96,8 @@ class TransactionQuoteService {
       pricingPolicyVersion || PRICING_CONFIG.ACTIVE_FEE_POLICY_VERSION || 'TIKUM_FEE_POLICY_V1'
     ).trim();
     const isV2Policy = requestedPolicy === FEE_POLICY_V2.version;
-    if (!isV2Policy && !Object.prototype.hasOwnProperty.call(SUPPORTED_POLICIES, requestedPolicy)) {
+    const isV3Policy = requestedPolicy === FEE_POLICY_V3.version;
+    if (!isV2Policy && !isV3Policy && !Object.prototype.hasOwnProperty.call(SUPPORTED_POLICIES, requestedPolicy)) {
       const err = new Error(`Unsupported fee policy version '${requestedPolicy}'`);
       err.code = 'UNSUPPORTED_FEE_POLICY_VERSION';
       err.status = 400;
@@ -187,7 +188,22 @@ class TransactionQuoteService {
 
     // 1. Compute two-sided platform fees cleanly per explicit requestedPolicy
     let fees;
-    if (isV2Policy) {
+    if (isV3Policy) {
+      const calculated = calculateHybridFeeV3({
+        ticketPrice: price,
+        quantity: qty,
+        fulfillmentType: fulfillment
+      });
+      fees = {
+        ...calculated,
+        policy_version: FEE_POLICY_V3.version,
+        fee_policy_version: FEE_POLICY_V3.version,
+        currency,
+        gross_ticket_value: calculated.ticket_subtotal,
+        total_platform_fee: calculated.platform_revenue,
+        buyer_rate: FEE_POLICY_V3.tiers[fulfillment].rate_percent / 100
+      };
+    } else if (isV2Policy) {
       const calculated = calculateDualTierFees({
         ticketPrice: price,
         quantity: qty,
