@@ -971,8 +971,8 @@ router.get('/surat-kuasa', (req, res) => {
     ? 'Surat Kuasa Generator (Client-Side, Zero Storage) — Ticket Wristband Exchange | Tikum'
     : 'Generator Surat Kuasa Penukaran Tiket & Wristband (Gratis, 100% Client-Side) | Tikum';
   const description = isEn
-    ? 'Generate and print an Indonesian Power of Attorney (Surat Kuasa) for concert wristband collection directly in your browser. Zero bytes stored on server.'
-    : 'Buat dan cetak Surat Kuasa penukaran tiket/wristband konser langsung di browser Anda (Save as PDF) lengkap dengan checklist Meterai Rp10.000 & Fotokopi KTP Penjual. 0 byte disimpan di server.';
+    ? 'Free client-side administrative tool for events that officially allow wristband collection by authorization letter. Zero bytes stored on server.'
+    : 'Alat bantu administrasi gratis khusus untuk event yang secara resmi mengizinkan penukaran dengan surat kuasa. 0 byte disimpan di server — lindungi data pribadi sesuai UU PDP.';
 
   const contentHtml = `
     <style>
@@ -1024,10 +1024,27 @@ router.get('/surat-kuasa', (req, res) => {
     </style>
 
     <div style="display:flex; flex-direction:column; gap:22px;">
+      <section class="sk-no-print" style="background:var(--surface-card, var(--palette-surface, #24364D)); border:1px solid rgba(201,88,60,0.55); border-radius:12px; padding:18px 20px;">
+        <div style="font-size:13.5px; color:var(--text-primary, #F2F0EC); font-weight:700; margin-bottom:6px;">
+          <i class="fa-solid fa-shield-halved" style="color:#C9583C;" aria-hidden="true"></i>
+          ${isEn ? 'Important Legal &amp; Personal Data Protection Notice (UU PDP)' : 'Catatan Penting Administrasi &amp; Perlindungan Data Pribadi (UU PDP)'}
+        </div>
+        <p style="font-size:13px; color:var(--text-muted, #CBD5E1); line-height:1.55; margin:0 0 6px;">
+          ${isEn
+            ? 'Free administrative tool strictly for events whose promoter officially permits redemption via Surat Kuasa. Surat Kuasa is not proof of ticket ownership and does not supersede promoter Terms & Conditions.'
+            : 'Alat bantu administrasi gratis khusus untuk event yang secara resmi mengizinkan penukaran dengan surat kuasa. Surat Kuasa bukan bukti kepemilikan tiket dan tidak menggantikan Syarat & Ketentuan promotor.'}
+        </p>
+        <p style="font-size:13px; color:var(--text-muted, #CBD5E1); line-height:1.55; margin:0;">
+          ${isEn
+            ? 'For personal data safety (UU PDP) and to prevent booth fraud, never share photos/scans of ID cards, barcodes, or e-vouchers on social media or with unverified parties.'
+            : 'Demi keamanan data pribadi (UU PDP) dan mencegah penyalahgunaan di loket, jangan pernah menyebarkan foto/scan KTP, barcode, atau e-voucher ke media sosial maupun pihak yang belum terverifikasi.'}
+        </p>
+      </section>
+
       <section class="sk-no-print" style="background:var(--surface-card, var(--palette-surface, #24364D)); border:1px solid rgba(16,185,129,0.45); border-radius:12px; padding:18px 20px;">
         <div style="font-size:13.5px; color:var(--text-primary, #FFFFFF); font-weight:700; margin-bottom:4px;">
           <i class="fa-solid fa-lock" style="color:#10b981;" aria-hidden="true"></i>
-          ${isEn ? '100% Client-Side — Zero Bytes Stored on Server' : '100% Client-Side — 0 Byte Disimpan di Server'}
+          ${isEn ? 'Client-Side Only — Zero Bytes Stored on Server' : 'Client-Side — 0 Byte Disimpan di Server'}
         </div>
         <p style="font-size:13px; color:var(--text-muted, #CBD5E1); line-height:1.55; margin:0;">
           ${isEn
@@ -1097,9 +1114,9 @@ router.get('/surat-kuasa', (req, res) => {
         </h2>
         <ul style="margin:0; padding-left:20px; font-size:13.5px; color:var(--text-muted, #CBD5E1); line-height:1.7;">
           <li><strong style="color:var(--text-primary, #FFFFFF);">Meterai Rp10.000</strong> — ditempel di kolom tanda tangan Pemberi Kuasa dan ditandatangani menyentuh sebagian meterai.</li>
-          <li><strong style="color:var(--text-primary, #FFFFFF);">Fotokopi KTP Penjual</strong> (Pemberi Kuasa) — disarankan diberi watermark silang <em>"HANYA UNTUK PENUKARAN TIKET KONSER"</em>.</li>
-          <li><strong style="color:var(--text-primary, #FFFFFF);">KTP Asli Pembeli</strong> (Penerima Kuasa) yang sesuai dengan NIK pada surat ini.</li>
-          <li><strong style="color:var(--text-primary, #FFFFFF);">E-Voucher / Bukti Pembelian Resmi</strong> sesuai Kode Booking di atas (pastikan event tidak berstatus <code>NON_TRANSFERABLE_ID_LOCK</code>).</li>
+          <li><strong style="color:var(--text-primary, #FFFFFF);">Identitas Asli di Loket Resmi (Tanpa Ekspos KTP ke Pembeli)</strong> — pada skema pendampingan PIC Loket Penukaran TIKUM, penjual hadir membawa KTP asli untuk ditunjukkan langsung kepada petugas loket resmi promotor. Demi kepatuhan UU PDP, <strong>jangan mengirim foto/scan KTP penjual kepada pembeli</strong>.</li>
+          <li><strong style="color:var(--text-primary, #FFFFFF);">KTP Asli Pembeli</strong> (Penerima Kuasa) yang sesuai dengan NIK pada surat ini bila promotor mengizinkan penukaran melalui perwakilan.</li>
+          <li><strong style="color:var(--text-primary, #FFFFFF);">E-Voucher / Bukti Pembelian Resmi Langsung dari Aplikasi Primer</strong> sesuai Kode Booking di atas (<em>screenshot</em> QR tidak berlaku; pastikan event tidak berstatus <code>NON_TRANSFERABLE_ID_LOCK</code>).</li>
         </ul>
       </section>
 
@@ -1123,7 +1140,7 @@ router.get('/surat-kuasa', (req, res) => {
           <tr><td>Kategori / Kursi</td><td>: <span data-sk-out="seatCategory">................................................</span></td></tr>
           <tr><td>Kode Booking</td><td>: <span data-sk-out="bookingCode">................................................</span></td></tr>
         </table>
-        <p>Demikian Surat Kuasa ini saya buat dengan sebenarnya tanpa paksaan dari pihak mana pun untuk dipergunakan sebagaimana mestinya sesuai ketentuan promotor acara, dengan melampirkan <strong>Fotokopi KTP Pemberi Kuasa</strong> dan dibubuhi <strong>Meterai Rp10.000</strong>.</p>
+        <p>Demikian Surat Kuasa ini saya buat dengan sebenarnya tanpa paksaan dari pihak mana pun untuk dipergunakan sebagaimana mestinya sesuai ketentuan promotor acara, dan dibubuhi <strong>Meterai Rp10.000</strong>. Verifikasi identitas asli pemberi kuasa dilakukan langsung oleh petugas loket resmi promotor sesuai syarat &amp; ketentuan acara serta prinsip perlindungan data pribadi (UU PDP).</p>
         <p style="margin-top:14px;">Dibuat pada tanggal: <span data-sk-out="signedDate"></span></p>
         <div class="sk-sign-grid">
           <div>
@@ -1149,8 +1166,8 @@ router.get('/surat-kuasa', (req, res) => {
     canonicalPath: '/surat-kuasa',
     h1: isEn ? 'Client-Side Surat Kuasa Generator' : 'Generator Surat Kuasa Penukaran Tiket',
     subtitle: isEn
-      ? 'Create a ready-to-print Indonesian Power of Attorney (Surat Kuasa) for wristband collection with zero server storage.'
-      : 'Susun dan cetak Surat Kuasa penukaran wristband konser langsung di browser — 0 byte disimpan di server, lengkap dengan checklist Meterai Rp10.000 & Fotokopi KTP Penjual.',
+      ? 'Free administrative tool for events that officially allow redemption by power of attorney. Not proof of ticket ownership.'
+      : 'Alat bantu administrasi gratis khusus untuk event yang secara resmi mengizinkan penukaran dengan surat kuasa — 0 byte disimpan di server, selaras UU PDP.',
     breadcrumbs: [
       { name: t('nav.home', lang), url: '/' },
       { name: 'Surat Kuasa', url: '/surat-kuasa' }

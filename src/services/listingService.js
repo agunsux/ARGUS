@@ -332,6 +332,11 @@ class ListingService {
         throw err;
       }
     }
+    const { validateListingFulfillmentForEvent } = require('../discovery/EventTransferTierPolicy');
+    const tierCheck = validateListingFulfillmentForEvent(event, normalizedFulfillment);
+    if (!tierCheck.allowed) {
+      throw Object.assign(new Error(tierCheck.error), { code: tierCheck.code, status: tierCheck.status });
+    }
     const controls = require('../discovery/EventMerchandisingPolicy').controls(event);
     if (!controls.resale_listing_enabled || (controls.transfer_policy === 'BELOW_FACE_VALUE_ONLY' && !(Number(price) < Number(faceValue)))) {
       throw Object.assign(new Error('Event resale policy does not permit this listing'), { code: 'EVENT_RESALE_DISABLED', status: 400 });
@@ -470,9 +475,33 @@ class ListingService {
 
     const { CanonicalFeeEngine } = require('../pricing/CanonicalFeeEngine');
     const { PRICING_CONFIG } = require('../config/pricingConfig');
-    const { calculateDualTierFees } = require('../pricing/DualTierFeePolicy');
-    const activePolicy = PRICING_CONFIG.ACTIVE_FEE_POLICY_VERSION || 'TIKUM_FEE_POLICY_V1';
-    const feeBreakdown = activePolicy === 'V2_DUAL_TIER'
+    const { calculateDualTierFees, calculateHybridFeeV3, FEE_POLICY_V3 } = require('../pricing/DualTierFeePolicy');
+    const envPolicy = String(process.env.ACTIVE_FEE_POLICY_VERSION || process.env.TIKUM_PRICING_POLICY || '').trim();
+    const activePolicy = ['TIKUM_FEE_POLICY_V1', 'V2_DUAL_TIER', 'V3_HYBRID'].includes(envPolicy)
+      ? envPolicy
+      : (PRICING_CONFIG.ACTIVE_FEE_POLICY_VERSION || 'TIKUM_FEE_POLICY_V1');
+    const feeBreakdown = activePolicy === FEE_POLICY_V3.version
+      ? (() => {
+          const v3 = calculateHybridFeeV3({
+            ticketPrice: parseInt(price, 10),
+            quantity: qty,
+            fulfillmentType: normalizedFulfillment
+          });
+          return {
+            fee_policy_version: FEE_POLICY_V3.version,
+            ticket_price: v3.ticket_price,
+            gross_ticket_value: v3.ticket_subtotal,
+            platform_fee_total: v3.platform_fee_total,
+            pic_fee_total: v3.pic_fee_total,
+            buyer_fee: v3.buyer_fee,
+            seller_fee: v3.seller_fee,
+            seller_payout: v3.seller_net_payout,
+            buyer_subtotal: v3.buyer_total_amount,
+            buyer_total: v3.buyer_total_amount,
+            currency: 'IDR'
+          };
+        })()
+      : activePolicy === 'V2_DUAL_TIER'
       ? (() => {
           const v2 = calculateDualTierFees({
             ticketPrice: parseInt(price, 10),

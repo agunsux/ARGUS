@@ -16,7 +16,8 @@ const { isRegularPicArea } = require('../../public/js/pic-coverage');
 const { HEADER_VARIANTS, renderSharedHeadAssets, renderSharedFooterScripts, renderSharedHeader } = require('../ui/sharedHeader');
 const { EventTemporalLifecycleEngine } = require('./EventTemporalLifecycleEngine');
 const { CanonicalFeeEngine } = require('../pricing/CanonicalFeeEngine');
-const { calculateDualTierFees } = require('../pricing/DualTierFeePolicy');
+const { calculateDualTierFees, calculateHybridFeeV3, FEE_POLICY_V3 } = require('../pricing/DualTierFeePolicy');
+const { classifyEventTransferTier, TRANSFER_TIERS } = require('./EventTransferTierPolicy');
 const { PRICING_CONFIG } = require('../config/pricingConfig');
 const { PartnerService } = require('../services/partner/PartnerService');
 const { isPrelaunchListingMode, isPaymentGatewayFrozen, PRELAUNCH_NOTICE_TEXT } = require('../config/marketplaceMode');
@@ -194,11 +195,25 @@ class EventSEOService {
     } else if (activeListings && activeListings.length > 0) {
       const computeAllIn = (l) => {
         const base = Math.max(0, Math.round(l.price || 0));
-        if (base <= 0) return { base: 0, fee: 0, total: 0, tier: 'SELLER_MANAGED', ratePct: 6, isV2: false };
+        if (base <= 0) return { base: 0, fee: 0, total: 0, tier: 'SELLER_MANAGED', ratePct: 3.5, policyVer: FEE_POLICY_V3.version, isV2: false, isV3: true };
         const tier = String(l.fulfillment_type || 'SELLER_MANAGED').toUpperCase() === 'TIKUM_VENUE_PIC'
           ? 'TIKUM_VENUE_PIC'
           : 'SELLER_MANAGED';
-        const useV2 = (l.pricing_policy_version || PRICING_CONFIG.ACTIVE_FEE_POLICY_VERSION) === 'V2_DUAL_TIER';
+        const effPolicy = l.pricing_policy_version || process.env.ACTIVE_FEE_POLICY_VERSION || PRICING_CONFIG.ACTIVE_FEE_POLICY_VERSION;
+        if (effPolicy === FEE_POLICY_V3.version) {
+          const v3 = calculateHybridFeeV3({ ticketPrice: base, quantity: 1, fulfillmentType: tier });
+          return {
+            base,
+            fee: v3.buyer_fee,
+            total: v3.buyer_total_amount,
+            tier,
+            ratePct: tier === 'TIKUM_VENUE_PIC' ? 3 : 3.5,
+            policyVer: FEE_POLICY_V3.version,
+            isV2: false,
+            isV3: true
+          };
+        }
+        const useV2 = effPolicy === 'V2_DUAL_TIER';
         if (useV2) {
           const v2 = calculateDualTierFees({ ticketPrice: base, quantity: 1, fulfillmentType: tier });
           return {
@@ -207,30 +222,32 @@ class EventSEOService {
             total: v2.buyer_total_amount,
             tier,
             ratePct: tier === 'TIKUM_VENUE_PIC' ? 9 : 6,
-            isV2: true
+            policyVer: 'V2_DUAL_TIER',
+            isV2: true,
+            isV3: false
           };
         }
         try {
           const v1 = CanonicalFeeEngine.calculateTicketFees({ ticketPrice: base, quantity: 1 });
-          return { base, fee: v1.buyer_fee, total: v1.buyer_total, tier, ratePct: 6, isV2: false };
+          return { base, fee: v1.buyer_fee, total: v1.buyer_total, tier, ratePct: 6, policyVer: 'TIKUM_FEE_POLICY_V1', isV2: false, isV3: false };
         } catch (_) {
           const fee = Math.max(35000, Math.min(Math.round((base * 6) / 100), 300000));
-          return { base, fee, total: base + fee, tier, ratePct: 6, isV2: false };
+          return { base, fee, total: base + fee, tier, ratePct: 6, policyVer: 'TIKUM_FEE_POLICY_V1', isV2: false, isV3: false };
         }
       };
 
       const minAllInPrice = Math.min(...activeListings.map(l => computeAllIn(l).total));
       const hasEventPic = Boolean(event.has_venue_assist || event.has_pic || event.venue_assist_status === 'PIC_AVAILABLE' || event.venue_assist_status === 'PIC_ON_SITE');
       const gateVerificationText = hasEventPic
-        ? `verifikasi fisik Event PIC Tikum di gerbang ${venue}`
-        : `validasi barcode resmi turnstile di gerbang ${venue}`;
+        ? `pendampingan Event PIC Tikum di loket penukaran resmi (Redemption-Window Lock) sampai wristband di tangan`
+        : `prosedur transfer resmi sesuai syarat promotor`;
       resaleHtml = `
         <div class="resale-card verified-active">
           <div class="badge-row">
             <span class="badge badge-success"><i class="fa-solid fa-shield-check"></i> ${activeListings.length} Tiket Resale Terverifikasi</span>
             <span class="badge badge-cyan">All-in mulai Rp ${minAllInPrice.toLocaleString('id-ID')}</span>
           </div>
-          <p class="resale-desc">Setiap tiket dilindungi anti-duplikasi barcode, dana ditahan secara aman (platform-held settlement hold) melalui mitra pembayaran resmi, dan ${gateVerificationText}.</p>
+          <p class="resale-desc">Setiap tiket dilindungi anti-duplikasi kode tiket, perlindungan transaksi melalui mitra pembayaran berizin BI, dan ${gateVerificationText}. Keputusan resmi masuk venue tetap berada di tangan promotor/penyelenggara.</p>
           <div class="resale-grid">
             ${activeListings.map(l => {
               const calc = computeAllIn(l);
@@ -238,15 +255,19 @@ class EventSEOService {
               const fee = calc.fee;
               const totalPrice = calc.total;
               const isPicTier = calc.tier === 'TIKUM_VENUE_PIC';
-              const tierLabel = isPicTier ? 'PIC Venue (9%)' : 'Transfer Mandiri (6%)';
-              const feeDescLabel = calc.isV2
+              const tierLabel = calc.isV3
+                ? (isPicTier ? 'PIC Loket (3% + Rp50rb)' : 'Transfer Mandiri (3,5%)')
+                : (isPicTier ? 'PIC Venue (9%)' : 'Transfer Mandiri (6%)');
+              const feeDescLabel = calc.isV3
+                ? (isPicTier ? 'Biaya TIKUM — PIC Loket (3% platform + Rp50rb PIC/sisi)' : 'Biaya TIKUM — Transfer Mandiri (3,5%, min Rp20rb, maks Rp150rb)')
+                : calc.isV2
                 ? (isPicTier ? 'Biaya TIKUM — PIC Venue (9%, min Rp35rb, maks Rp450rb)' : 'Biaya TIKUM — Transfer Mandiri (6%, min Rp35rb, maks Rp300rb)')
                 : 'Biaya TIKUM (6%, min. Rp35.000, maks. Rp300.000)';
               const section = l.section || l.ticket_type || l.category || 'General Admission';
               const seat = l.seat_info || 'Festival / Free Standing';
               const picProtectionText = isPicTier || hasEventPic
-                ? 'Platform-Held &amp; Pendampingan Event PIC di Gate'
-                : 'Platform-Held Settlement &amp; Validasi Gate';
+                ? 'Perlindungan Mitra BI &amp; PIC Loket Penukaran'
+                : 'Perlindungan Mitra BI &amp; Transfer Resmi';
               return `
               <div class="listing-pill" style="display:flex; flex-direction:column; gap:12px; padding:18px; border-radius:12px; background:var(--palette-surface, #24364D); border:1px solid rgba(203,213,225,0.22); box-shadow:0 6px 20px rgba(0,0,0,0.18);">
                 <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px;">
@@ -322,7 +343,7 @@ class EventSEOService {
             <i class="fa-solid fa-cash-register" style="font-size:22px; color:var(--color-brand-primary, #B8472F); flex-shrink:0;"></i>
             <div style="flex:1;">
               <strong style="color:var(--color-text-primary, #111827);">Simulasi Alur Checkout &amp; Pembayaran:</strong>
-              <div style="font-size:12.5px; margin-top:2px;">Kunjungi demonstrasi alur pembayaran untuk melihat transparansi kalkulasi biaya pembeli (6%) dan perlindungan transaksi platform-held.</div>
+              <div style="font-size:12.5px; margin-top:2px;">Kunjungi demonstrasi alur pembayaran untuk melihat rincian biaya layanan transparan (V3 Hybrid) dan perlindungan transaksi melalui mitra pembayaran berizin BI.</div>
               <div style="margin-top:6px;">
                 <a href="/pay" style="display:inline-flex; align-items:center; gap:6px; color:var(--color-brand-primary, #B8472F); font-weight:700; text-decoration:underline;">
                   <i class="fa-solid fa-arrow-right"></i> Lihat Simulasi Alur Checkout (/pay)
@@ -708,10 +729,28 @@ class EventSEOService {
       </p>
     </section>
 
+    <!-- Transfer Tier Classification Card -->
+    ${(() => {
+      const tierInfo = classifyEventTransferTier(event);
+      const isGreen = tierInfo.transfer_tier === TRANSFER_TIERS.GREEN_OFFICIAL_TRANSFER;
+      const isYellow = tierInfo.transfer_tier === TRANSFER_TIERS.YELLOW_REDEMPTION_PIC_REQUIRED;
+      const isRed = tierInfo.transfer_tier === TRANSFER_TIERS.RED_NON_TRANSFERABLE_BLOCKED;
+      const accent = isGreen ? '#10b981' : (isYellow ? '#f59e0b' : (isRed ? '#ef4444' : '#94a3b8'));
+      const icon = isGreen ? 'fa-circle-check' : (isYellow ? 'fa-user-shield' : (isRed ? 'fa-ban' : 'fa-clock'));
+      return `
+      <section class="event-transfer-tier-card" data-transfer-tier="${tierInfo.transfer_tier}" style="margin-top:20px; padding:16px 18px; border-radius:12px; background:var(--surface-card, #161920); border:1px solid ${accent}; display:flex; gap:12px; align-items:flex-start;">
+        <i class="fa-solid ${icon}" style="color:${accent}; font-size:20px; margin-top:2px; flex-shrink:0;" aria-hidden="true"></i>
+        <div>
+          <strong style="display:block; font-size:14.5px; color:var(--text-primary, #F2F0EC); margin-bottom:4px;">${tierInfo.transfer_tier_label}</strong>
+          <p style="margin:0; font-size:13px; line-height:1.5; color:var(--text-muted, #CBD5E1);">${tierInfo.transfer_guidance_summary}</p>
+        </div>
+      </section>`;
+    })()}
+
     <!-- Section 2: Tikum Secondary Resale Market -->
     <section style="margin-top: 30px;">
       <h2 style="font-size: 18px; margin-bottom: 12px;"><i class="fa-solid fa-shield-halved"></i> <span data-i18n="events.resaleInventory">Tiket Resale Terverifikasi (Pasar Sekunder Tikum)</span></h2>
-      <div class="section-subtitle" style="font-size:12.5px; color:#94a3b8; margin-top:-6px; margin-bottom:12px;">Tiket Resale Terverifikasi di Tikum dengan proteksi Rekening Escrow & PIC Venue.</div>
+      <div class="section-subtitle" style="font-size:12.5px; color:#94a3b8; margin-top:-6px; margin-bottom:12px;">Tiket resale terverifikasi dengan perlindungan transaksi melalui mitra pembayaran berizin BI &amp; opsi verifikasi di loket penukaran resmi.</div>
       ${resaleHtml}
     </section>
 
@@ -735,12 +774,12 @@ class EventSEOService {
       <h3 style="font-size: 18px; margin-bottom: 14px;"><i class="fa-solid fa-circle-question"></i> Tanya Jawab Seputar Event Ini</h3>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px;">
         <div style="background: #0f172a; border: 1px solid #1e293b; padding: 16px; border-radius: 10px;">
-          <h4 style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: #f8fafc;">Apakah tiket resale ini aman?</h4>
-          <p style="font-size: 12.5px; color: #94a3b8; line-height: 1.5; margin: 0;">Ya. Setiap tiket sekunder diverifikasi identitas dan barcode kepemilikannya. Dana Anda tersimpan aman di rekening escrow hingga Anda sukses masuk gerbang acara.</p>
+          <h4 style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: #f8fafc;">Bagaimana perlindungan transaksi di TIKUM?</h4>
+          <p style="font-size: 12.5px; color: #94a3b8; line-height: 1.5; margin: 0;">Setiap transaksi terlindungi melalui mitra pembayaran berizin BI dengan alur verifikasi di loket penukaran sampai wristband di tangan (untuk event Kuning-Loket). Keputusan resmi masuk venue tetap berada di tangan promotor/penyelenggara.</p>
         </div>
         <div style="background: #0f172a; border: 1px solid #1e293b; padding: 16px; border-radius: 10px;">
-          <h4 style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: #f8fafc;">${isEn ? 'What is the role of Tikum on-site PIC staff?' : 'Bagaimana peran staf PIC Tikum di lokasi?'}</h4>
-          <p style="font-size: 12.5px; color: #94a3b8; line-height: 1.5; margin: 0;">${isEn ? 'For events with active support, Tikum field operations staff (Event PIC) assist buyers on-site if issues arise during physical wristband exchange or turnstile barcode scanning.' : 'Pada event dengan pendampingan aktif, staf operasional (Event PIC Tikum) siap mendampingi pembeli di sekitar venue jika terjadi hambatan saat penukaran gelang atau scanning barcode turnstile.'}</p>
+          <h4 style="font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: #f8fafc;">${isEn ? 'What is the role of Tikum on-site PIC staff?' : 'Bagaimana peran staf PIC Tikum di loket penukaran?'}</h4>
+          <p style="font-size: 12.5px; color: #94a3b8; line-height: 1.5; margin: 0;">${isEn ? 'For events requiring Redemption-Window Lock (Jabodetabek & Bandung), Tikum Event PIC accompanies seller and buyer at the official redemption booth (H-2/H-1/show day) until the physical wristband is handed over. Seller ID scans are never shared with buyers.' : 'Pada event Kuning-Loket di Jabodetabek &amp; Bandung, PIC TIKUM mendampingi penjual &amp; pembeli langsung di loket penukaran resmi (H-2/H-1/pagi hari H) sampai wristband fisik diterima pembeli. Scan KTP penjual tidak dibagikan ke pembeli.'}</p>
         </div>
       </div>
     </section>

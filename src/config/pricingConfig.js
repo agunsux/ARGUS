@@ -7,10 +7,10 @@
 
 const ACTIVE_FEE_POLICY_VERSION = (() => {
   const configured = String(process.env.ACTIVE_FEE_POLICY_VERSION || process.env.TIKUM_PRICING_POLICY || '').trim();
-  if (['TIKUM_FEE_POLICY_V1', 'V2_DUAL_TIER'].includes(configured)) {
+  if (['TIKUM_FEE_POLICY_V1', 'V2_DUAL_TIER', 'V3_HYBRID'].includes(configured)) {
     return configured;
   }
-  return process.env.NODE_ENV === 'test' ? 'TIKUM_FEE_POLICY_V1' : 'V2_DUAL_TIER';
+  return process.env.NODE_ENV === 'test' ? 'TIKUM_FEE_POLICY_V1' : 'V3_HYBRID';
 })();
 
 const PRICING_CONFIG = Object.freeze({

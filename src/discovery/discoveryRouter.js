@@ -1523,13 +1523,16 @@ function handleGetEvents(req, res) {
     const effectiveResaleEnabled = isReadOnlyWindow || isPastEvent ? false : presentation.resale_listing_enabled;
     const activeListings = effectiveResaleEnabled ? getActiveResaleListings(e.event_id) : [];
     const { PRICING_CONFIG } = require('../config/pricingConfig');
+    const { calculateHybridFeeV3, FEE_POLICY_V3 } = require('../pricing/DualTierFeePolicy');
     let bestAllIn = null;
     for (const al of activeListings) {
       const base = Math.max(0, Math.round(al.price || 0));
       if (!base) continue;
       const tier = String(al.fulfillment_type || 'SELLER_MANAGED').toUpperCase() === 'TIKUM_VENUE_PIC' ? 'TIKUM_VENUE_PIC' : 'SELLER_MANAGED';
-      const useV2 = (al.pricing_policy_version || PRICING_CONFIG.ACTIVE_FEE_POLICY_VERSION) === 'V2_DUAL_TIER';
-      const total = useV2
+      const effPolicy = al.pricing_policy_version || process.env.ACTIVE_FEE_POLICY_VERSION || PRICING_CONFIG.ACTIVE_FEE_POLICY_VERSION;
+      const total = effPolicy === FEE_POLICY_V3.version
+        ? calculateHybridFeeV3({ ticketPrice: base, quantity: 1, fulfillmentType: tier }).buyer_total_amount
+        : effPolicy === 'V2_DUAL_TIER'
         ? calculateDualTierFees({ ticketPrice: base, quantity: 1, fulfillmentType: tier }).buyer_total_amount
         : base + Math.min(base, Math.max(35000, Math.min(300000, Math.round((base * 6) / 100))));
       if (!bestAllIn || total < bestAllIn.total) bestAllIn = { total, tier };

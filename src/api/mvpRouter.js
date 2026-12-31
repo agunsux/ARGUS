@@ -480,6 +480,8 @@ router.get('/events', async (req, res) => {
     } = event;
 
     const coverage = hygiene.classifyEventCoverage(event);
+    const { classifyEventTransferTier } = require('../discovery/EventTransferTierPolicy');
+    const tierInfo = classifyEventTransferTier(event);
 
     return {
       ...publicEventFields,
@@ -500,6 +502,12 @@ router.get('/events', async (req, res) => {
       country_code: coverage.countryCode,
       is_regular_pic_area: coverage.isRegularPicArea,
       fulfillment_coverage_mode: coverage.fulfillmentMode,
+      transfer_tier: tierInfo.transfer_tier,
+      transfer_tier_label: tierInfo.transfer_tier_label,
+      allowed_fulfillment_modes: tierInfo.allowed_fulfillment_modes,
+      requires_redemption_pic: tierInfo.requires_redemption_pic,
+      transfer_guidance_summary: tierInfo.transfer_guidance_summary,
+      pic_coverage_blocker: tierInfo.pic_coverage_blocker,
       venue_details: venue,
       pic_assigned: !!pic,
       pic_contact: null, // PII protected: disclosed only to authenticated buyers on confirmed orders
@@ -1295,20 +1303,36 @@ async function handleCreateSellerListing(req, res) {
       });
     }
 
+    const { normalizeFulfillmentMode, validateListingFulfillmentForEvent } = require('../discovery/EventTransferTierPolicy');
     const rawFulfillmentInput = fulfillmentType ?? req.body?.fulfillment_type;
-    const fulfillmentRawNormalized = typeof rawFulfillmentInput === 'string'
-      ? rawFulfillmentInput.trim().toUpperCase()
-      : '';
-    let normalizedFulfillment = null;
-    if (fulfillmentRawNormalized === 'TIKUM_VENUE_PIC' || fulfillmentRawNormalized === 'VENUE_PIC') {
-      normalizedFulfillment = 'TIKUM_VENUE_PIC';
-    } else if (fulfillmentRawNormalized === 'SELLER_MANAGED') {
-      normalizedFulfillment = 'SELLER_MANAGED';
-    } else {
+    const normalizedFulfillment = normalizeFulfillmentMode(rawFulfillmentInput);
+    if (!normalizedFulfillment) {
       return res.status(400).json({
-        error: "Invalid or missing fulfillmentType. Must be explicitly 'SELLER_MANAGED' or 'TIKUM_VENUE_PIC'.",
+        error: "Invalid or missing fulfillmentType. Must be explicitly 'SELLER_MANAGED'/'SELF_TRANSFER' or 'TIKUM_VENUE_PIC'/'REDEMPTION_PIC_ASSIST'.",
         code: 'INVALID_FULFILLMENT_TYPE'
       });
+    }
+
+    // Track 1 hard transfer-tier guard (runs identically for /api/mvp/listings and /api/mvp/seller/listing)
+    if (!isDraft && eventId) {
+      const { canonicalRegistry: registry } = require('../discovery/CanonicalEventRegistry');
+      const registryEvents = (registry && typeof registry.getAllEvents === 'function') ? registry.getAllEvents() : [];
+      const targetEvent = (registry && typeof registry.getEvent === 'function' ? registry.getEvent(eventId) : null)
+        || registryEvents.find(e => e.id === eventId || e.event_id === eventId || e.slug === eventId)
+        || (state.events || []).find(e => e.id === eventId || e.event_id === eventId || e.slug === eventId)
+        || null;
+      if (targetEvent) {
+        const tierValidation = validateListingFulfillmentForEvent(targetEvent, normalizedFulfillment);
+        if (!tierValidation.allowed) {
+          return res.status(tierValidation.status || 422).json({
+            error: tierValidation.error,
+            code: tierValidation.code,
+            transfer_tier: tierValidation.classification.transfer_tier,
+            allowed_fulfillment_modes: tierValidation.classification.allowed_fulfillment_modes,
+            requires_redemption_pic: tierValidation.classification.requires_redemption_pic
+          });
+        }
+      }
     }
 
     let sellerUser = findUser(sellerId);
@@ -1419,6 +1443,16 @@ async function handleCreateSellerListing(req, res) {
       });
     }
 
+    const isUnprocessable = [
+      'EVENT_NON_TRANSFERABLE_BLOCKED',
+      'EVENT_TRANSFER_POLICY_UNKNOWN',
+      'REDEMPTION_PIC_REQUIRED',
+      'PIC_COVERAGE_REQUIRED'
+    ].includes(err.code);
+    if (isUnprocessable) {
+      return res.status(err.status || 422)
+        .json({ error: err.message, code: err.code });
+    }
     const isClientError = [
       'DUPLICATE_TICKET_BARCODE',
       'SELLER_NOT_ELIGIBLE',

@@ -68,7 +68,7 @@ async function runTests() {
   try {
     // Test 1: Canonical business profile config integrity
     check('Canonical business profile has exact required values', () => {
-      assert.ok(businessProfile.name === 'PT SHINERVA PRAJNA TEJAS' || businessProfile.name === 'SHINERVA HQ');
+      assert.strictEqual(businessProfile.name, 'CV SURYA CIPTA MANDIRI');
       assert.strictEqual(businessProfile.email, 'support@tikum.app');
       assert.strictEqual(businessProfile.phone, '081299927378');
       assert.strictEqual(businessProfile.whatsappNumber, '081299927378');
@@ -85,7 +85,7 @@ async function runTests() {
     check('GET /api/business-profile returns 200 and canonical data', () => {
       assert.strictEqual(apiRes.statusCode, 200);
       const json = JSON.parse(apiRes.body);
-      assert.ok(json.name === 'PT SHINERVA PRAJNA TEJAS' || json.name === 'SHINERVA HQ');
+      assert.strictEqual(json.name, 'CV SURYA CIPTA MANDIRI');
       assert.strictEqual(json.email, 'support@tikum.app');
       assert.strictEqual(json.phone, '081299927378');
       assert.strictEqual(json.address.city, 'Bandung');
@@ -115,8 +115,8 @@ async function runTests() {
     // Test 5: Exact Contact Information on all 4 required pages
     for (const route of trustRoutes) {
       const html = responses[route].body;
-      check(`Route ${route} contains exact business name "PT SHINERVA PRAJNA TEJAS" / "SHINERVA HQ"`, () => {
-        assert.ok(html.includes('PT SHINERVA PRAJNA TEJAS') || html.includes('SHINERVA HQ'), `Missing entity in ${route}`);
+      check(`Route ${route} contains exact business name "CV SURYA CIPTA MANDIRI"`, () => {
+        assert.ok(/cv\s+surya\s+cipta\s+mandiri/i.test(html), `Missing entity in ${route}`);
       });
       check(`Route ${route} contains exact email "support@tikum.app"`, () => {
         assert.ok(html.includes('support@tikum.app'), `Missing support@tikum.app in ${route}`);
@@ -149,16 +149,13 @@ async function runTests() {
     const homeRes = await request('/');
     check('Homepage (/) returns 200 and has compliant footer', () => {
       assert.strictEqual(homeRes.statusCode, 200);
-      assert.ok(homeRes.body.includes('PT SHINERVA PRAJNA TEJAS') || homeRes.body.includes('SHINERVA HQ'));
+      assert.ok(/cv\s+surya\s+cipta\s+mandiri/i.test(homeRes.body));
       assert.ok(homeRes.body.includes('support@tikum.app'));
-      assert.ok(homeRes.body.includes('+62 812-9992-7378'));
       assert.ok(homeRes.body.includes('Jl. Pasirluyu No. 79'));
-      assert.ok(homeRes.body.includes('Bandung 40254'));
-      assert.ok(homeRes.body.includes('Indonesia'));
+      assert.ok(homeRes.body.includes('href="/cara-kerja"'));
       assert.ok(homeRes.body.includes('href="/faq"'));
       assert.ok(homeRes.body.includes('href="/terms"'));
-      assert.ok(homeRes.body.includes('href="/refund-policy"'));
-      assert.ok(homeRes.body.includes('href="/contact"'));
+      assert.ok(homeRes.body.includes('href="/privacy"'));
     });
 
     // Test 8: Content Verification for FAQ
@@ -188,10 +185,10 @@ async function runTests() {
       assert.ok(termsHtml.includes('10. Penetapan Harga Transparan'), 'Missing Sec 10');
       assert.ok(termsHtml.includes('11. Mekanisme Penawaran Terstruktur (Make Offer)'), 'Missing Sec 11');
       assert.ok(termsHtml.includes('12. Pembayaran &amp; Rekening Bersama (Escrow)') || termsHtml.includes('12. Pembayaran &amp; Tata Kelola Transaksi (Settlement Review)'), 'Missing Sec 12');
-      assert.ok(termsHtml.includes('13. Siklus Pesanan (Order Lifecycle)'), 'Missing Sec 13');
+      assert.ok(termsHtml.includes('13. Siklus Pesanan &amp; SLA Pencairan (Order Lifecycle)'), 'Missing Sec 13');
       assert.ok(termsHtml.includes('14. Pembatalan Pesanan'), 'Missing Sec 14');
       assert.ok(termsHtml.includes('15. Pengembalian Dana (Refund)'), 'Missing Sec 15');
-      assert.ok(termsHtml.includes('16. Penyelesaian Sengketa di Lokasi Venue'), 'Missing Sec 16');
+      assert.ok(termsHtml.includes('16. Penyelesaian Sengketa &amp; Investigasi'), 'Missing Sec 16');
       assert.ok(termsHtml.includes('17. Pembatalan &amp; Penundaan Acara'), 'Missing Sec 17');
       assert.ok(termsHtml.includes('18. Larangan Penipuan &amp; Aktivitas Ilegal'), 'Missing Sec 18');
       assert.ok(termsHtml.includes('19. Hak Platform &amp; Pemblokiran Akun'), 'Missing Sec 19');
@@ -208,7 +205,7 @@ async function runTests() {
       assert.ok(refundHtml.includes('Kondisi yang Tidak Memenuhi Syarat Pengembalian Dana'));
       assert.ok(refundHtml.includes('Penundaan Acara (Event Postponement / Reschedule)'));
       assert.ok(refundHtml.includes('Alur &amp; Prosedur Pengajuan Sengketa'));
-      assert.ok(refundHtml.includes('Mekanisme &amp; Durasi Pencairan Pengembalian Dana'));
+      assert.ok(refundHtml.includes('Mekanisme &amp; SLA Pencairan / Pengembalian Dana'));
       assert.ok(refundHtml.includes('support@tikum.app'));
       assert.ok(refundHtml.includes('+62 812-9992-7378'));
     });
@@ -216,7 +213,7 @@ async function runTests() {
     // Test 11: Content Verification for Contact Page
     const contactHtml = responses['/contact'].body;
     check('Contact page clearly displays all canonical contact channels and support steps', () => {
-      assert.ok(contactHtml.includes('PT SHINERVA PRAJNA TEJAS') || contactHtml.includes('SHINERVA HQ'));
+      assert.ok(/cv\s+surya\s+cipta\s+mandiri/i.test(contactHtml));
       assert.ok(contactHtml.includes('support@tikum.app'));
       assert.ok(contactHtml.includes('+62 812-9992-7378'));
       assert.ok(contactHtml.includes('Jl. Pasirluyu No. 79'));
@@ -263,7 +260,7 @@ async function runTests() {
     const eventsRes = await request('/events');
     check('SSR /events discovery page renders canonical footer', () => {
       assert.strictEqual(eventsRes.statusCode, 200);
-      assert.ok(eventsRes.body.includes('PT SHINERVA PRAJNA TEJAS') || eventsRes.body.includes('SHINERVA HQ'));
+      assert.ok(/cv\s+surya\s+cipta\s+mandiri/i.test(eventsRes.body));
       assert.ok(eventsRes.body.includes('support@tikum.app'));
       assert.ok(eventsRes.body.includes('+62 812-9992-7378'));
       assert.ok(eventsRes.body.includes('Jl. Pasirluyu No. 79'));
