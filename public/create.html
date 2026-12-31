@@ -1656,9 +1656,19 @@
         } else if (isBelowFaceOnly(ev) && sell >= face) {
           errorMsg = 'Aturan event ini mewajibkan harga jual di bawah harga resmi tiket (' + formatMoney(face, cur) + ').';
         } else if (face > 0) {
-          const maxCap = Math.floor(face * (1 + MAX_MARKUP_PCT / 100));
+          const rawEventMarkup = ev?.max_markup_pct ?? ev?.metadata?.max_markup_pct;
+          let effMarkup = MAX_MARKUP_PCT;
+          if (rawEventMarkup !== null && rawEventMarkup !== undefined && rawEventMarkup !== '') {
+            const parsedMarkup = Number(rawEventMarkup);
+            if (Number.isFinite(parsedMarkup) && parsedMarkup >= 0) {
+              effMarkup = Math.min(Math.floor(parsedMarkup), MAX_MARKUP_PCT);
+            }
+          }
+          const maxCap = Math.floor(face * (1 + effMarkup / 100));
           if (sell > maxCap) {
-            errorMsg = 'Harga melebihi batas wajar +30% dari harga resmi (maks. ' + formatMoney(maxCap, cur) + ').';
+            errorMsg = effMarkup === 0
+              ? 'Aturan event ini melarang penjualan di atas harga resmi (maks. ' + formatMoney(maxCap, cur) + ').'
+              : 'Harga melebihi batas wajar +' + effMarkup + '% dari harga resmi (maks. ' + formatMoney(maxCap, cur) + ').';
           }
         }
 
