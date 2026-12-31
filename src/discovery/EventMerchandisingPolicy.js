@@ -3,7 +3,7 @@
 const hygiene = require('./CatalogHygienePolicy');
 const { posterUrl, posterOrigin } = require('./OfficialPosterPolicy');
 const { classifyEventTransferTier } = require('./EventTransferTierPolicy');
-const TRANSFER_POLICIES = new Set(['ALLOWED_WITH_POA', 'OFFICIAL_APP_TRANSFER', 'BELOW_FACE_VALUE_ONLY', 'NON_TRANSFERABLE_ID_LOCK']);
+const TRANSFER_POLICIES = new Set(['ALLOWED_WITH_POA', 'REDEMPTION_PIC_REQUIRED', 'OFFICIAL_APP_TRANSFER', 'BELOW_FACE_VALUE_ONLY', 'NON_TRANSFERABLE_ID_LOCK']);
 const PIC_STATUSES = new Set(['ACTIVE_JAKARTA', 'PARTNER_PENDING_SEA', 'NOT_SUPPORTED']);
 const TICKET_STATUSES = new Set(['AVAILABLE', 'PARTIAL_SOLD_OUT', 'SOLD_OUT', 'PARTIAL_SOLD_OUT_HIGH_DEMAND']);
 
