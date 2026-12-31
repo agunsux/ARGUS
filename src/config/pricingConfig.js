@@ -174,12 +174,15 @@ function validateListingPrice({ price, faceValue, event, configuredMarkupPct = n
     let markupPct = PRICING_CONFIG.MAX_MARKUP_PCT;
     if (configuredMarkupPct !== null && configuredMarkupPct !== undefined) {
       markupPct = Math.min(Math.max(configuredMarkupPct, 0), PRICING_CONFIG.MAX_MARKUP_PCT);
-    } else if (event?.max_markup_pct || event?.metadata?.max_markup_pct) {
-      const eventMarkup = parseInt(event.max_markup_pct || event.metadata.max_markup_pct, 10);
-      if (!isNaN(eventMarkup) && eventMarkup > 0) {
-        // Anti-scalping security invariant: Event metadata may tighten the markup cap (e.g. to 20%),
-        // but can NEVER silently expand past the global platform maximum ceiling (30%).
-        markupPct = Math.min(eventMarkup, PRICING_CONFIG.MAX_MARKUP_PCT);
+    } else {
+      const rawEventMarkup = event?.max_markup_pct ?? event?.metadata?.max_markup_pct;
+      if (rawEventMarkup !== null && rawEventMarkup !== undefined && rawEventMarkup !== '') {
+        const eventMarkup = Number(rawEventMarkup);
+        if (Number.isFinite(eventMarkup) && eventMarkup >= 0) {
+          // Anti-scalping security invariant: Event metadata may tighten the markup cap (including 0 = <= face value),
+          // but can NEVER silently expand past the global platform maximum ceiling (30%).
+          markupPct = Math.min(Math.floor(eventMarkup), PRICING_CONFIG.MAX_MARKUP_PCT);
+        }
       }
     }
     const maxAllowedPrice = Math.floor(resolvedFaceValue * (1 + markupPct / 100));

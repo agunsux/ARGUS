@@ -77,3 +77,19 @@ Audit dilakukan 100% *read-only* (`PGOPTIONS='-c default_transaction_read_only=o
 - **Total proyeksi event Jabodetabek Hijau + Kuning-Loket:** `2` (eksisting: `SOHYANG`, `TOTO`) + `4` (`1` Hijau + `3` Kuning-Loket) = **`6` event** (melampaui ambang `>= 5`).
 - **Temuan Kepatuhan Tambahan (di luar cakupan tulis):** Halaman Loket aktual `SOHYANG` dan `TOTO` juga memuat klausul larangan resale / *non-transferable* dan kecocokan KTP. Disarankan peninjauan ulang oleh *founder* apakah klausul POA/anti-resale untuk `SOHYANG`, `TOTO`, `BIGBANG`, `ENHYPEN`, dan `Maroon 5` diperlakukan seragam (**Merah** fail-closed vs **Kuning-Loket**).
 - `--apply` **tidak dijalankan** (`writes_executed: 0`).
+
+## 5. Konsistensi Kebijakan & Penguncian Markup Nol (1 Jan 2027 WIB)
+
+Sebagai tindak lanjut audit konsistensi S&K Loket terhadap standar `BIGBANG`/`ENHYPEN`/`Maroon 5` dan perbaikan bug `max_markup_pct: 0` di `src/config/pricingConfig.js`:
+
+| Slug | Perubahan `transfer_policy` | Perubahan Tambahan | Alasan & Bukti Primer |
+| :--- | :--- | :--- | :--- |
+| `sohyang-jakarta-concert-2027-01-16` | `ALLOWED_WITH_POA` → **`NON_TRANSFERABLE_ID_LOCK`** (Merah) | `verification_notes` diperbarui | T&C resmi Loket: *"Your Ticket/s will IMMEDIATELY BECOME INVALID if resold OR OFFERED FOR SALE"*, *"Tickets are non-transferable to other persons"*, KTP/Paspor wajib cocok e-tiket di gerbang, nol klausul POA. |
+| `toto-50th-anniversary-jakarta-2027-04-02` | `ALLOWED_WITH_POA` → **`NON_TRANSFERABLE_ID_LOCK`** (Merah) | `verification_notes` diperbarui | T&C resmi Loket: *"5. Purchased tickets cannot be canceled and/or transferred to another party for any reason."*, *"8. We will conduct an identity check prior to entering the venue."*, nol klausul POA. |
+| `n-flying-con5-into-rem-jakarta-2027` | Tetap `REDEMPTION_PIC_REQUIRED` (Kuning-Loket) | `metadata.max_markup_pct: 0` (`<= face_value`) | T&C resmi melarang resale di atas harga resmi; perbaikan `pricingConfig.js` & `public/create.html` kini mengenali `0` sebagai batas sah. |
+
+**Proyeksi katalog live setelah cleanup (30 event publik / 13 Jabodetabek):**
+- **Merah (`RED_NON_TRANSFERABLE_BLOCKED`):** `6` → **`8`** (`bigbang`, `enhypen`, `maroon-5`, `m2m`, `larc-en-ciel`, `the-script`, `sohyang`, `toto`).
+- **Kuning-Loket (`YELLOW_REDEMPTION_PIC_REQUIRED`):** `5` → **`3`** (`n-flying`, `lalala`, `txt`).
+- **Hijau (`GREEN_OFFICIAL_TRANSFER`):** tetap **`3`** (`jimmy-carr` + 2 SEA).
+- **Total Jabodetabek Hijau + Kuning-Loket:** `6` → **`4` event** (`jimmy-carr`, `n-flying`, `lalala`, `txt`).

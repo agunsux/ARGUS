@@ -1458,6 +1458,7 @@ async function handleCreateSellerListing(req, res) {
       'SELLER_NOT_ELIGIBLE',
       'PRICE_BELOW_MINIMUM',
       'PRICE_EXCEEDS_MARKUP_CAP',
+      'EVENT_RESALE_DISABLED',
       'INVALID_PRICE',
       'INVALID_FULFILLMENT_TYPE',
       'VALIDATION_ERROR',

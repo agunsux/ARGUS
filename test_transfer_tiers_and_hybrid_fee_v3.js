@@ -388,6 +388,101 @@ async function runTests() {
       assert.strictEqual(cfg.v2_dual_tier.version, 'V2_DUAL_TIER');
     });
 
+    // ── 4b. Zero Markup Cap (`max_markup_pct: 0`) & BELOW_FACE_VALUE_ONLY Strict Check ──
+    await check('Track 1 Price Cap: max_markup_pct=0 allows == face_value and rejects face_value+1; default=30%; BELOW_FACE_VALUE_ONLY rejects == face_value', async () => {
+      const { validateListingPrice } = require('./src/config/pricingConfig');
+
+      // Direct pricingConfig checks
+      const evZero = { id: 'ev-zero-cap', metadata: { max_markup_pct: 0 } };
+      const zEq = validateListingPrice({ price: 1500000, faceValue: 1500000, event: evZero });
+      assert.strictEqual(zEq.valid, true);
+      assert.strictEqual(zEq.effectiveMarkupPct, 0);
+      assert.strictEqual(zEq.maxAllowedPrice, 1500000);
+
+      const zOver = validateListingPrice({ price: 1500001, faceValue: 1500000, event: evZero });
+      assert.strictEqual(zOver.valid, false);
+      assert.strictEqual(zOver.code, 'PRICE_EXCEEDS_MARKUP_CAP');
+      assert.strictEqual(zOver.effectiveMarkupPct, 0);
+      assert.strictEqual(zOver.maxAllowedPrice, 1500000);
+
+      // Default global MAX_MARKUP_PCT (30%) when no override
+      const evDefault = { id: 'ev-default-cap', metadata: {} };
+      const dOk = validateListingPrice({ price: 1950000, faceValue: 1500000, event: evDefault });
+      assert.strictEqual(dOk.valid, true);
+      assert.strictEqual(dOk.effectiveMarkupPct, 30);
+      const dOver = validateListingPrice({ price: 1950001, faceValue: 1500000, event: evDefault });
+      assert.strictEqual(dOver.valid, false);
+      assert.strictEqual(dOver.code, 'PRICE_EXCEEDS_MARKUP_CAP');
+
+      // HTTP endpoint check for Yellow event with metadata.max_markup_pct = 0
+      const zeroEv = canonicalRegistry.createEvent({
+        id: 'ev-v3-yellow-zero-cap',
+        event_id: 'ev-v3-yellow-zero-cap',
+        slug: 'ev-v3-yellow-zero-cap-2027',
+        canonical_name: 'Konser Kuning Zero Markup 2027',
+        start_date: futureDate,
+        venue_name: 'GBK Basket Hall',
+        city: 'Jakarta',
+        country: 'Indonesia',
+        category: 'CONCERT',
+        status: 'UPCOMING',
+        lifecycle_status: 'UPCOMING',
+        archive_status: 'ACTIVE',
+        is_verified: true,
+        verification_status: 'PRIMARY_SOURCE_VERIFIED',
+        public_visibility: true,
+        homepage_visibility: true,
+        official_event_url: 'https://promoter.example/ev-v3-yellow-zero-cap-2027',
+        source_url: 'https://promoter.example/ev-v3-yellow-zero-cap-2027',
+        evidence_hash: 'hash-ev-v3-yellow-zero-cap',
+        verified_at: new Date().toISOString(),
+        min_price: 1500000,
+        currency: 'IDR',
+        metadata: {
+          transfer_policy: 'REDEMPTION_PIC_REQUIRED',
+          pic_coverage_status: 'ACTIVE_JAKARTA',
+          resale_listing_enabled: true,
+          max_markup_pct: 0
+        }
+      });
+      zeroEv.is_verified = true;
+      zeroEv.verification_status = 'PRIMARY_SOURCE_VERIFIED';
+      zeroEv.public_visibility = true;
+      zeroEv.homepage_visibility = true;
+      zeroEv.transfer_policy = 'REDEMPTION_PIC_REQUIRED';
+      zeroEv.pic_coverage_status = 'ACTIVE_JAKARTA';
+      zeroEv.resale_listing_enabled = true;
+      zeroEv.currency = 'IDR';
+      zeroEv.metadata = {
+        transfer_policy: 'REDEMPTION_PIC_REQUIRED',
+        pic_coverage_status: 'ACTIVE_JAKARTA',
+        resale_listing_enabled: true,
+        max_markup_pct: 0
+      };
+      canonicalRegistry.syncToState(state.events);
+
+      const zeroOverHttp = await postListing('/api/mvp/listings', {
+        eventId: 'ev-v3-yellow-zero-cap', seatInfo: 'CAT 1', faceValue: 1500000, price: 1500001,
+        quantity: 1, fulfillmentType: 'REDEMPTION_PIC_ASSIST', bookingCode: 'ZOVER-1-ABC'
+      });
+      assert.strictEqual(zeroOverHttp.status, 400);
+      assert.strictEqual(zeroOverHttp.json.code, 'PRICE_EXCEEDS_MARKUP_CAP');
+
+      const zeroEqHttp = await postListing('/api/mvp/listings', {
+        eventId: 'ev-v3-yellow-zero-cap', seatInfo: 'CAT 1', faceValue: 1500000, price: 1500000,
+        quantity: 1, fulfillmentType: 'REDEMPTION_PIC_ASSIST', bookingCode: 'ZEQ-1-ABC'
+      });
+      assert.strictEqual(zeroEqHttp.status, 201, `Expected 201 for price===faceValue with max_markup_pct=0, got ${zeroEqHttp.status} (${JSON.stringify(zeroEqHttp.json)})`);
+
+      // BELOW_FACE_VALUE_ONLY must still reject price === face_value
+      const belowEqHttp = await postListing('/api/mvp/listings', {
+        eventId: 'ev-v3-green-below', seatInfo: 'CAT 1', faceValue: 1500000, price: 1500000,
+        quantity: 1, fulfillmentType: 'SELF_TRANSFER', bookingCode: 'BFEQ-1-ABC'
+      });
+      assert.strictEqual(belowEqHttp.status, 400, `Expected 400 for BELOW_FACE_VALUE_ONLY with price===faceValue, got ${belowEqHttp.status}`);
+      assert.strictEqual(belowEqHttp.json.code, 'EVENT_RESALE_DISABLED');
+    });
+
     // ── 5. Copy, Compliance & UU PDP Guard ──
     await check('Track 1/2/3 Copy Guard: 0 Shinerva, 0 banned claims, 0 seller KTP sharing on public routes & docs/ops/', async () => {
       const routesToScan = [
