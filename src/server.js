@@ -294,6 +294,10 @@ for (const page of ['faq', 'contact', 'privacy', 'refund-policy']) {
 app.get('/terms.html', (req, res) => res.redirect(302, '/terms'));
 app.use(express.static(publicDir, sendFileOpts));
 
+// Mount Public Read-Only GEO Event API (/api/public/*)
+const publicApiRouter = require('./discovery/publicApiRouter');
+app.use('/api/public', publicApiRouter);
+
 // Mount Trust APIs
 app.use(trustApi);
 

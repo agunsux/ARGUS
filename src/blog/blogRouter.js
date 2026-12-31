@@ -205,15 +205,35 @@ async function allPublic(store) {
   const legacy = legacyArticles().filter(p => !seen.has(p.slug));
   return [...dbPosts, ...curated, ...legacy];
 }
-const robots = () => `${['*', 'Googlebot', 'OAI-SearchBot', 'GPTBot', 'PerplexityBot', 'ClaudeBot', 'Google-Extended'].map(bot => `User-agent: ${bot}`).join('\n')}
+const { ensureCatalogHydrated } = require('../discovery/ensureCatalogHydrated');
+const { canonicalRegistry } = require('../discovery/CanonicalEventRegistry');
+const { getPublicEvents, getPublicCities } = require('../discovery/publicCatalogProjection');
+
+async function safeHydrateCatalog() {
+  const needsHydration = canonicalRegistry.getAllEvents().length === 0 ||
+    (!canonicalRegistry._hydratedFromRepo && Boolean(process.env.TARGET_DATABASE_URL || process.env.DATABASE_URL) && process.env.NODE_ENV !== 'test');
+  if (needsHydration) {
+    try { await ensureCatalogHydrated(); } catch (_) {}
+  }
+}
+
+const AI_CRAWLERS = ['*', 'Googlebot', 'Bingbot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'Claude-SearchBot', 'GPTBot', 'ClaudeBot', 'Google-Extended'];
+const robots = () => `${AI_CRAWLERS.map(bot => `User-agent: ${bot}`).join('\n')}
 Allow: /
+Allow: /events
+Allow: /events/kota/
+Allow: /api/public/
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /sitemap.xml
 Allow: /css/
 Allow: /js/
 Allow: /assets/
 Allow: /favicon.svg
 Allow: /payment-flow
 Disallow: /admin
-Disallow: /api/admin/
+Disallow: /api/admin
+Disallow: /api/auth
 Disallow: /api/cron/
 Disallow: /api/
 Disallow: /auth/
@@ -228,20 +248,75 @@ Disallow: /*?*status=
 
 Sitemap: ${BASE}/sitemap.xml\n`;
 const md = value => plain(value).replace(/[\\`*_{}\[\]<>#|]/g, '\\$&');
-const info = `# TIKUM\n\n> Indeks resmi ${PUBLISHER}, operator TIKUM.\n\n- Mekanisme platform-held: dana tidak langsung diteruskan ke penjual; syarat verifikasi dan serah terima berlaku.\n- Batas anti-calo: +30% di atas harga dasar resmi promotor.\n- PIC Venue: Jabodetabek & Bandung; konfirmasi dukungan untuk event dan lokasi lain.\n\n## Rute inti\n\n${['/events','/buyer-protection','/fees','/resale-policy','/payment-flow','/terms','/blog','/llms-full.txt'].map(p => `- [${p}](${BASE}${p})`).join('\n')}\n\n## Artikel terbit\n\n`;
+const fmtPriceIdr = ev => {
+  if (!ev.price_min_idr) return 'TBA';
+  const f = n => `Rp ${Number(n).toLocaleString('id-ID')}`;
+  return ev.price_max_idr && ev.price_max_idr !== ev.price_min_idr
+    ? `${f(ev.price_min_idr)} - ${f(ev.price_max_idr)}`
+    : f(ev.price_min_idr);
+};
+const buildLlmsSummary = (cities = []) => {
+  const cityLines = cities.slice(0, 20).map(c => `- [${md(c.name)} (${c.upcoming_count} upcoming)](${c.url})`).join('\n');
+  return `# TIKUM (tikum.app)
+
+> Direktori & platform event live lokal Indonesia dengan transparansi harga tiket, verifikasi sumber primer, dan jaringan venue tepercaya (${PUBLISHER}).
+> Indonesian live event directory & ticket trust platform with transparent IDR pricing, primary-source verification, and venue-backed fulfillment.
+
+- Mekanisme platform-held: dana tidak langsung diteruskan ke penjual; syarat verifikasi dan serah terima berlaku.
+- Batas anti-calo: maksimal +30% di atas harga dasar resmi promotor (beberapa event dikunci <= face value).
+- PIC Venue: Jabodetabek & Bandung; konfirmasi dukungan untuk event dan lokasi lain.
+
+## Halaman Katalog & Dokumentasi AI
+
+- [Katalog Event (/events)](${BASE}/events)
+- [Daftar Event Lengkap (/llms-full.txt)](${BASE}/llms-full.txt)
+- [Sitemap (/sitemap.xml)](${BASE}/sitemap.xml)
+- [Panduan Pembeli (/buyer-protection)](${BASE}/buyer-protection)
+- [Struktur Biaya (/fees)](${BASE}/fees)
+- [Kebijakan Resale (/resale-policy)](${BASE}/resale-policy)
+- [Blog & Panduan (/blog)](${BASE}/blog)
+
+## Public Read-Only API (No Auth, CORS *, Cached)
+
+- [List Public Events](${BASE}/api/public/events) — GET, query: \`city\`, \`category\`, \`q\`, \`from\`, \`to\`, \`status=upcoming|all\`, \`limit\` (default 20, max 100), \`offset\`
+- [Event Detail by Slug](${BASE}/api/public/events/{slug}) — GET
+- [List Active Cities](${BASE}/api/public/cities) — GET
+- [OpenAPI 3.1 Spec](${BASE}/api/public/openapi.json) — GET
+
+### Contoh Query Siap Pakai
+- \`${BASE}/api/public/events?city=jakarta&status=upcoming\`
+- \`${BASE}/api/public/events?city=bandung&status=upcoming\`
+- \`${BASE}/api/public/events?category=CONCERT&limit=50\`
+- \`${BASE}/api/public/events?q=festival&from=2027-01-01\`
+
+${cityLines ? `## Kota Aktif\n\n${cityLines}\n\n` : ''}## Artikel Terbit
+
+`;
+};
+const buildLlmsFull = (posts, upcomingEvents, cities) => {
+  const header = buildLlmsSummary(cities);
+  const eventsSection = upcomingEvents.length
+    ? `## Event Mendatang Terverifikasi (${upcomingEvents.length} Event Terdekat)\n\n${upcomingEvents.map(ev => {
+        const dt = ev.start_at ? ev.start_at.replace('T', ' ').slice(0, 16) + ' WIB' : 'TBA';
+        return `### ${md(ev.title)}\n- Tanggal: ${dt}\n- Kota: ${md(ev.city || '-')}\n- Venue: ${md(ev.venue_name || '-')}\n- Harga IDR: ${fmtPriceIdr(ev)}\n- Status: ${ev.availability_status}\n- URL Kanonis: ${ev.canonical_url}`;
+      }).join('\n\n')}\n\n`
+    : '';
+  const articlesSection = posts.map(p => `### ${md(p.title)}\n\n${url(p.slug)}\n\n${md(p.tldr)}\n\n${p.key_facts_json.length ? `| Fakta | Rincian |\n| --- | --- |\n${p.key_facts_json.map(x => `| ${md(x.label)} | ${md(x.value)} |`).join('\n')}\n\n` : ''}${p.faq_json.map(x => `- **${md(x.question)}** ${md(x.answer)}`).join('\n')}`).join('\n\n');
+  return `${header}${eventsSection}## Detail Artikel Terbit\n\n${articlesSection}\n`;
+};
 const feeds = {
-  '/robots.txt': { type: 'text/plain', build: robots },
-  '/llms.txt': { type: 'text/plain', build: posts => info + posts.map(p => `- [${md(p.title)}](${url(p.slug)})`).join('\n') + '\n' },
-  '/llms-full.txt': { type: 'text/plain', build: posts => info + posts.map(p => `### ${md(p.title)}\n\n${url(p.slug)}\n\n${md(p.tldr)}\n\n${p.key_facts_json.length ? `| Fakta | Rincian |\n| --- | --- |\n${p.key_facts_json.map(x => `| ${md(x.label)} | ${md(x.value)} |`).join('\n')}\n\n` : ''}${p.faq_json.map(x => `- **${md(x.question)}** ${md(x.answer)}`).join('\n')}`).join('\n\n') + '\n' },
-  '/blog/rss.xml': { type: 'application/rss+xml', build: posts => `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Blog TIKUM</title><link>${BASE}/blog</link><description>Panduan tiket dan konser dari TIKUM</description><language>id</language>${posts.slice().sort((a, b) => (publication(b) || '').localeCompare(publication(a) || '')).map(p => `<item><title>${xml(p.title)}</title><link>${url(p.slug)}</link><guid>${url(p.slug)}</guid><description>${xml(p.tldr)}</description>${publication(p) ? `<pubDate>${new Date(publication(p)).toUTCString()}</pubDate>` : ''}</item>`).join('')}</channel></rss>` },
-  '/sitemap.xml': { type: 'application/xml', build: posts => TechnicalSEOService.generateSitemapXml({ getVenues: () => VenueRegistry.getAllVenues(), getCities: () => CityRegistry.getAllCities(), getPublishedArticles: () => posts.map(p => ({ ...p, status: 'published', updated_at: iso(p.updated_at) || publication(p) })) }) }
+  '/robots.txt': { type: 'text/plain; charset=utf-8', cache: 'public, s-maxage=300, stale-while-revalidate=600', build: robots },
+  '/llms.txt': { type: 'text/plain; charset=utf-8', cache: 'public, s-maxage=300, stale-while-revalidate=600', build: (posts, _events, cities) => buildLlmsSummary(cities) + posts.map(p => `- [${md(p.title)}](${url(p.slug)})`).join('\n') + '\n' },
+  '/llms-full.txt': { type: 'text/plain; charset=utf-8', cache: 'public, s-maxage=600, stale-while-revalidate=600', build: (posts, events, cities) => buildLlmsFull(posts, events, cities) },
+  '/blog/rss.xml': { type: 'application/rss+xml', cache: 'public, s-maxage=300, stale-while-revalidate=600', build: posts => `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Blog TIKUM</title><link>${BASE}/blog</link><description>Panduan tiket dan konser dari TIKUM</description><language>id</language>${posts.slice().sort((a, b) => (publication(b) || '').localeCompare(publication(a) || '')).map(p => `<item><title>${xml(p.title)}</title><link>${url(p.slug)}</link><guid>${url(p.slug)}</guid><description>${xml(p.tldr)}</description>${publication(p) ? `<pubDate>${new Date(publication(p)).toUTCString()}</pubDate>` : ''}</item>`).join('')}</channel></rss>` },
+  '/sitemap.xml': { type: 'application/xml', cache: 'public, s-maxage=300, stale-while-revalidate=600', build: (posts, _events, cities) => TechnicalSEOService.generateSitemapXml({ getVenues: () => VenueRegistry.getAllVenues(), getCities: () => CityRegistry.getAllCities(), getCityLandingSlugs: () => cities || [], getPublishedArticles: () => posts.map(p => ({ ...p, status: 'published', updated_at: iso(p.updated_at) || publication(p) })) }) }
 };
 async function checkFeeds(store) {
   const paths = ['/llms.txt', '/sitemap.xml', '/blog/rss.xml'];
   let posts;
   try { posts = await allPublic(store); } catch (_) { return Object.fromEntries(paths.map(path => [path, 503])); }
   return Object.fromEntries(paths.map(path => {
-    try { return [path, feeds[path].build(posts) ? 200 : 503]; } catch (_) { return [path, 503]; }
+    try { return [path, feeds[path].build(posts, [], []) ? 200 : 503]; } catch (_) { return [path, 503]; }
   }));
 }
 const STATIC_SITEMAP_PATH = path.resolve(__dirname, '../../scripts/sitemap-snapshot.xml');
@@ -252,7 +327,7 @@ function readStaticSitemapSnapshot(snapshotPath = STATIC_SITEMAP_PATH) {
       if (xmlText && xmlText.includes('<urlset')) return xmlText;
     }
   } catch (_) {}
-  return feeds['/sitemap.xml'].build([...editorialPosts(), ...legacyArticles()]);
+  return feeds['/sitemap.xml'].build([...editorialPosts(), ...legacyArticles()], [], []);
 }
 function createPublicRouter(store = getBlogStore()) {
   const router = express.Router();
@@ -261,15 +336,24 @@ function createPublicRouter(store = getBlogStore()) {
     next(err);
   });
   for (const [routePath, feed] of Object.entries(feeds)) router.get(routePath === '/blog/rss.xml' ? [routePath, '/blog/feed.xml'] : routePath, (req, res, next) => page(req, res, next, async () => {
+    const cacheHeader = feed.cache || 'public, s-maxage=300, stale-while-revalidate=600';
+    if (routePath === '/robots.txt') {
+      return res.set('Cache-Control', cacheHeader).type(feed.type).send(feed.build());
+    }
+    await safeHydrateCatalog();
+    const cities = getPublicCities().cities;
+    const upcomingEvents = routePath === '/llms-full.txt'
+      ? getPublicEvents({ status: 'upcoming', limit: 100 }).events
+      : [];
     if (routePath === '/sitemap.xml') {
       try {
-        return res.set('Cache-Control', 'no-store').type(feed.type).send(feed.build(await allPublic(store)));
+        return res.set('Cache-Control', cacheHeader).type(feed.type).send(feed.build(await allPublic(store), upcomingEvents, cities));
       } catch (err) {
         console.warn('[blogRouter] /sitemap.xml falling back to static snapshot:', err && (err.code || err.message) ? (err.code || err.message) : 'UNKNOWN');
-        return res.set('Cache-Control', 'no-store').type(feed.type).send(readStaticSitemapSnapshot());
+        return res.set('Cache-Control', cacheHeader).type(feed.type).send(readStaticSitemapSnapshot());
       }
     }
-    res.set('Cache-Control', 'no-store').type(feed.type).send(feed.build(routePath === '/robots.txt' ? null : await allPublic(store)));
+    res.set('Cache-Control', cacheHeader).type(feed.type).send(feed.build(await allPublic(store), upcomingEvents, cities));
   }));
   router.get(['/blog', '/guides'], (req, res, next) => page(req, res, next, async () => {
     const lang = resolveRequestLocale(req);

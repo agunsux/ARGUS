@@ -348,7 +348,7 @@ router.get('/events/archive', (req, res) => {
  */
 router.get('/events/:slug', (req, res, next) => {
   const slug = req.params.slug;
-  if (slug === 'archive' || slug === 'city' || slug === 'category') return next();
+  if (slug === 'archive' || slug === 'city' || slug === 'category' || slug === 'kota') return next();
   const locale = resolveRequestLocale(req);
   const isEn = locale === 'en';
   const { include_past, scope } = req.query;
@@ -567,7 +567,8 @@ router.get('/events', (req, res) => {
   const activeRegionFilter = (!rawRegionFilter || rawRegionFilter === 'ALL') ? 'ALL' : rawRegionFilter;
 
   // Edge Cache: Absorb high-frequency crawls and bot traffic while preserving fresh updates
-  res.setHeader('Cache-Control', 'no-store');
+  const hasFilterQuery = Boolean(q || city || category || region || country || status || include_past || scope || price_range || ticket_status || date_range || date_from || date_to);
+  res.setHeader('Cache-Control', hasFilterQuery ? 'no-store' : 'public, s-maxage=180, stale-while-revalidate=600');
   res.setHeader('Vary', 'Cookie, Accept-Language');
 
   let allEvents = canonicalRegistry.getAllEvents().filter(e => !require('./CatalogSafety').isUnverifiedLead(e));
@@ -902,6 +903,18 @@ router.get('/events', (req, res) => {
         </div>`
       : `<div style="grid-column:1/-1; text-align:center; padding:60px; color:#CBD5E1;" data-i18n="discovery.noFilterResults">${esc(t('discovery.noFilterResults', locale))}</div>`);
 
+  const { buildItemListJsonLd } = require('./geoCityPage');
+  const { getPublicCities } = require('./publicCatalogProjection');
+  const catalogGeoItems = allEvents.slice(0, 50).map(e => ({
+    title: e.canonical_name || e.title || e.name || '',
+    canonical_url: `https://tikum.app/events/${encodeURIComponent(e.slug || '')}`
+  })).filter(x => x.title && x.canonical_url);
+  const catalogItemListLd = JSON.stringify(buildItemListJsonLd(catalogGeoItems, 'Katalog Event Aktif — TIKUM', 'https://tikum.app/events')).replace(/<\//g, '<\\/');
+  const activeGeoCities = getPublicCities({ events: allEvents }).cities.slice(0, 12);
+  const geoCityLinksHtml = activeGeoCities.length
+    ? `<nav aria-label="Kota Event Aktif" style="display:flex; justify-content:center; gap:8px; margin-bottom:18px; flex-wrap:wrap;">${activeGeoCities.map(c => `<a href="/events/kota/${esc(encodeURIComponent(c.slug))}" style="font-size:12px; color:#E2E8F0; background:#1E293B; border:1px solid rgba(203,213,225,0.2); border-radius:999px; padding:5px 11px; text-decoration:none;">${esc(c.name)} (${c.upcoming_count})</a>`).join('')}</nav>`
+    : '';
+
   const html = `<!DOCTYPE html>
 <html lang="${locale}" data-storefront data-sidebar-parity>
 <head>
@@ -910,6 +923,12 @@ router.get('/events', (req, res) => {
   <title>${esc(t('discovery.catalogPageTitle', locale))}</title>
   <meta name="description" content="${esc(t('discovery.catalogMetaDesc', locale))}">
   <link rel="canonical" href="https://tikum.app/events">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${esc(t('discovery.catalogPageTitle', locale))}">
+  <meta property="og:description" content="${esc(t('discovery.catalogMetaDesc', locale))}">
+  <meta property="og:url" content="https://tikum.app/events">
+  <meta property="og:site_name" content="TIKUM">
+  <script type="application/ld+json">${catalogItemListLd}</script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   ${sidebarStorefront.themeScript}
   ${sidebarStorefront.drawerScript}
@@ -954,9 +973,10 @@ router.get('/events', (req, res) => {
     </div>
 
     <!-- ASEAN Regional & PIC Venue Coverage Filter Bar -->
-    <div class="discovery-region-pills" aria-label="ASEAN Region Filter" style="display:flex; justify-content:center; gap:8px; margin-bottom:22px; flex-wrap:wrap;">
+    <div class="discovery-region-pills" aria-label="ASEAN Region Filter" style="display:flex; justify-content:center; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
       ${regionPills}
     </div>
+    ${geoCityLinksHtml}
 
     <!-- Search & Filter Form -->
     <form method="GET" action="/events" style="background:#172333; border:1px solid rgba(203,213,225,0.22); border-radius:12px; padding:18px; margin-bottom:30px; display:flex; gap:12px; flex-wrap:wrap;">
@@ -1129,10 +1149,36 @@ router.get('/events', (req, res) => {
 });
 
 /**
+ * GET /events/kota/:city
+ * GEO-First SSR City Landing Page with ItemList + BreadcrumbList JSON-LD
+ */
+router.get('/events/kota/:city', (req, res) => {
+  const { getPublicCities, getPublicEvents, slugifyCity } = require('./publicCatalogProjection');
+  const { renderCityLandingPage } = require('./geoCityPage');
+  const targetSlug = slugifyCity(String(req.params.city || '').slice(0, 80));
+  if (!targetSlug) {
+    return res.status(404).type('html').send('<!DOCTYPE html><html><head><title>Kota Tidak Ditemukan — TIKUM</title><meta name="robots" content="noindex,follow"></head><body><h1>Kota tidak ditemukan</h1><a href="/events">Kembali ke Katalog Event</a></body></html>');
+  }
+  const allCities = getPublicCities().cities;
+  const cityEntry = allCities.find(c => c.slug === targetSlug);
+  if (!cityEntry || cityEntry.total_count === 0) {
+    return res.status(404).type('html').send('<!DOCTYPE html><html><head><title>Kota Tidak Ditemukan — TIKUM</title><meta name="robots" content="noindex,follow"></head><body><h1>Belum ada event publik di kota ini</h1><a href="/events">Kembali ke Katalog Event</a></body></html>');
+  }
+  const eventsData = getPublicEvents({ city: targetSlug, status: 'all', limit: 100 });
+  const locale = resolveRequestLocale(req);
+  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Vary', 'Cookie, Accept-Language');
+  return res.type('html').send(renderCityLandingPage({ cityEntry, events: eventsData.events, allCities, locale }));
+});
+
+/**
  * GET /events/city/:city
  * City Landing Page
  */
 router.get('/events/city/:city', (req, res) => {
+  const { slugifyCity } = require('./publicCatalogProjection');
+  const slug = slugifyCity(String(req.params.city || '').slice(0, 80));
+  if (slug) return res.redirect(301, `/events/kota/${encodeURIComponent(slug)}`);
   res.redirect(301, `/events?city=${encodeURIComponent(req.params.city)}`);
 });
 

@@ -274,6 +274,7 @@ Sitemap: ${origin}/sitemap.xml
     }
 
     // 6. Grounded Cities (Only cities with events)
+    const seenCityLanding = new Set();
     if (providers.getCities) {
       try {
         const cities = providers.getCities();
@@ -286,6 +287,23 @@ Sitemap: ${origin}/sitemap.xml
               priority: '0.7'
             });
           }
+        }
+      } catch (e) {}
+    }
+
+    // 6b. GEO City Landing Pages (/events/kota/:slug)
+    if (typeof providers.getCityLandingSlugs === 'function') {
+      try {
+        for (const c of (providers.getCityLandingSlugs() || [])) {
+          const slug = c && typeof c === 'object' ? c.slug : c;
+          if (!slug || seenCityLanding.has(slug)) continue;
+          seenCityLanding.add(slug);
+          urls.push({
+            loc: `${origin}/events/kota/${encodeURIComponent(slug)}`,
+            lastmod: nowIso,
+            changefreq: 'daily',
+            priority: '0.8'
+          });
         }
       } catch (e) {}
     }
